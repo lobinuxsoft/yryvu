@@ -84,3 +84,14 @@ export function sshTofuResolve(
 ): Promise<void> {
   return invoke<void>("ssh_tofu_resolve", { sessionId, accept });
 }
+
+/// Answer the passphrase prompt for an encrypted SSH key (#508). The
+/// fetch/push that asked is blocked waiting on this. `null` cancels: the
+/// key is skipped and the operation tries the next credential. The
+/// passphrase is kept in memory for that one operation only.
+export function sshPassphraseResolve(
+  sessionId: string,
+  passphrase: string | null,
+): Promise<void> {
+  return invoke<void>("ssh_passphrase_resolve", { sessionId, passphrase });
+}

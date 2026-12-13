@@ -67,6 +67,12 @@ pub fn init_app_handle(handle: AppHandle) {
     let _ = APP_HANDLE.set(handle);
 }
 
+/// The registered app handle, shared with the passphrase prompt so both
+/// SSH prompts are wired by the one `setup` call.
+pub(super) fn app_handle() -> Option<&'static AppHandle> {
+    APP_HANDLE.get()
+}
+
 /// Ask the user whether to trust a first-contact host, blocking until
 /// they answer (or the timeout elapses). On accept, the key is appended
 /// to `~/.ssh/known_hosts` before returning `true`.

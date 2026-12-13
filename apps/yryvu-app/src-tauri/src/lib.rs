@@ -151,6 +151,7 @@ pub fn run() {
             yryvu_bridge::commands::read_ssh_public_key,
             yryvu_bridge::commands::ensure_ssh_config_entry,
             yryvu_bridge::commands::ssh_tofu_resolve,
+            yryvu_bridge::commands::ssh_passphrase_resolve,
             yryvu_bridge::commands::merge_branch,
             yryvu_bridge::commands::delete_remote_branch,
             yryvu_bridge::commands::abort_merge,

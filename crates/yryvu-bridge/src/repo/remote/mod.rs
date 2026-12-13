@@ -6,6 +6,8 @@
 //!   (SSH agent / credential helper) so the UI can offer a setup path
 //!   when a push has no usable credentials (#44).
 //! - [`credentials`] — shared SSH agent / credential-helper callback.
+//! - [`ssh_auth`] — agent → on-disk keys, each offered once per op.
+//! - [`passphrase`] — prompt for an encrypted SSH key's passphrase.
 //! - [`management`] — add / remove / set_url / list / get_url. The
 //!   REMOTE-header context menu surface (#227).
 //! - [`push`] — push HEAD, delete remote branches, push and delete
@@ -24,7 +26,9 @@ pub mod auth_env;
 pub(crate) mod credentials;
 mod known_hosts;
 mod management;
+pub(crate) mod passphrase;
 mod push;
+mod ssh_auth;
 mod ssh_config;
 pub mod ssh_keygen;
 mod sync;

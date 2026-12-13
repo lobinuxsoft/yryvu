@@ -22,6 +22,7 @@ import {
   setPinnedSha,
   smartBranchesEnabled,
 } from "../../state";
+import { pinnedBranch } from "../../state/pinned-branch";
 import { createIncrementalEdgeStates } from "./edgeStates";
 
 /// Initial walk depth. A large repo lays out these newest commits fast
@@ -80,7 +81,9 @@ export function useGraphData(repoPath: Accessor<string>) {
     const path = repoPath();
     const nonce = graphNonce();
     const lim = limit();
-    const reloadKey = `${path}|${nonce}`;
+    // A pin change re-lays every lane, so it reloads like a nonce bump.
+    const pin = pinnedBranch(path);
+    const reloadKey = `${path}|${nonce}|${pin ?? ""}`;
     const isReload = reloadKey !== lastReloadKey;
     lastReloadKey = reloadKey;
 
@@ -105,6 +108,7 @@ export function useGraphData(repoPath: Accessor<string>) {
       },
       {
         limit: lim,
+        pinnedRef: pin,
         onPinned: (sha) => setPinnedSha(sha ?? undefined),
       },
     );

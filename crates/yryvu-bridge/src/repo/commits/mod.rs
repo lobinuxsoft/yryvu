@@ -18,5 +18,5 @@ mod walk;
 pub use authors::{recent_authors, AuthorInfo, DEFAULT_LIMIT as RECENT_AUTHORS_DEFAULT_LIMIT};
 pub use details::commit_details;
 pub use diff::{combined_commit_diff_summary, commit_diff};
-pub use trunk::pick_pinned_head_for_path;
+pub use trunk::pick_pinned_tip;
 pub use walk::walk_commits;

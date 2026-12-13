@@ -26,6 +26,7 @@ import { Toolbar } from "../Toolbar";
 import { LeftSidebar } from "../LeftSidebar";
 import { DialogsHost } from "../LeftSidebar/DialogsHost";
 import { CloneDialog } from "../Onboarding/CloneDialog";
+import { DeepLinkPromptDialog } from "../DeepLinkPromptDialog";
 import { InitDialog } from "../Onboarding/InitDialog";
 import { PreferencesWindow } from "../PreferencesWindow";
 import { ReleaseNotesBody } from "../ReleaseNotes";
@@ -37,7 +38,6 @@ import { ToastContainer } from "../Notifications";
 import { CredentialSetupDialog } from "../CredentialSetup/CredentialSetupDialog";
 import { SshKeyGenDialog } from "../CredentialSetup/SshKeyGenDialog";
 import { SshTofuDialog } from "../SshTofuDialog";
-import { DeepLinkPromptDialog } from "../DeepLinkPromptDialog";
 import { hydrateIntegrationsOnAppStart } from "../PreferencesWindow/panels/Integrations/tokenStorage";
 import { Tooltip } from "../Tooltip";
 import { wireAnimationMode } from "./animationMode";
@@ -338,6 +338,7 @@ export function AppShell() {
       <DialogsHost ops={branchOps} />
       <InitDialog />
       <CloneDialog />
+      <DeepLinkPromptDialog />
       <CreateIssueDialog />
       <CreatePrDialog />
       <RebaseInteractiveDialog />
@@ -350,7 +351,6 @@ export function AppShell() {
       <CredentialSetupDialog />
       <SshKeyGenDialog />
       <SshTofuDialog />
-      <DeepLinkPromptDialog />
       <About />
       <ToastContainer />
     </div>

@@ -120,6 +120,7 @@ export {
   setGraphZonePairInteractive,
   commitGraphColumnLayout,
   setGraphZoneVisible,
+  moveGraphZone,
   setCommitZoneMode,
   toggleCommitZoneMode,
   resetColumnsToDefaultLayout,

@@ -72,3 +72,19 @@
   align-items: center;
   gap: 6px;
 }
+
+/* Drag-to-reorder (#38). Every header but GRAPH is draggable; the one
+   under the pointer is highlighted as the drop target. */
+.main__graph-column-header.is-draggable {
+  cursor: grab;
+}
+
+.main__graph-column-header.is-drag-source {
+  opacity: 0.5;
+}
+
+.main__graph-column-header.is-drop-target {
+  color: var(--fg-1);
+  background: var(--bg-3);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}

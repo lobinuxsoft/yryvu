@@ -37,6 +37,7 @@ import { ToastContainer } from "../Notifications";
 import { CredentialSetupDialog } from "../CredentialSetup/CredentialSetupDialog";
 import { SshKeyGenDialog } from "../CredentialSetup/SshKeyGenDialog";
 import { SshTofuDialog } from "../SshTofuDialog";
+import { DeepLinkPromptDialog } from "../DeepLinkPromptDialog";
 import { hydrateIntegrationsOnAppStart } from "../PreferencesWindow/panels/Integrations/tokenStorage";
 import { Tooltip } from "../Tooltip";
 import { wireAnimationMode } from "./animationMode";
@@ -349,6 +350,7 @@ export function AppShell() {
       <CredentialSetupDialog />
       <SshKeyGenDialog />
       <SshTofuDialog />
+      <DeepLinkPromptDialog />
       <About />
       <ToastContainer />
     </div>

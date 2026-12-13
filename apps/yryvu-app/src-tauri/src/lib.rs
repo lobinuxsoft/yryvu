@@ -47,6 +47,8 @@ pub fn run() {
             take_pending_link,
             yryvu_bridge::commands::build_repo_link,
             yryvu_bridge::commands::resolve_repo_link,
+            yryvu_bridge::commands::link_target_sha,
+            yryvu_bridge::commands::suggest_remote_name,
             yryvu_bridge::commands::stream_graph,
             yryvu_bridge::commands::list_branches,
             yryvu_bridge::commands::create_branch,

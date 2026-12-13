@@ -31,6 +31,7 @@ pub(crate) mod gitflow;
 pub(crate) mod hooks;
 pub(crate) mod hosting;
 pub(crate) mod init;
+pub(crate) mod link_resolve;
 mod merge;
 mod patches;
 pub(crate) mod rebase;

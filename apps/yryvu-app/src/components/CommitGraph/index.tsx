@@ -13,6 +13,7 @@ import {
   setInspectorMode,
   setSelectedCommit,
 } from "../../state";
+import { useBranchOps } from "../../branchOps";
 import { ContextMenu } from "../ContextMenu";
 import { CommitDialogs } from "./CommitDialogs";
 import { LoadingSkeleton } from "./LoadingSkeleton";
@@ -60,8 +61,10 @@ export function CommitGraph(props: CommitGraphProps) {
   // the first paint hydrates from the active theme.
   createEffect(on(themeAppliedVersion, () => hydrateGraphDims()));
 
+  const branchOps = useBranchOps();
   const ops = createCommitOps({
     copyText: (text) => navigator.clipboard.writeText(text),
+    openWorktreeAddDialog: (sha) => branchOps.openWorktreeAddDialog({ base: sha }),
     pickSaveDir: async () => {
       const selected = await openDialog({
         directory: true,

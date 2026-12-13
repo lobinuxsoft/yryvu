@@ -372,6 +372,29 @@ mod tests {
     }
 
     #[test]
+    fn add_new_branch_from_an_older_commit() {
+        // The graph's "Create worktree from this commit" passes the sha as
+        // the base (#231): the new branch must start there, not at HEAD.
+        let (dir, repo) = init();
+        let first = repo.head().unwrap().peel_to_commit().unwrap();
+        let sig = git2::Signature::now("T", "t@e.st").unwrap();
+        let tree = first.tree().unwrap();
+        repo.commit(Some("HEAD"), &sig, &sig, "second", &tree, &[&first])
+            .unwrap();
+        let wt_root = TempDir::new().unwrap();
+        let path = wt_root.path().join("from-commit");
+        let sha = first.id().to_string();
+        worktree_add(dir.path(), &path, "from-commit", Some(&sha), true).unwrap();
+        let tip = repo
+            .find_branch("from-commit", git2::BranchType::Local)
+            .unwrap()
+            .get()
+            .peel_to_commit()
+            .unwrap();
+        assert_eq!(tip.id(), first.id());
+    }
+
+    #[test]
     fn dirty_flag_tracks_uncommitted_work() {
         let (dir, _repo) = init();
         let wt_root = TempDir::new().unwrap();

@@ -47,9 +47,6 @@ import type { MenuDeps } from "./types";
  *   Compare against working copy / Copy branch name        — UI ops; no
  *                                                            backend call.
  *
- * Create worktree from this branch — opens the Add worktree dialog
- * pre-filled to check that branch out (#231).
- *
  * "Pin to left" lives in #233 — it needs graph-lane rendering work
  * beyond a menu item.
  */
@@ -128,6 +125,7 @@ export function openBranchContextMenu(
       onSelect: () => deps.openCreateDialog(b.tip_sha),
     },
     {
+      // Opens Add worktree pre-filled to check this branch out (#231).
       label: "Create worktree from this branch…",
       // Git refuses to check out a branch in two worktrees at once.
       disabled: isHead,

@@ -243,6 +243,22 @@ pub(super) fn project_status(raw: GiteaStatus) -> CheckRun {
     }
 }
 
+#[cfg(feature = "fuzzing")]
+pub(super) fn fuzz(data: &[u8]) {
+    if let Ok(raw) = serde_json::from_slice::<GiteaPullDetail>(data) {
+        let _ = project_pr(raw);
+    }
+    if let Ok(raw) = serde_json::from_slice::<GiteaCommit>(data) {
+        let _ = project_commit(raw);
+    }
+    if let Ok(raw) = serde_json::from_slice::<GiteaFile>(data) {
+        let _ = project_file(raw);
+    }
+    if let Ok(raw) = serde_json::from_slice::<GiteaStatus>(data) {
+        let _ = project_status(raw);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

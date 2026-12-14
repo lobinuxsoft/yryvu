@@ -9,14 +9,28 @@
  * slice of the column state. Right-click on any header opens the
  * same settings popover as the gear button (mirrors GK's column header
  * context menu).
+ *
+ * Headers other than GRAPH can be dragged onto each other to reorder
+ * the columns (#38), with the native drag layer and no custom preview.
  */
 
-import { createMemo, For, onCleanup, onMount, Show } from "solid-js";
+/// Drag payload type, so a stray drag (a ref pill, a file) is ignored.
+const ZONE_DRAG_TYPE = "application/x-yryvu-graph-zone";
+
+import {
+  createMemo,
+  createSignal,
+  For,
+  onCleanup,
+  onMount,
+  Show,
+} from "solid-js";
 
 import {
   activeColumnSettings,
   activeOrderedZones,
   ensureColumnWidthsFitContainer,
+  moveGraphZone,
 } from "../../state";
 import {
   ColumnSettingsMenu,
@@ -24,6 +38,7 @@ import {
 } from "./ColumnSettingsButton";
 import { GraphColumnResizer } from "./GraphColumnResizer";
 import { HiddenRefsButton } from "./HiddenRefsButton";
+import { isReorderableZone } from "./columnOrder";
 import { ZONE_SPECS, type GraphZoneId } from "./columns";
 
 function HeaderLabel(props: { id: GraphZoneId }) {
@@ -61,6 +76,42 @@ export function GraphColumnHeaders() {
 
   onCleanup(() => observer?.disconnect());
 
+  // Header drag-to-reorder. `dragSrc` is the zone being dragged;
+  // `dropTarget` the header currently under the pointer, highlighted.
+  const [dragSrc, setDragSrc] = createSignal<GraphZoneId | null>(null);
+  const [dropTarget, setDropTarget] = createSignal<GraphZoneId | null>(null);
+  const canDropOn = (id: GraphZoneId) => {
+    const src = dragSrc();
+    return src !== null && src !== id && isReorderableZone(id);
+  };
+  const onDragStart = (id: GraphZoneId, e: DragEvent) => {
+    // A press on the resize handle must resize, not reorder.
+    if ((e.target as HTMLElement).closest(".graph-column-resizer")) {
+      e.preventDefault();
+      return;
+    }
+    e.dataTransfer?.setData(ZONE_DRAG_TYPE, id);
+    if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
+    setDragSrc(id);
+  };
+  const onDragOver = (id: GraphZoneId, e: DragEvent) => {
+    if (!canDropOn(id)) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+    setDropTarget(id);
+  };
+  const onDrop = (id: GraphZoneId, e: DragEvent) => {
+    const src = dragSrc();
+    if (src === null || !canDropOn(id)) return;
+    e.preventDefault();
+    moveGraphZone(src, id);
+    endDrag();
+  };
+  const endDrag = () => {
+    setDragSrc(null);
+    setDropTarget(null);
+  };
+
   // Open the menu near the cursor on right-click. `right` is computed
   // from the click X so the popover stays anchored to the click point
   // without overflowing the viewport.
@@ -77,8 +128,21 @@ export function GraphColumnHeaders() {
         {(id, idx) => (
           <span
             class="main__graph-column-header"
+            classList={{
+              "is-draggable": isReorderableZone(id),
+              "is-drag-source": dragSrc() === id,
+              "is-drop-target": dropTarget() === id,
+            }}
             data-zone={id}
             style={{ order: activeColumnSettings(id).order }}
+            draggable={isReorderableZone(id)}
+            onDragStart={(e) => onDragStart(id, e)}
+            onDragOver={(e) => onDragOver(id, e)}
+            onDragLeave={() => {
+              if (dropTarget() === id) setDropTarget(null);
+            }}
+            onDrop={(e) => onDrop(id, e)}
+            onDragEnd={endDrag}
             onContextMenu={openFromContext}
           >
             <HeaderLabel id={id} />

@@ -14,6 +14,7 @@
 //! [`GixBackend`] implements [`GitBackend`] in `backend_impl.rs` (a separate
 //! file so this index stays focused on module wiring).
 
+pub(crate) mod activity;
 mod backend_impl;
 pub(crate) mod blame;
 mod branches;
@@ -23,6 +24,7 @@ pub(crate) mod commits;
 pub(crate) mod common;
 pub(crate) mod config_custom;
 pub(crate) mod conflicts;
+pub(crate) mod deep_link;
 pub(crate) mod file_bytes;
 pub(crate) mod file_content;
 pub(crate) mod file_history;
@@ -30,8 +32,11 @@ pub(crate) mod gitflow;
 pub(crate) mod hooks;
 pub(crate) mod hosting;
 pub(crate) mod init;
+pub(crate) mod link_resolve;
 mod merge;
 mod patches;
+#[cfg(feature = "fuzzing")]
+pub(crate) use patches::fuzz_mbox;
 pub(crate) mod rebase;
 pub(crate) mod reflog;
 pub(crate) mod remote;

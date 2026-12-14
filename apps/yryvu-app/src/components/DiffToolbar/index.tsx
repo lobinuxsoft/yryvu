@@ -23,11 +23,13 @@ import {
   fileViewMode,
   isDiffMode,
   outerView,
+  repoPath,
   setDiffViewMode,
   setOuterView,
   type DiffViewMode,
   type OuterView,
 } from "../../state";
+import { inlineBlameOn, setInlineBlameOn } from "../../state/inline-blame";
 import {
   IconArrowDown,
   IconArrowUp,
@@ -158,6 +160,25 @@ export function DiffToolbar(): JSX.Element {
               );
             }}
           </For>
+        </div>
+        <div class="diff-toolbar__group diff-toolbar__group--blame">
+          <Tooltip text="Inline blame: author, date and commit at the end of each line">
+            <button
+              class="diff-toolbar__btn"
+              type="button"
+              aria-pressed={inlineBlameOn(repoPath())}
+              aria-label="Inline blame"
+              data-testid="toggleInlineBlameButton"
+              data-active={inlineBlameOn(repoPath())}
+              disabled={!repoPath()}
+              onClick={() => {
+                const repo = repoPath();
+                if (repo) setInlineBlameOn(repo, !inlineBlameOn(repo));
+              }}
+            >
+              <IconBlame />
+            </button>
+          </Tooltip>
         </div>
       </Show>
     </div>

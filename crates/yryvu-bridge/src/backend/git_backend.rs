@@ -6,12 +6,14 @@ use graph_core::Commit;
 
 use super::errors::BackendError;
 use super::types::{
-    ApplyPatchOutcome, BranchInfo, CombinedDiff, CommitDiff, FileDiff, MergeResult, MergeStrategy,
-    PushOptions, RepoStateInfo, ResetMode, StashInfo, SubmoduleInfo, TagInfo, WorktreeInfo,
+    ApplyPatchOutcome, BranchInfo, CommitDiff, FileDiff, MergeResult, MergeStrategy, PushOptions,
+    RepoStateInfo, ResetMode, StashInfo, SubmoduleInfo, TagInfo, WorktreeInfo,
 };
 use crate::repo::commits::AuthorInfo;
 use crate::repo::conflicts::{ConflictDiff3, ConflictListing, ConflictSide, ConflictSource};
 use crate::repo::rebase::interactive::{CommitSummary, RebasePlan, RebaseState};
+use crate::repo::remote::FetchReport;
+use crate::repo::remote::RemoteInfo;
 use crate::repo::search::{IndexCounts, SearchHit, SearchMode};
 use crate::repo::staging::{
     CommitOptions, GenerateKeyRequest, GeneratedKey, GpgKeyInfo, LineRange, SignConfig, SignFormat,
@@ -135,10 +137,6 @@ pub trait GitBackend: Send + Sync {
         name: &str,
     ) -> Result<(), BackendError>;
 
-    /// Enumerate configured remote names. The tag-menu `Delete from
-    /// all remotes` and `Push to remote` items branch on the count.
-    fn list_remotes(&self, repo_path: &Path) -> Result<Vec<String>, BackendError>;
-
     /// Register a new remote pointing at `url`. Powers the
     /// `Add remote…` action on the REMOTE-header context menu (#227).
     fn add_remote(&self, repo_path: &Path, name: &str, url: &str) -> Result<(), BackendError>;
@@ -148,6 +146,28 @@ pub trait GitBackend: Send + Sync {
 
     /// Update the fetch URL of an existing remote.
     fn set_remote_url(&self, repo_path: &Path, name: &str, url: &str) -> Result<(), BackendError>;
+
+    /// Remotes with their fetch and push URLs resolved. `push_url` is
+    /// `None` when `remote.<name>.pushurl` is unset.
+    fn list_remotes_detailed(&self, repo_path: &Path) -> Result<Vec<RemoteInfo>, BackendError>;
+
+    /// Rename a remote, moving its tracking refs. Returns the refspecs
+    /// libgit2 could not rewrite because they were hand-customised —
+    /// the rename still succeeded, but those still name the old remote.
+    fn rename_remote(
+        &self,
+        repo_path: &Path,
+        old_name: &str,
+        new_name: &str,
+    ) -> Result<Vec<String>, BackendError>;
+
+    /// Set (`Some`) or clear (`None`) `remote.<name>.pushurl`.
+    fn set_remote_push_url(
+        &self,
+        repo_path: &Path,
+        name: &str,
+        url: Option<&str>,
+    ) -> Result<(), BackendError>;
 
     /// Reset the current branch tip to the given commit. `Hard` is destructive
     /// — callers MUST confirm with the user before invoking it.
@@ -355,10 +375,6 @@ pub trait GitBackend: Send + Sync {
     /// the per-mode counts so the palette tabs can show "(N)".
     fn build_search_index(&self, repo_path: &Path) -> Result<IndexCounts, BackendError>;
 
-    /// Drop the cached index — call when refs / worktree / stash list
-    /// change so the next `search_repo` rebuilds lazily.
-    fn invalidate_search_index(&self, repo_path: &Path);
-
     /// Run a fuzzy query against the cached index.
     fn search_repo(
         &self,
@@ -396,25 +412,17 @@ pub trait GitBackend: Send + Sync {
 
     fn repo_state(&self, repo_path: &Path) -> Result<RepoStateInfo, BackendError>;
 
-    fn fetch_prune(&self, repo_path: &Path, remote: Option<&str>) -> Result<(), BackendError>;
+    fn fetch_prune(
+        &self,
+        repo_path: &Path,
+        remote: Option<&str>,
+    ) -> Result<FetchReport, BackendError>;
 
     /// Resolve the fetch URL of a configured remote. Powers the
     /// `Copy URL` action on remote-branch / remote-header context menus.
     fn get_remote_url(&self, repo_path: &Path, remote_name: &str) -> Result<String, BackendError>;
 
     fn commit_diff(&self, repo_path: &Path, sha: &str) -> Result<CommitDiff, BackendError>;
-
-    /// Multi-revision / WIP-aware diff for the right-panel inspector.
-    /// `shas` is ordered youngest-first (graph-row order). `include_workdir`
-    /// extends the comparison's new-side to the working tree (staged + unstaged
-    /// merged). The resulting [`CombinedDiff::kind`] tells the frontend which
-    /// inspector header to render — see [`super::types::CombinedDiffKind`].
-    fn combined_commit_diff(
-        &self,
-        repo_path: &Path,
-        shas: &[String],
-        include_workdir: bool,
-    ) -> Result<CombinedDiff, BackendError>;
 
     fn working_tree_status(&self, repo_path: &Path) -> Result<WorkingTreeStatus, BackendError>;
 
@@ -425,10 +433,6 @@ pub trait GitBackend: Send + Sync {
     fn diff_unstaged(&self, repo_path: &Path, path: &str) -> Result<FileDiff, BackendError>;
 
     fn diff_staged(&self, repo_path: &Path, path: &str) -> Result<FileDiff, BackendError>;
-
-    fn commit_staged(&self, repo_path: &Path, message: &str) -> Result<String, BackendError>;
-
-    fn amend_commit(&self, repo_path: &Path, message: &str) -> Result<String, BackendError>;
 
     fn head_commit_message(&self, repo_path: &Path) -> Result<String, BackendError>;
 

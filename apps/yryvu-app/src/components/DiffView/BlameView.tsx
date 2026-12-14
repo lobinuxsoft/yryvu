@@ -24,7 +24,7 @@ const ROW_PX = 22;
 /// blanks; small enough that 50k-line files stay snappy.
 const OVERSCAN = 30;
 
-function formatDate(unixSeconds: number): string {
+export function formatDate(unixSeconds: number): string {
   if (!unixSeconds) return "";
   const d = new Date(unixSeconds * 1000);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

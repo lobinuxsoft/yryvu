@@ -1,0 +1,66 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# cargo-fuzz targets for the parsers that read outside input (#525).
+# Run from crates/yryvu-bridge: `cargo +nightly fuzz run <target>`.
+[package]
+name = "yryvu-bridge-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+license = "AGPL-3.0-or-later"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+yryvu-bridge = { path = "..", features = ["fuzzing"] }
+
+# Not part of the main workspace: these targets need nightly and
+# sanitizer flags, which `cargo test --workspace` doesn't pass.
+[workspace]
+members = ["."]
+
+[profile.release]
+debug = 1
+
+[[bin]]
+name = "reflog"
+path = "fuzz_targets/reflog.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "patch_mbox"
+path = "fuzz_targets/patch_mbox.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "known_hosts"
+path = "fuzz_targets/known_hosts.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "theme_toml"
+path = "fuzz_targets/theme_toml.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "gitea_wire"
+path = "fuzz_targets/gitea_wire.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "gitlab_wire"
+path = "fuzz_targets/gitlab_wire.rs"
+test = false
+doc = false
+bench = false

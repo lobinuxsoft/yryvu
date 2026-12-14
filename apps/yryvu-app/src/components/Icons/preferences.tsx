@@ -109,3 +109,13 @@ export const IconPalette = (p?: IconProps) =>
     </>,
     p,
   );
+
+export const IconKeyboard = (p?: IconProps) =>
+  base(
+    <>
+      <rect x="1.5" y="4" width="13" height="8.5" rx="1.5" />
+      <path d="M4 6.8h.01M6.7 6.8h.01M9.3 6.8h.01M12 6.8h.01" />
+      <path d="M5 10h6" />
+    </>,
+    p,
+  );

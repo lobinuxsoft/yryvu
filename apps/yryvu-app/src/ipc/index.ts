@@ -39,3 +39,6 @@ export * from "./undo";
 export * from "./validate";
 export * from "./worktree";
 export * from "./worktrees";
+export * from "./deepLink";
+export * from "./keybindings";
+export * from "./activity";

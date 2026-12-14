@@ -13,12 +13,14 @@ import {
   setInspectorMode,
   setSelectedCommit,
 } from "../../state";
+import { useBranchOps } from "../../branchOps";
 import { ContextMenu } from "../ContextMenu";
 import { CommitDialogs } from "./CommitDialogs";
 import { LoadingSkeleton } from "./LoadingSkeleton";
 import { createCommitOps } from "./useCommitOps";
 import { hydrateGraphDims, ROW_HEIGHT } from "./RowRenderer";
 import { themeAppliedVersion } from "../../themes/state";
+import { consumeDeepLinkSha, pendingDeepLinkSha } from "../../state/deepLink";
 import { useGraphData } from "./useGraphData";
 import { useGraphLayout } from "./useGraphLayout";
 import { useGraphSelection } from "./useGraphSelection";
@@ -59,8 +61,10 @@ export function CommitGraph(props: CommitGraphProps) {
   // the first paint hydrates from the active theme.
   createEffect(on(themeAppliedVersion, () => hydrateGraphDims()));
 
+  const branchOps = useBranchOps();
   const ops = createCommitOps({
     copyText: (text) => navigator.clipboard.writeText(text),
+    openWorktreeAddDialog: (sha) => branchOps.openWorktreeAddDialog({ base: sha }),
     pickSaveDir: async () => {
       const selected = await openDialog({
         directory: true,
@@ -144,6 +148,15 @@ export function CommitGraph(props: CommitGraphProps) {
       clearPendingRefNav();
     }),
   );
+
+  // Deep link target (#110): the sha may stream in after the tab opens, so
+  // retry on every row change until it shows up.
+  createEffect(() => {
+    const sha = pendingDeepLinkSha();
+    if (sha && layout.displayRows().some((r) => r.sha === sha)) {
+      consumeDeepLinkSha(sha);
+    }
+  });
 
   const deps: ZoneDeps = {
     rows: layout.displayRows,

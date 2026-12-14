@@ -4,6 +4,8 @@ import { createSignal, For, type JSX, Show } from "solid-js";
 
 import type { BlameLine, CommitDiff, DiffLine, FileDiff, FileStatus } from "../../ipc";
 import { BlameView } from "./BlameView";
+import { InlineBlame } from "./InlineBlame";
+import type { InlineBlameSource } from "./inlineBlame";
 import {
   FileContentView,
   FullFileMissing,
@@ -133,6 +135,9 @@ export interface DiffFileBlockProps {
    * view.
    */
   onJumpToBlameCommit?: (sha: string) => void;
+  /// Inline blame for the diff modes (#24). Present only while the toggle
+  /// is on; each line then reserves an annotation slot at its end.
+  inlineBlame?: InlineBlameSource;
   /// When present, renders Stage/Unstage/Discard buttons in each hunk
   /// header. Absent (commit diffs, historical views) means read-only.
   stagingActions?: HunkStagingActions;
@@ -299,6 +304,9 @@ function renderBody(
         fullContent={props.fullContent}
         hunks={props.file.hunks}
         language={lang}
+        inlineBlame={props.inlineBlame}
+        repoPath={props.repoPath}
+        onJumpToBlameCommit={props.onJumpToBlameCommit}
       />
     );
   }
@@ -331,6 +339,9 @@ function renderBody(
                       hunkIndex={hunkIdx()}
                       lineIndex={lineIdx()}
                       lineStagingApi={props.lineStagingApi}
+                      inlineBlame={props.inlineBlame}
+                      repoPath={props.repoPath}
+                      onJumpToBlameCommit={props.onJumpToBlameCommit}
                     />
                   )}
                 </For>
@@ -343,6 +354,9 @@ function renderBody(
                     hunkIndex={hunkIdx()}
                     highlight={(c) => highlightLine(c, lang)}
                     lineStagingApi={props.lineStagingApi}
+                    inlineBlame={props.inlineBlame}
+                    repoPath={props.repoPath}
+                    onJumpToBlameCommit={props.onJumpToBlameCommit}
                   />
                 )}
               </For>
@@ -360,6 +374,9 @@ function DiffLineRow(props: {
   hunkIndex: number;
   lineIndex: number;
   lineStagingApi?: LineStagingApi;
+  inlineBlame?: InlineBlameSource;
+  repoPath?: string;
+  onJumpToBlameCommit?: (sha: string) => void;
 }): JSX.Element {
   const html = () => highlightLine(props.line.content, props.language);
   return (
@@ -384,6 +401,18 @@ function DiffLineRow(props: {
         {props.line.kind === "added" ? "+" : props.line.kind === "removed" ? "-" : " "}
       </span>
       <span class="diff-line__content" innerHTML={html()} />
+      <Show when={props.inlineBlame}>
+        {(src) => (
+          <InlineBlame
+            source={src()}
+            kind={props.line.kind}
+            oldNo={props.line.old_line_no}
+            newNo={props.line.new_line_no}
+            repoPath={props.repoPath}
+            onJumpToCommit={props.onJumpToBlameCommit}
+          />
+        )}
+      </Show>
     </div>
   );
 }

@@ -322,5 +322,16 @@ fn extract_diff(region: &str) -> Result<String, BackendError> {
     Ok(diff.to_string())
 }
 
+/// Fuzz entry (#525): parse an mbox patch and hand its diff to libgit2's
+/// parser, as `apply_patch` does before it touches the repo.
+#[cfg(feature = "fuzzing")]
+pub(crate) fn fuzz_mbox(raw: &[u8]) {
+    let text = String::from_utf8_lossy(raw).replace("\r\n", "\n");
+    if let Ok(parsed) = parse_mbox(&text) {
+        let _ = parsed.author_signature();
+        let _ = git2::Diff::from_buffer(parsed.diff.as_bytes());
+    }
+}
+
 #[cfg(test)]
 mod tests;

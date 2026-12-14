@@ -7,6 +7,8 @@ import {
   pullType,
   repoPath,
   setPullType,
+  setShowTerminalPanel,
+  showTerminalPanel,
   undoRedoState,
   type PullType,
 } from "../../state";
@@ -30,6 +32,22 @@ export interface ToolbarProps {
 
 const PULL_HEADER = "Choose your pull strategy";
 const PUSH_HEADER = "Push options";
+
+/// Tooltip for the Undo / Redo buttons. `lostWork` marks an entry that was
+/// applied over a dirty tree with force: the button still moves HEAD, but
+/// the uncommitted work discarded back then is unrecoverable, and the
+/// tooltip is the only place that can say so before the click (#475).
+function undoRedoTitle(
+  verb: "Undo" | "Redo",
+  label: string | null | undefined,
+  lostWork: boolean | undefined,
+): string {
+  if (!label) return `Nothing to ${verb.toLowerCase()}`;
+  const base = `${verb} ${label}`;
+  return lostWork
+    ? `${base} — does not restore the uncommitted changes that were discarded`
+    : base;
+}
 
 export function Toolbar(props: ToolbarProps) {
   const ops = useBranchOps();
@@ -68,11 +86,11 @@ export function Toolbar(props: ToolbarProps) {
           icon={<Icon name="undo" />}
           label="Undo"
           disabled={!undoRedoState()?.can_undo}
-          title={
-            undoRedoState()?.undo_label
-              ? `Undo ${undoRedoState()!.undo_label}`
-              : "Nothing to undo"
-          }
+          title={undoRedoTitle(
+            "Undo",
+            undoRedoState()?.undo_label,
+            undoRedoState()?.undo_lost_work,
+          )}
           badge={undoRedoState()?.undo_count}
           onClick={runUndo}
         />
@@ -80,11 +98,11 @@ export function Toolbar(props: ToolbarProps) {
           icon={<Icon name="redo" />}
           label="Redo"
           disabled={!undoRedoState()?.can_redo}
-          title={
-            undoRedoState()?.redo_label
-              ? `Redo ${undoRedoState()!.redo_label}`
-              : "Nothing to redo"
-          }
+          title={undoRedoTitle(
+            "Redo",
+            undoRedoState()?.redo_label,
+            undoRedoState()?.redo_lost_work,
+          )}
           badge={undoRedoState()?.redo_count}
           onClick={runRedo}
         />
@@ -99,6 +117,7 @@ export function Toolbar(props: ToolbarProps) {
           onMainClick={handlers.runPullDefault}
           onSelect={handlers.handlePullSelect}
           onSetDefault={(id) => setPullType(id as PullType)}
+          tourId="pull"
         />
         <SplitButton
           icon={<Icon name="arrow-up" />}
@@ -110,6 +129,7 @@ export function Toolbar(props: ToolbarProps) {
           dropdownDisabled={pushDisabled()}
           onMainClick={() => void handlers.runPush()}
           onSelect={handlers.handlePushSelect}
+          tourId="push"
         />
         <ToolbarBtn
           icon={<Icon name="branch" />}
@@ -134,7 +154,13 @@ export function Toolbar(props: ToolbarProps) {
           }
           onClick={handlers.onPop}
         />
-        <ToolbarBtn icon={<Icon name="terminal" />} label="Terminal" disabled />
+        <ToolbarBtn
+          icon={<Icon name="terminal" />}
+          label="Terminal"
+          disabled={!hasRepo()}
+          title={showTerminalPanel() ? "Hide terminal" : "Open a terminal in this repository"}
+          onClick={() => setShowTerminalPanel((v) => !v)}
+        />
       </div>
 
       <div class="toolbar__spacer" />
@@ -172,6 +198,7 @@ export function Toolbar(props: ToolbarProps) {
         body={`This rewrites ${data.upstreamShort() ?? "the upstream"} but only if the remote tip still matches your local tracking ref. Coworkers' new commits will block the push.`}
         confirmLabel="Force push"
         destructive
+        suppressible
         onConfirm={handlers.runForcePushWithLease}
         onCancel={() => handlers.setConfirm(null)}
       />

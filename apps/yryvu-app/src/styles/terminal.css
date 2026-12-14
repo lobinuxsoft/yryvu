@@ -1,0 +1,76 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/* Integrated terminal panel (#25), docked under the main view. */
+
+.shell__main {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.shell__main-body {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.terminal-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-top: var(--border-width) var(--border-style) var(--border);
+  background: var(--bg-0);
+}
+
+.terminal-panel__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  height: 28px;
+  padding: 0 8px;
+  font-size: 12px;
+  color: var(--fg-2);
+  background: var(--bg-1);
+  user-select: none;
+}
+
+.terminal-panel__title {
+  color: var(--fg-0);
+  font-weight: 600;
+}
+
+.terminal-panel__shell {
+  font-family: var(--font-mono);
+}
+
+.terminal-panel__spacer {
+  flex: 1;
+}
+
+.terminal-panel__btn {
+  padding: 2px 8px;
+  font: inherit;
+  color: var(--fg-1);
+  background: transparent;
+  border: var(--border-width) var(--border-style) transparent;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.terminal-panel__btn:hover {
+  color: var(--fg-0);
+  border-color: var(--border);
+}
+
+.terminal-panel__body {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 0 0 8px;
+  overflow: hidden;
+}
+
+.terminal-panel__host,
+.terminal-panel__host .xterm {
+  height: 100%;
+}

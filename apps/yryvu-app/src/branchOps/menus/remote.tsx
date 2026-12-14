@@ -8,6 +8,7 @@ import { repoPath, setInspectorMode, setSelection } from "../../state";
 import { openRebaseInteractiveDialog } from "../../components/RebaseInteractiveDialog/state";
 import { notify } from "../../components/Notifications";
 import type { MenuDeps } from "./types";
+import { pinMenuItem } from "./pin";
 
 /**
  * Right-click menu for a remote-tracking branch row in the LeftPanel
@@ -107,6 +108,7 @@ export function openRemoteContextMenu(
         parsed && deps.openDeleteRemoteDialog(parsed.remote, parsed.name),
     },
     { type: "separator" },
+    pinMenuItem(b),
     {
       label: "Compare against working copy",
       onSelect: () => {

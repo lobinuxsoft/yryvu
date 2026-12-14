@@ -12,7 +12,9 @@ Yryvu's planning does not default to "what GitKraken does" by inertia.
 ## Status of this document
 
 This is a **partial pass** of issue #33. Only sections 1 and 3 of the issue
-acceptance criteria are produced here.
+acceptance criteria are produced here. The matrix's decisions date from
+2026-04-17; [what has shipped since](#implementation-status-2026-12-14) is
+tracked in its own table below.
 
 - **§ 1 Capability matrix** — produced below with the 21 seed entries.
 - **§ 2 Initial seed list** — the seed list lives inside the matrix; no
@@ -104,6 +106,35 @@ v10.x on Linux. Where the call is uncertain, the row is marked with
   (notes, rerere, range-diff, bundle, mailmap). These matter for
   contributors to kernel-style mailing-list projects, which is a legitimate
   audience but not the primary one for a GUI client.
+
+### Implementation status (2026-12-14)
+
+What the code on `development` does for each row today, checked against the
+bridge commands and the UI. "Partial" names the part that is missing.
+
+| # | Capability | Status in Yryvu |
+|---|---|---|
+| 1 | bisect | Not started. The left sidebar and conflict resolver only recognise a bisect someone started in the terminal. |
+| 2 | reflog | Partial: a reflog parser finds where a branch started (smart branches), but there is no reflog browser or "restore to here". |
+| 3 | worktree | Shipped: sidebar section, add/remove/lock/prune, "Create worktree from" ([#20](https://github.com/lobinuxsoft/yryvu/issues/20), [#231](https://github.com/lobinuxsoft/yryvu/issues/231)). |
+| 4 | notes | Not started. |
+| 5 | format-patch / am | Shipped: "Create patch from commit…" in the commit menu and File → Apply Patch. Mbox drop-zone not done. |
+| 6 | sparse-checkout | Shipped: Preferences → Sparse checkout ([#309](https://github.com/lobinuxsoft/yryvu/issues/309)), so the row is no longer undecided. |
+| 7 | rerere | Not started. |
+| 8 | fsck / gc / maintenance | Not started. |
+| 9 | hooks | Shipped: Preferences → Git hooks ([#192](https://github.com/lobinuxsoft/yryvu/issues/192)). |
+| 10 | Git LFS | Open in [#21](https://github.com/lobinuxsoft/yryvu/issues/21). |
+| 11 | multi-remote | Partial: add, remove, rename, fetch and push URLs from the sidebar. Refspecs and mirrors not done. |
+| 12 | shallow / partial clone | Partial: clone dialog takes a depth. No `--filter`, no shallow badge, no unshallow. |
+| 13 | submodules | Shipped: sidebar section and Preferences → Submodules. |
+| 14 | signed-commit verification | Not started (signing is shipped, verification UI is not). |
+| 15 | `git config` editor | Not started; `config_custom` only stores Yryvu's own keys. |
+| 16 | refspec editor | Not started (with row 11). |
+| 17 | replace / grafts | Not started, still undecided. |
+| 18 | archive | Not started. |
+| 19 | range-diff / patch-id | Not started. |
+| 20 | bundle | Not started. |
+| 21 | mailmap editor | Not started. |
 
 ---
 
@@ -208,6 +239,11 @@ issue. Each new issue must include a pointer line of the form:
 ```
 > Capability not in UI reference; see docs/git-capability-audit.md § 1 row N.
 ```
+
+Candidates for new issues once the matrix is signed off, after the
+status table above: rows 1, 2 (browser part), 4, 7, 8, 11 (refspecs and
+mirrors, with 16), 12 (filter and unshallow), 14 (verification), 15, 18,
+19, 20 and 21; rows 17 only if it moves to `yes`.
 
 Rows with existing coverage and therefore no new issue needed:
 

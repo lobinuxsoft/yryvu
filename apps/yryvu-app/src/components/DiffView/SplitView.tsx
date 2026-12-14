@@ -3,6 +3,8 @@
 import { Show, type JSX } from "solid-js";
 
 import type { DiffLine } from "../../ipc";
+import { InlineBlame } from "./InlineBlame";
+import type { InlineBlameSource } from "./inlineBlame";
 import { LineActions, type LineStagingApi } from "./LineActions";
 
 interface SplitCell {
@@ -61,7 +63,31 @@ export function SplitLineRow(props: {
   hunkIndex: number;
   highlight: (content: string) => string;
   lineStagingApi?: LineStagingApi;
+  inlineBlame?: InlineBlameSource;
+  repoPath?: string;
+  onJumpToBlameCommit?: (sha: string) => void;
 }): JSX.Element {
+  // Inline blame (#24): the right cell carries it for added and context
+  // lines; the left cell only gets a slot when the blame is of the old
+  // side (a working-tree diff), for removed lines. A slot with no line
+  // in it stays empty, keeping both rows of a pair the same width.
+  const blameCell = (cell: SplitCell | null, side: "left" | "right") => {
+    const src = props.inlineBlame;
+    if (!src) return null;
+    if (side === "left" && src.side !== "old") return null;
+    const line = cell?.line;
+    const kind = line && (side === "right" || line.kind === "removed") ? line.kind : null;
+    return (
+      <InlineBlame
+        source={src}
+        kind={kind ?? "context"}
+        oldNo={kind ? line?.old_line_no : null}
+        newNo={kind ? line?.new_line_no : null}
+        repoPath={props.repoPath}
+        onJumpToCommit={props.onJumpToBlameCommit}
+      />
+    );
+  };
   const leftHtml = () =>
     props.pair.left ? props.highlight(props.pair.left.line.content) : "";
   const rightHtml = () =>
@@ -86,6 +112,7 @@ export function SplitLineRow(props: {
           {props.pair.left?.line.old_line_no ?? ""}
         </span>
         <span class="diff-line__content" innerHTML={leftHtml()} />
+        {blameCell(props.pair.left, "left")}
       </div>
       <div class="diff-split-cell" data-kind={rightKind()}>
         <span class="diff-line__gutter">
@@ -102,6 +129,7 @@ export function SplitLineRow(props: {
           {props.pair.right?.line.new_line_no ?? ""}
         </span>
         <span class="diff-line__content" innerHTML={rightHtml()} />
+        {blameCell(props.pair.right, "right")}
       </div>
     </div>
   );

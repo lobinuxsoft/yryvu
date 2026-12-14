@@ -24,6 +24,7 @@ import {
 } from "../../state";
 import type { ContextMenuItem } from "../ContextMenu";
 import { notify } from "../Notifications";
+import { copyDeepLink } from "../../state/deepLink";
 import { buildCommitMenuItems } from "./commitMenuItems";
 import { buildStashMenuItems } from "./stashMenuItems";
 
@@ -47,6 +48,8 @@ export type CommitDialogState =
 export interface CommitOpsDeps {
   copyText: (text: string) => Promise<void>;
   pickSaveDir: () => Promise<string | null>;
+  /// Opens the sidebar's Add worktree dialog on a new branch from `sha`.
+  openWorktreeAddDialog: (sha: string) => void;
 }
 
 export function createCommitOps(deps: CommitOpsDeps) {
@@ -83,6 +86,11 @@ export function createCommitOps(deps: CommitOpsDeps) {
       // Clipboard failures are non-fatal; the user can always read the SHA
       // from the inspector. No toast system exists yet to surface this.
     }
+  }
+
+  function copyLink(sha: string) {
+    const path = repoPath();
+    if (path) void copyDeepLink(path, { kind: "commit", name: sha });
   }
 
   async function tryCheckout(sha: string, shortSha: string) {
@@ -334,6 +342,7 @@ export function createCommitOps(deps: CommitOpsDeps) {
       tryCheckout,
       openCreateBranchDialog,
       openCreateTagDialog,
+      openWorktreeAddDialog: deps.openWorktreeAddDialog,
       doReset,
       openResetHardConfirm: (s, ss) => {
         setDialogError(null);
@@ -343,6 +352,7 @@ export function createCommitOps(deps: CommitOpsDeps) {
       doRevert,
       doFormatPatch,
       copySha,
+      copyLink,
     });
     setMenu({ x: e.clientX, y: e.clientY, sha, shortSha, items });
   }

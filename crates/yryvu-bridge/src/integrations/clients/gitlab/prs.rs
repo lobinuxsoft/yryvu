@@ -166,6 +166,13 @@ pub(super) fn parse_ci(raw: &str) -> Option<CiStatus> {
     }
 }
 
+#[cfg(feature = "fuzzing")]
+pub(super) fn fuzz(data: &[u8]) {
+    if let Ok(raw) = serde_json::from_slice::<GlMrNode>(data) {
+        let _ = project_node(raw);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

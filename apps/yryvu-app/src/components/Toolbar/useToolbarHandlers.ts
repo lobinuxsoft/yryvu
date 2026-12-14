@@ -2,6 +2,11 @@
 
 import { createSignal, type Accessor } from "solid-js";
 
+import { fetchOutcome, type FetchOutcome } from "../../ipc/fetchReport";
+
+/// Outcome shape `withOp` accepts from ops that are not simply
+/// success-or-throw.
+type OpOutcome = FetchOutcome;
 import {
   fetchPrune,
   forcePull,
@@ -11,11 +16,13 @@ import {
 } from "../../ipc";
 import {
   openStashDialog,
+  preferences,
   pullType,
   refreshBranches,
   refreshGraph,
   refreshWorkingTree,
   repoPath,
+  updatePreferences,
   type PullType,
 } from "../../state";
 import { dismissToast, notify } from "../Notifications";
@@ -43,10 +50,14 @@ export function useToolbarHandlers(opts: HandlersOptions) {
     refreshBranches();
   }
 
+  /// Ops that can land somewhere between success and failure return a
+  /// full outcome instead of a message string, and it replaces the
+  /// title too — a title that says "all" over a body that names a
+  /// casualty reads as success no matter what the body says.
   async function withOp(
     label: string,
     successTitle: string,
-    fn: () => Promise<string | void>,
+    fn: () => Promise<string | void | OpOutcome>,
     category: NotificationCategory,
   ): Promise<void> {
     const path = repoPath();
@@ -56,14 +67,19 @@ export function useToolbarHandlers(opts: HandlersOptions) {
     // asked for the op and wants progress signal.
     const loadingId = notify.loading(`${label}…`);
     try {
-      const successMessage = await fn();
+      const result = await fn();
       dismissToast(loadingId);
-      notify.success(successTitle, {
-        ...(typeof successMessage === "string"
-          ? { message: successMessage }
-          : {}),
-        category,
-      });
+      if (result && typeof result === "object") {
+        notify[result.severity](result.title, {
+          ...(result.message ? { message: result.message } : {}),
+          category,
+        });
+      } else {
+        notify.success(successTitle, {
+          ...(typeof result === "string" ? { message: result } : {}),
+          category,
+        });
+      }
     } catch (err) {
       dismissToast(loadingId);
       notify.error(`${label} failed`, {
@@ -121,8 +137,9 @@ export function useToolbarHandlers(opts: HandlersOptions) {
       "Fetch all",
       "Fetched all remotes",
       async () => {
-        await fetchPrune(repoPath()!);
+        const report = await fetchPrune(repoPath()!);
         refreshAfterRemoteOp();
+        return fetchOutcome(report);
       },
       "remoteSync",
     );
@@ -154,8 +171,16 @@ export function useToolbarHandlers(opts: HandlersOptions) {
     );
   }
 
-  async function runForcePushWithLease() {
+  /// `dontAskAgain` comes from the confirmation's checkbox; suppressing
+  /// the prompt is persisted before the push so a failed push doesn't
+  /// discard the preference the user just expressed.
+  async function runForcePushWithLease(dontAskAgain = false) {
     setConfirm(null);
+    if (dontAskAgain) {
+      await updatePreferences({
+        general: { forcePushSkipSecondWarning: true },
+      });
+    }
     await withOp(
       "Force push (with lease)",
       "Force-pushed with lease",
@@ -184,7 +209,15 @@ export function useToolbarHandlers(opts: HandlersOptions) {
 
   function handlePushSelect(id: string) {
     if (id === "push") return void runPush();
-    if (id === "force_push_lease") return setConfirm("force-push");
+    // Suppressed by a previous "Don't ask again" — straight to the push.
+    // The lease is what keeps this safe to skip: a moved remote rejects
+    // it rather than overwriting anyone.
+    if (id === "force_push_lease") {
+      if (preferences()?.general.forcePushSkipSecondWarning === true) {
+        return void runForcePushWithLease();
+      }
+      return setConfirm("force-push");
+    }
   }
 
   /// Open the StashCreateDialog instead of one-clicking a stash.

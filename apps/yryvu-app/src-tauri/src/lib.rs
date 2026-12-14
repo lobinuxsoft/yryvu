@@ -2,8 +2,29 @@
 
 mod menu;
 
-use tauri::Manager;
+use std::sync::Mutex;
+
+use tauri::{Emitter, Manager};
+use tauri_plugin_deep_link::DeepLinkExt;
 use tracing::warn;
+
+const DEEP_LINK_EVENT: &str = "deep-link-open";
+
+/// Link that launched the app, held until the frontend can listen.
+#[derive(Default)]
+struct PendingLink(Mutex<Option<String>>);
+
+#[tauri::command]
+fn take_pending_link(state: tauri::State<PendingLink>) -> Option<String> {
+    state.0.lock().ok()?.take()
+}
+
+fn focus_main(app: &tauri::AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.unminimize();
+        let _ = w.set_focus();
+    }
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -15,9 +36,20 @@ pub fn run() {
         .init();
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            focus_main(app);
+        }))
+        .plugin(tauri_plugin_deep_link::init())
+        .manage(PendingLink::default())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
+            take_pending_link,
+            menu::set_menu_accelerators,
+            yryvu_bridge::commands::build_repo_link,
+            yryvu_bridge::commands::resolve_repo_link,
+            yryvu_bridge::commands::link_target_sha,
+            yryvu_bridge::commands::suggest_remote_name,
             yryvu_bridge::commands::stream_graph,
             yryvu_bridge::commands::list_branches,
             yryvu_bridge::commands::create_branch,
@@ -37,7 +69,6 @@ pub fn run() {
             yryvu_bridge::commands::mark_conflict_resolved,
             yryvu_bridge::commands::finish_in_progress_op,
             yryvu_bridge::commands::build_search_index,
-            yryvu_bridge::commands::invalidate_search_index,
             yryvu_bridge::commands::search_repo,
             yryvu_bridge::commands::set_upstream,
             yryvu_bridge::commands::is_working_tree_dirty,
@@ -49,12 +80,17 @@ pub fn run() {
             yryvu_bridge::commands::annotate_tag,
             yryvu_bridge::commands::push_tag,
             yryvu_bridge::commands::delete_tag_remote,
-            yryvu_bridge::commands::list_remotes,
             yryvu_bridge::commands::add_remote,
             yryvu_bridge::commands::remove_remote,
             yryvu_bridge::commands::set_remote_url,
+            yryvu_bridge::commands::list_remotes_detailed,
+            yryvu_bridge::commands::rename_remote,
+            yryvu_bridge::commands::set_remote_push_url,
             yryvu_bridge::commands::import_gh_token,
             yryvu_bridge::commands::save_integration_token,
+            yryvu_bridge::commands::save_custom_oauth_app,
+            yryvu_bridge::commands::get_custom_oauth_app,
+            yryvu_bridge::commands::remove_custom_oauth_app,
             yryvu_bridge::commands::get_integration_token,
             yryvu_bridge::commands::remove_integration_token,
             yryvu_bridge::commands::list_configured_integrations,
@@ -96,6 +132,7 @@ pub fn run() {
             yryvu_bridge::commands::stash_drop,
             yryvu_bridge::commands::stash_count,
             yryvu_bridge::commands::list_stashes,
+            yryvu_bridge::commands::get_activity,
             yryvu_bridge::commands::stash_diff,
             yryvu_bridge::commands::list_worktrees,
             yryvu_bridge::commands::worktree_lock,
@@ -120,6 +157,8 @@ pub fn run() {
             yryvu_bridge::commands::add_ssh_key_to_agent,
             yryvu_bridge::commands::read_ssh_public_key,
             yryvu_bridge::commands::ensure_ssh_config_entry,
+            yryvu_bridge::commands::ssh_tofu_resolve,
+            yryvu_bridge::commands::ssh_passphrase_resolve,
             yryvu_bridge::commands::merge_branch,
             yryvu_bridge::commands::delete_remote_branch,
             yryvu_bridge::commands::abort_merge,
@@ -127,7 +166,7 @@ pub fn run() {
             yryvu_bridge::commands::fetch_prune,
             yryvu_bridge::commands::get_remote_url,
             yryvu_bridge::commands::commit_diff,
-            yryvu_bridge::commands::combined_commit_diff,
+            yryvu_bridge::commands::combined_commit_diff_summary,
             yryvu_bridge::commands::commit_details,
             yryvu_bridge::commands::working_tree_status,
             yryvu_bridge::commands::stage_files,
@@ -141,8 +180,6 @@ pub fn run() {
             yryvu_bridge::commands::file_history,
             yryvu_bridge::commands::file_blame,
             yryvu_bridge::commands::checkout_file_at,
-            yryvu_bridge::commands::commit_staged,
-            yryvu_bridge::commands::amend_commit,
             yryvu_bridge::commands::head_commit_message,
             yryvu_bridge::commands::stage_all,
             yryvu_bridge::commands::unstage_all,
@@ -175,6 +212,8 @@ pub fn run() {
             yryvu_bridge::commands::get_preferences,
             yryvu_bridge::commands::set_preferences,
             yryvu_bridge::commands::reset_preferences,
+            yryvu_bridge::commands::export_keybindings,
+            yryvu_bridge::commands::import_keybindings,
             yryvu_bridge::commands::list_profiles,
             yryvu_bridge::commands::save_profile,
             yryvu_bridge::commands::delete_profile,
@@ -204,6 +243,10 @@ pub fn run() {
             yryvu_bridge::commands::sparse_disable,
             yryvu_bridge::commands::sparse_reapply,
             yryvu_bridge::commands::open_external_terminal,
+            yryvu_bridge::commands::terminal_spawn,
+            yryvu_bridge::commands::terminal_write,
+            yryvu_bridge::commands::terminal_resize,
+            yryvu_bridge::commands::terminal_kill,
             yryvu_bridge::commands::read_changelog,
             yryvu_bridge::commands::list_known_repos,
             yryvu_bridge::commands::list_gitignore_templates,
@@ -220,8 +263,13 @@ pub fn run() {
             yryvu_bridge::commands::unwatch_repo,
         ])
         .setup(|app| {
-            let m = menu::build(app.handle())?;
+            let m = menu::build(app.handle(), &menu::AcceleratorOverrides::new())?;
             app.set_menu(m)?;
+
+            // Register the app handle so the SSH host-key callback can
+            // raise a Trust-On-First-Use prompt (#508). Without it an
+            // unknown host is refused, never trusted blindly.
+            yryvu_bridge::init_ssh_host_verification(app.handle().clone());
 
             // File watcher for `<config>/themes/` — emits `theme-changed`
             // on edits so the frontend can hot-reload the active theme.
@@ -241,6 +289,25 @@ pub fn run() {
                 }
                 Err(e) => warn!("failed to resolve app_config_dir for themes watcher: {e}"),
             }
+
+            // Dev builds are not installed, so the OS has no handler for the
+            // scheme until we register it at runtime.
+            #[cfg(any(target_os = "linux", windows))]
+            if let Err(e) = app.deep_link().register_all() {
+                warn!("failed to register deep-link scheme: {e}");
+            }
+            if let Ok(Some(urls)) = app.deep_link().get_current() {
+                if let Some(url) = urls.first() {
+                    *app.state::<PendingLink>().0.lock().unwrap() = Some(url.to_string());
+                }
+            }
+            let handle = app.handle().clone();
+            app.deep_link().on_open_url(move |event| {
+                if let Some(url) = event.urls().first() {
+                    focus_main(&handle);
+                    let _ = handle.emit(DEEP_LINK_EVENT, url.to_string());
+                }
+            });
 
             Ok(())
         })

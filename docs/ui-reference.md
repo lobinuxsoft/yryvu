@@ -769,6 +769,12 @@ When a feature issue is picked up, its PR body should link back to the
 relevant spec section using the anchor, e.g.
 `See docs/ui-reference.md § 4.2 Local branch context`.
 
+Git capabilities that GitKraken hides or skips are not in this spec. They
+are catalogued, with their status, in
+[`docs/git-capability-audit.md`](git-capability-audit.md)
+([#33](https://github.com/lobinuxsoft/yryvu/issues/33)). Read both before
+planning new feature issues.
+
 ---
 
 ## 12. Features NOT cloned

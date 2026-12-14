@@ -15,7 +15,7 @@
   "license": "MIT",
   "dependencies": {
     "@tanstack/solid-virtual": "3.13.24",
-    "@tauri-apps/api": "^2",
+    "@tauri-apps/api": "~2.12.5",
     "@tauri-apps/plugin-dialog": "^2.7.0",
     "@tauri-apps/plugin-opener": "^2",
     "@xterm/addon-fit": "^0.10.0",
@@ -28,7 +28,7 @@
     "solid-markdown": "^2.1.1"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2",
+    "@tauri-apps/cli": "~2.12.6",
     "typescript": "~5.6.2",
     "vite": "^6.0.3",
     "vite-plugin-solid": "^2.11.0",

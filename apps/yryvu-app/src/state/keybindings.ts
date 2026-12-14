@@ -68,10 +68,21 @@ export function replaceAllBindings(next: Record<string, readonly string[]>): Pro
   return saveOverrides(next);
 }
 
+let terminalFocused = false;
+
 /// Push the current shortcuts to the native menu.
 export async function syncMenuAccelerators(): Promise<void> {
   const prefs = await preferencesReady();
-  await setMenuAccelerators(menuAccelerators(prefs.keybindings ?? NONE));
+  await setMenuAccelerators(menuAccelerators(prefs.keybindings ?? NONE), terminalFocused);
+}
+
+/// The embedded terminal gained or lost focus (#25). On Linux and
+/// Windows the menu drops its Ctrl shortcuts meanwhile, so Ctrl+K,
+/// Ctrl+W and the rest reach the shell; the panel toggle stays.
+export async function setTerminalMenuFocus(focused: boolean): Promise<void> {
+  if (focused === terminalFocused) return;
+  terminalFocused = focused;
+  await syncMenuAccelerators();
 }
 
 /// At startup the menu is built with the defaults; rebuild it only when

@@ -37,6 +37,7 @@ shlex.workspace = true
 nucleo-matcher.workspace = true
 ssh-key.workspace = true
 base64.workspace = true
+portable-pty.workspace = true
 glob.workspace = true
 hmac.workspace = true
 sha1.workspace = true

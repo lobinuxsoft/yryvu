@@ -15,6 +15,7 @@ pub mod preferences;
 pub mod profiles;
 pub mod repo;
 pub mod templates;
+pub mod terminal;
 pub mod themes;
 pub mod undo_log;
 

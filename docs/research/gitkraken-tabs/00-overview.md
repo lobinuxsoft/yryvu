@@ -31,7 +31,7 @@ Sequenced so each lands an end-to-end vertical slice without breaking the build:
 
 Sub-PRs 6 and 7 are independent of each other and can land in any order. Sub-PR 8 is **#39** — keep it as its own GitHub issue rather than folding it under #135.
 
-Out-of-scope: `CLI` tab type (yryvu ships no terminal), `FOCUS_VIEW` (GK Launchpad is proprietary). Both surface in the bundle but stay unported. See `11-out-of-scope-proprietary.md`.
+Out-of-scope: `CLI` tab type (yryvu's terminal is a panel inside the REPO tab, #25), `FOCUS_VIEW` (GK Launchpad is proprietary). Both surface in the bundle but stay unported. See `11-out-of-scope-proprietary.md`.
 
 ## File map
 

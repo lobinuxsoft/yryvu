@@ -66,6 +66,8 @@ ssh-key = { version = "0.6", features = ["ed25519", "rsa", "encryption", "getran
 # Pinned to 0.21 to reuse the version already resolved in the tree (no
 # duplicate base64 build). Used to ship image blob bytes to the UI (#60).
 base64 = "0.21"
+# Embedded terminal (#25): one PTY API over Unix openpty and Windows ConPTY.
+portable-pty = "0.9"
 # known_hosts verification (#508). glob for hostname patterns, hmac+sha1
 # for OpenSSH's hashed `|1|` entries, sha2 for the SHA256 fingerprint.
 # Ported from Cargo's src/sources/git/known_hosts.rs (MIT/Apache).

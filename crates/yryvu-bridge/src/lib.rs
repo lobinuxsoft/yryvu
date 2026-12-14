@@ -8,6 +8,8 @@
 
 pub mod backend;
 pub mod commands;
+#[cfg(feature = "fuzzing")]
+pub mod fuzzing;
 pub mod integrations;
 pub mod preferences;
 pub mod profiles;

@@ -99,3 +99,10 @@ impl From<GiteaComment> for Comment {
         }
     }
 }
+
+#[cfg(feature = "fuzzing")]
+pub(super) fn fuzz(data: &[u8]) {
+    if let Ok(raw) = serde_json::from_slice::<GiteaComment>(data) {
+        let _ = Comment::from(raw);
+    }
+}

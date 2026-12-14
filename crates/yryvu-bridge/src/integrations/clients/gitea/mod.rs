@@ -66,6 +66,17 @@ pub(super) fn api_base(hostname: Option<&str>) -> Result<String, BackendError> {
     }
 }
 
+/// Fuzz entry for the Gitea wire types (#525): decode `data` as each
+/// response shape and convert it, as the client does after a request.
+#[cfg(feature = "fuzzing")]
+pub fn fuzz_wire(data: &[u8]) {
+    prs::fuzz(data);
+    issues::fuzz(data);
+    pr_wire::fuzz(data);
+    comments::fuzz(data);
+    clone_candidates::fuzz(data);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

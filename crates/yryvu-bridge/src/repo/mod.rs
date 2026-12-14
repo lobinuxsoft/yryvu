@@ -34,6 +34,8 @@ pub(crate) mod init;
 pub(crate) mod link_resolve;
 mod merge;
 mod patches;
+#[cfg(feature = "fuzzing")]
+pub(crate) use patches::fuzz_mbox;
 pub(crate) mod rebase;
 pub(crate) mod reflog;
 pub(crate) mod remote;

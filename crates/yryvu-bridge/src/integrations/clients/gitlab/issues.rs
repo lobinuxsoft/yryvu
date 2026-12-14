@@ -252,6 +252,16 @@ impl From<GlIssueDetail> for IssueDetail {
     }
 }
 
+#[cfg(feature = "fuzzing")]
+pub(super) fn fuzz(data: &[u8]) {
+    if let Ok(raw) = serde_json::from_slice::<GlIssue>(data) {
+        let _ = IssueSummary::from(raw);
+    }
+    if let Ok(raw) = serde_json::from_slice::<GlIssueDetail>(data) {
+        let _ = IssueDetail::from(raw);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -25,6 +25,8 @@
 pub mod auth_env;
 pub(crate) mod credentials;
 mod known_hosts;
+#[cfg(feature = "fuzzing")]
+pub(crate) use known_hosts::fuzz as fuzz_known_hosts;
 mod management;
 pub(crate) mod passphrase;
 mod push;

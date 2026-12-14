@@ -43,3 +43,14 @@ mod parse;
 
 pub use append::append_trusted_host;
 pub use check::{verify, HostKeyVerdict};
+
+/// Fuzz entry (#525): parse a known_hosts file and match every entry
+/// against a plain and a `[host]:port` name.
+#[cfg(feature = "fuzzing")]
+pub(crate) fn fuzz(contents: &str) {
+    let path = std::path::Path::new("fuzz_known_hosts");
+    for host in parse::load_hostfile_contents(path, contents) {
+        let _ = host.host_matches("github.com");
+        let _ = host.host_matches("[example.com]:2222");
+    }
+}

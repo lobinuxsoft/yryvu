@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Panic lints (`unwrap_used`, `expect_used`, `panic`) are denied crate by
+# crate as each one becomes clean (#525). Tests may still panic: that is
+# how a failed assertion reads.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true

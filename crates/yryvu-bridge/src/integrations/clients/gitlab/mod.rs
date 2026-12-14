@@ -64,6 +64,16 @@ pub(super) fn graphql_endpoint(hostname: Option<&str>) -> Result<String, Backend
     }
 }
 
+/// Fuzz entry for the GitLab wire types (#525): decode `data` as each
+/// response shape and convert it, as the client does after a request.
+#[cfg(feature = "fuzzing")]
+pub fn fuzz_wire(data: &[u8]) {
+    prs::fuzz(data);
+    issues::fuzz(data);
+    detail_raw::fuzz(data);
+    clone_candidates::fuzz(data);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

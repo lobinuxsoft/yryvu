@@ -17,6 +17,11 @@ mod gitlab;
 mod http;
 mod types;
 
+#[cfg(feature = "fuzzing")]
+pub use gitea::fuzz_wire as fuzz_gitea_wire;
+#[cfg(feature = "fuzzing")]
+pub use gitlab::fuzz_wire as fuzz_gitlab_wire;
+
 pub use gitea::{
     create_issue as create_gitea_issue, create_pr as create_gitea_pr,
     get_issue_detail as get_gitea_issue_detail, get_pr_detail as get_gitea_pr_detail,

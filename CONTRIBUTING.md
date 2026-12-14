@@ -162,6 +162,20 @@ cargo test --workspace
 cd apps/yryvu-app && bun run typecheck
 ```
 
+### Fuzzing (local only)
+
+`crates/yryvu-bridge/fuzz` holds `cargo-fuzz` targets for the parsers that read input from outside the app: `reflog`, `patch_mbox`, `known_hosts`, `theme_toml`, `gitea_wire` and `gitlab_wire`. They are not part of CI.
+
+```bash
+cargo install cargo-fuzz
+rustup toolchain install nightly
+cd crates/yryvu-bridge
+cargo +nightly fuzz list
+cargo +nightly fuzz run reflog -- -max_total_time=600
+```
+
+The fuzz crate has its own workspace, so the main build never compiles it. A crash leaves its input under `fuzz/artifacts/<target>/`; fix it and add a regression test that feeds that input to the parser.
+
 ## Labels
 
 When creating issues, use appropriate labels:

@@ -383,3 +383,10 @@ impl From<GlPipeline> for CheckRun {
         }
     }
 }
+
+#[cfg(feature = "fuzzing")]
+pub(super) fn fuzz(data: &[u8]) {
+    if let Ok(raw) = serde_json::from_slice::<GlMrDetail>(data) {
+        let _ = PullRequestDetail::from(raw);
+    }
+}

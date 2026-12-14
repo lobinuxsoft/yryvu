@@ -5,6 +5,9 @@ members = [
     "crates/yryvu-bridge",
     "apps/yryvu-app/src-tauri",
 ]
+# cargo-fuzz targets build on nightly with sanitizers, in their own
+# workspace (#525).
+exclude = ["crates/yryvu-bridge/fuzz"]
 
 [workspace.package]
 # x-release-please-version

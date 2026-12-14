@@ -87,7 +87,8 @@ impl OAuthSession {
 /// `client_id` is empty (i.e. the maintainer hasn't registered the
 /// OAuth app yet — true for every provider in this scaffold).
 pub fn begin(provider: &str) -> Result<(OAuthSession, String), BackendError> {
-    let config = match crate::integrations::get_oauth_app(provider)? {
+    // An unreadable keyring must not block the baked app.
+    let config = match crate::integrations::get_oauth_app(provider).ok().flatten() {
         Some(app) => {
             config::for_provider_with_user_creds(provider, &app.client_id, &app.client_secret)
         }

@@ -46,6 +46,7 @@ import {
   type ImageSources,
   type LineStagingApi,
 } from "../DiffView";
+import { createInlineBlame } from "./inlineBlameSource";
 import { DiffToolbar } from "../DiffToolbar";
 import { notify } from "../Notifications";
 import { Tooltip } from "../Tooltip";
@@ -146,6 +147,8 @@ export function FileDiffTab() {
       return await getFileBlame(p, sel.path, sha);
     },
   );
+
+  const inlineBlame = createInlineBlame();
 
   let bodyRef: HTMLDivElement | undefined;
   const [activeHunk, setActiveHunk] = createSignal(0);
@@ -375,6 +378,7 @@ export function FileDiffTab() {
               viewMode={fileViewMode()}
               fullContent={fullContent()?.content}
               blameLines={blame()?.lines}
+              inlineBlame={inlineBlame()}
               onJumpToBlameCommit={(sha) => {
                 // Selecting the commit also closes the diff tab so the
                 // graph + inspector show that commit's full context.

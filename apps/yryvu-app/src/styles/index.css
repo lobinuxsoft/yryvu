@@ -12,6 +12,7 @@
 @import "./commit-panel.css";
 @import "./file-list.css";
 @import "./diff.css";
+@import "./inline-blame.css";
 @import "./status-bar.css";
 @import "./new-tab-body.css";
 @import "./commit-graph.css";

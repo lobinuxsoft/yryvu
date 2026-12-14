@@ -43,6 +43,7 @@ import { SshTofuDialog } from "../SshTofuDialog";
 import { hydrateIntegrationsOnAppStart } from "../PreferencesWindow/panels/Integrations/tokenStorage";
 import { Tooltip } from "../Tooltip";
 import { wireAnimationMode } from "./animationMode";
+import { wireDiffDisplay } from "./diffDisplay";
 import { IconOpenFolder, IconStar } from "../Icons";
 import { TabBar } from "../TabBar";
 import { BranchOpsProvider, createBranchOps } from "../../branchOps";
@@ -135,6 +136,7 @@ export function AppShell() {
     // from `preferences().ui.animations`; subscribes to OS
     // `prefers-reduced-motion` live for the `system` policy.
     wireAnimationMode();
+    wireDiffDisplay();
     if (tabs().length === 0) {
       const persistedRepo = repoPath();
       if (persistedRepo) {

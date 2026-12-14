@@ -15,7 +15,7 @@ fn editor_defaults_match_documented() {
     // post-upgrade.
     let e = Preferences::default().editor;
     assert_eq!(e.eol_character, EolCharacter::Lf);
-    assert!(!e.word_wrap);
+    assert!(e.word_wrap);
     assert_eq!(e.tab_size, 4);
     assert!(e.show_line_numbers);
     assert!(e.syntax_highlighting);

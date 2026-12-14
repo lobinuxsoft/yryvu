@@ -34,7 +34,6 @@ export const PREFERENCE_SECTION_IDS = [
   "editor",
   "encoding",
   "conflict_detection",
-  "experimental",
   "gpg",
   "gitflow",
   "githooks",

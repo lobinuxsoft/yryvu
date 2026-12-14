@@ -21,7 +21,6 @@ import {
   IconCode,
   IconCodeCommit,
   IconFilter,
-  IconFlask,
   IconGear,
   IconKey,
   IconKeyboard,
@@ -38,7 +37,6 @@ import {
 import { Placeholder } from "./panels/Placeholder";
 import { GeneralPanel } from "./panels/General";
 import { UiPanel } from "./panels/Ui";
-import { ExperimentalPanel } from "./panels/Experimental";
 import { IntegrationsPanel } from "./panels/Integrations";
 import { NotificationsPanel } from "./panels/Notifications";
 import { ToolsPanel } from "./panels/Tools";
@@ -92,13 +90,6 @@ export const SECTIONS: readonly SectionDef[] = [
     icon: IconAlertCircle,
     panel: () => Placeholder({ section: "Conflict detection", issue: 106 }),
     issue: 106,
-  },
-  {
-    id: "experimental",
-    label: "Experimental",
-    icon: IconFlask,
-    panel: ExperimentalPanel,
-    issue: 107,
   },
   {
     id: "gpg",

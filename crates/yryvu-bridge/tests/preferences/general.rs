@@ -17,13 +17,10 @@ fn general_defaults_match_documented() {
     assert!(!g.auto_update_submodules);
     assert!(g.conflict_detection_enabled);
     assert_eq!(g.default_branch_name, "main");
-    assert!(!g.delete_orig_after_merge);
-    assert!(!g.squash_on_merge);
     assert!(g.open_file_in_host);
     assert!(g.open_url_in_host);
     assert!(g.longpaths);
     assert!(g.git_config_default);
-    assert!(g.remember_tabs);
     assert!(!g.use_extended_logging);
     // Confirmations are on until the user silences them (#196).
     assert!(!g.force_push_skip_second_warning);
@@ -43,13 +40,10 @@ fn general_all_fields_flipped_roundtrip() {
             auto_update_submodules: true,
             conflict_detection_enabled: false,
             default_branch_name: "trunk".to_string(),
-            delete_orig_after_merge: true,
-            squash_on_merge: true,
             open_file_in_host: false,
             open_url_in_host: false,
             longpaths: false,
             git_config_default: false,
-            remember_tabs: false,
             use_extended_logging: true,
             force_push_skip_second_warning: true,
             tutorial_dismissed: true,
@@ -75,13 +69,10 @@ fn general_serializes_as_camel_case() {
         "\"autoUpdateSubmodules\"",
         "\"conflictDetectionEnabled\"",
         "\"defaultBranchName\"",
-        "\"deleteOrigAfterMerge\"",
-        "\"squashOnMerge\"",
         "\"openFileInHost\"",
         "\"openUrlInHost\"",
         "\"longpaths\"",
         "\"gitConfigDefault\"",
-        "\"rememberTabs\"",
         "\"useExtendedLogging\"",
         "\"forcePushSkipSecondWarning\"",
         "\"tutorialDismissed\"",
@@ -106,16 +97,16 @@ fn general_missing_section_falls_back_to_defaults() {
 fn general_partial_section_fills_per_field_defaults() {
     // Per-field `#[serde(default)]` means a section with only some keys
     // present must fill the missing ones individually, not reject. A
-    // user that toggled only `squashOnMerge` should not lose the rest
+    // user that toggled only `autoPrune` should not lose the rest
     // of the section on next load.
     let dir = TempDir::new().unwrap();
     std::fs::write(
         file_path(dir.path()),
-        r#"{"version": 1, "general": {"squashOnMerge": true}}"#,
+        r#"{"version": 1, "general": {"autoPrune": false}}"#,
     )
     .unwrap();
     let prefs = load(dir.path()).unwrap();
-    assert!(prefs.general.squash_on_merge);
+    assert!(!prefs.general.auto_prune);
     assert_eq!(prefs.general.auto_fetch_interval_secs, 600);
     assert_eq!(prefs.general.default_branch_name, "main");
     assert!(prefs.general.auto_fetch_enabled);
@@ -174,4 +165,20 @@ fn general_without_tutorial_flag_defaults_to_not_dismissed() {
     let json = r#"{"general":{"autoFetchEnabled":true}}"#;
     let prefs: Preferences = serde_json::from_str(json).unwrap();
     assert!(!prefs.general.tutorial_dismissed);
+}
+
+#[test]
+fn general_dropped_keys_still_load() {
+    // Squash on merge, delete `.orig` and remember tabs were removed
+    // from the struct. A file written before that must still load, with
+    // the keys simply ignored.
+    let dir = TempDir::new().unwrap();
+    std::fs::write(
+        file_path(dir.path()),
+        r#"{"version": 1, "general": {"squashOnMerge": true, "deleteOrigAfterMerge": true, "rememberTabs": false, "autoPrune": false}}"#,
+    )
+    .unwrap();
+    let prefs = load(dir.path()).unwrap();
+    assert!(!prefs.general.auto_prune);
+    assert!(prefs.general.auto_fetch_enabled);
 }

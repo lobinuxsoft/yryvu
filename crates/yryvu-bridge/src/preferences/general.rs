@@ -18,7 +18,10 @@ use serde::{Deserialize, Serialize};
 /// (Workspaces, Launchpad), telemetry-related (Analytics / BugReporting),
 /// terminal-specific (`GitkrakenTerminal`, `WindowsShPathLocation`)
 /// or owned by another cluster (`InitialCommitsToShowInGraph` →
-/// graph #155) are deliberately absent.
+/// graph #155) are deliberately absent. Squash on merge, delete `.orig`
+/// after merge and remember tabs were dropped: nothing read them, and an
+/// older preferences file that still has them loads fine (serde skips
+/// unknown keys).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct GeneralPreferences {
@@ -34,10 +37,6 @@ pub struct GeneralPreferences {
     pub conflict_detection_enabled: bool,
     #[serde(default = "default_branch_name")]
     pub default_branch_name: String,
-    #[serde(default)]
-    pub delete_orig_after_merge: bool,
-    #[serde(default)]
-    pub squash_on_merge: bool,
     #[serde(default = "default_true")]
     pub open_file_in_host: bool,
     #[serde(default = "default_true")]
@@ -46,8 +45,6 @@ pub struct GeneralPreferences {
     pub longpaths: bool,
     #[serde(default = "default_true")]
     pub git_config_default: bool,
-    #[serde(default = "default_true")]
-    pub remember_tabs: bool,
     #[serde(default)]
     pub use_extended_logging: bool,
     /// Suppresses the force-push-with-lease confirmation once the user
@@ -76,13 +73,10 @@ impl Default for GeneralPreferences {
             auto_update_submodules: false,
             conflict_detection_enabled: true,
             default_branch_name: default_branch_name(),
-            delete_orig_after_merge: false,
-            squash_on_merge: false,
             open_file_in_host: true,
             open_url_in_host: true,
             longpaths: true,
             git_config_default: true,
-            remember_tabs: true,
             use_extended_logging: false,
             force_push_skip_second_warning: false,
             tutorial_dismissed: false,

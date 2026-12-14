@@ -116,4 +116,8 @@ pub enum BackendError {
     PatchParse { detail: String },
     #[error("patch does not apply cleanly to HEAD")]
     PatchDoesNotApply,
+    /// gpg gave up waiting on a keyring lock. `detail` names the holder
+    /// and the remedy; we never clear the lock ourselves (#517).
+    #[error("commit signing failed: {detail}")]
+    GpgKeyringLocked { detail: String },
 }

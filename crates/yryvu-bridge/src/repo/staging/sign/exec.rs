@@ -10,7 +10,7 @@ use std::process::{Command, Stdio};
 
 use crate::backend::BackendError;
 
-use super::{load_config, sign_err, SignFormat};
+use super::{load_config, lock, sign_err, SignFormat};
 
 /// Sign `content` using the repo's configured signing tool. Returns the
 /// armored signature ready to embed via `commit_signed`.
@@ -66,6 +66,11 @@ fn run_signer(program: &str, args: &[String], stdin_bytes: &[u8]) -> Result<Stri
 
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
+        if let Some(owner) = lock::detect(&stderr) {
+            return Err(BackendError::GpgKeyringLocked {
+                detail: lock::message(owner),
+            });
+        }
         return Err(sign_err(format!(
             "'{program}' exited with status {}: {}",
             output.status,

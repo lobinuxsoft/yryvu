@@ -8,7 +8,12 @@ import {
   setSelectedCredentialProfileId,
 } from "./selectedProfile";
 import { SubTabSidebar } from "./SubTabSidebar";
-import { findProvider, PROVIDERS, type IntegrationType } from "./providerTable";
+import {
+  findProvider,
+  isConnectable,
+  VISIBLE_PROVIDERS,
+  type IntegrationType,
+} from "./providerTable";
 import {
   hydrateIntegrationsOnAppStart,
   rehydrateForSelectedProfile,
@@ -18,13 +23,13 @@ import {
 /// dialog's "Connect to <Provider>" CTA, deep-links) can pre-select
 /// a provider before the panel mounts.
 const [activeProvider, setActiveProvider] = createSignal<IntegrationType>(
-  PROVIDERS[0].type,
+  VISIBLE_PROVIDERS[0].type,
 );
 
 /// Pre-select the Integrations sub-tab. Pair with `openPreferences("integrations")`
 /// to land on a specific provider's connection form.
 export function setActiveIntegrationProvider(type: IntegrationType): void {
-  setActiveProvider(type);
+  if (isConnectable(type)) setActiveProvider(type);
 }
 
 /**

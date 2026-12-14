@@ -3,7 +3,7 @@
 import { For, type JSX } from "solid-js";
 
 import { Tooltip } from "../../../Tooltip";
-import { PROVIDERS, type IntegrationType } from "./providerTable";
+import { VISIBLE_PROVIDERS, type IntegrationType } from "./providerTable";
 import { integrationState } from "./state";
 import { isIntegrationConfigured } from "./tokenStorage";
 
@@ -21,7 +21,7 @@ export function SubTabSidebar(props: {
 }): JSX.Element {
   return (
     <nav class="integrations-subtab" aria-label="Integration providers">
-      <For each={PROVIDERS}>
+      <For each={VISIBLE_PROVIDERS}>
         {(provider) => {
           const isActive = () => props.active === provider.type;
           // "Connected" indicator dot reflects either the live mocked

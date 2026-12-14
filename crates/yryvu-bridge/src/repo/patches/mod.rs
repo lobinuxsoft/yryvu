@@ -10,3 +10,6 @@ mod format;
 
 pub use apply::apply_patch;
 pub use format::format_patch;
+
+#[cfg(feature = "fuzzing")]
+pub(crate) use apply::fuzz_mbox;

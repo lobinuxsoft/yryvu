@@ -34,11 +34,13 @@
 //! - [`keygen`] — `generate_gpg_key` (RSA 4096, batch recipe).
 //! - [`keys`]   — `list_gpg_keys`, `export_gpg_public_key`, `set_signing_key`.
 //! - [`exec`]   — `sign_bytes` (drives `gpg` / `ssh-keygen` for one commit).
+//! - [`lock`]   — recognises a stale keyring lock in gpg's stderr (#517).
 
 mod config;
 mod exec;
 mod keygen;
 mod keys;
+mod lock;
 
 pub use config::{inspect_config, load_config, SignConfig, SignFormat};
 pub use exec::sign_bytes;

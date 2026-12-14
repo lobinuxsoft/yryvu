@@ -4,7 +4,7 @@
 //! GitKraken's `gitkraken://repolink` link. A repo is identified by its
 //! remote URL plus root commit, never by a local path.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use url::Url;
@@ -66,6 +66,10 @@ pub fn parse_link(raw: &str) -> Result<RepoLink, String> {
     })
 }
 
+#[allow(
+    clippy::expect_used,
+    reason = "parses a constant `yryvu://` URL, which is always valid and hierarchical"
+)]
 pub fn format_link(link: &RepoLink) -> String {
     let (kind, name) = match &link.target {
         LinkTarget::Remote => ("", ""),
@@ -158,32 +162,6 @@ pub fn build_link(repo_path: &Path, target: LinkTarget) -> Result<String, Backen
     }))
 }
 
-/// Candidates holding a remote equal to `link.url` and a root commit
-/// `link.first_sha`.
-pub fn resolve_link(candidates: &[PathBuf], link: &RepoLink) -> Vec<PathBuf> {
-    let want = normalize_remote(&link.url);
-    let Ok(root) = git2::Oid::from_str(&link.first_sha) else {
-        return Vec::new();
-    };
-    candidates
-        .iter()
-        .filter(|path| {
-            let Ok(repo) = git2::Repository::open(path) else {
-                return false;
-            };
-            let has_remote = repo.remotes().is_ok_and(|names| {
-                names
-                    .iter()
-                    .flatten()
-                    .filter_map(|n| repo.find_remote(n).ok())
-                    .any(|r| r.url().is_some_and(|u| normalize_remote(u) == want))
-            });
-            has_remote && repo.find_commit(root).is_ok_and(|c| c.parent_count() == 0)
-        })
-        .cloned()
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -252,7 +230,8 @@ mod tests {
         assert_eq!(parsed.first_sha, root.to_string());
         let other = tempfile::tempdir().unwrap();
         git2::Repository::init(other.path()).unwrap();
-        let found = resolve_link(&[other.path().into(), dir.path().into()], &parsed);
-        assert_eq!(found, vec![dir.path().to_path_buf()]);
+        let found =
+            crate::repo::link_resolve::resolve(&[other.path().into(), dir.path().into()], &parsed);
+        assert_eq!(found.matches, vec![dir.path().to_path_buf()]);
     }
 }

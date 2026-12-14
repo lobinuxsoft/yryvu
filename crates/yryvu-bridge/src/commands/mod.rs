@@ -5,6 +5,7 @@
 //! `invoke_handler` registration in `src-tauri/src/lib.rs` and any other
 //! caller continues to reach them as `yryvu_bridge::commands::foo`.
 
+mod activity;
 mod auth;
 mod branches;
 mod cli_import;
@@ -39,6 +40,7 @@ mod stashes;
 mod submodules;
 mod tags;
 mod templates;
+mod terminal;
 mod themes;
 mod tools;
 mod undo;
@@ -46,6 +48,7 @@ mod validate;
 mod worktree;
 mod worktrees;
 
+pub use activity::*;
 pub use auth::*;
 pub use branches::*;
 pub use cli_import::*;
@@ -79,6 +82,7 @@ pub use stashes::*;
 pub use submodules::*;
 pub use tags::*;
 pub use templates::*;
+pub use terminal::*;
 pub use themes::*;
 pub use tools::*;
 pub use undo::*;

@@ -9,6 +9,8 @@ export interface GeneralPreferences {
   /// Set once the user ticks "Don't ask again" in the force-push
   /// confirmation. Port of GK's `forcePushSkipSecondWarning` (#196).
   forcePushSkipSecondWarning: boolean;
+  /// Set once the first-run tutorial (#101) is finished or skipped.
+  tutorialDismissed: boolean;
 }
 
 /// Theme identifier — accepts any built-in id (`a-yryvu`,
@@ -99,6 +101,9 @@ export interface ExternalTerminal {
 /// are out of scope (see #105 body for rationale).
 export interface ToolPreferences {
   externalTerminal: ExternalTerminal;
+  /// Shell for the embedded terminal panel (#25). Empty or missing
+  /// follows the system default.
+  embeddedShell?: string | null;
 }
 
 /// Mirrors `yryvu_bridge::preferences::EolCharacter` (#190). Wire
@@ -224,6 +229,9 @@ export interface Preferences {
   ssh: SshPreferences;
   submodules: SubmodulesPreferences;
   layout: LayoutPreferences;
+  /// Keyboard shortcut overrides (#108): command id → combos. Missing
+  /// ids keep their defaults; an empty list removes the shortcut.
+  keybindings: Record<string, string[]>;
 }
 
 export function getPreferences(): Promise<Preferences> {

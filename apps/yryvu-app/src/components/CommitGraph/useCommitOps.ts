@@ -48,6 +48,8 @@ export type CommitDialogState =
 export interface CommitOpsDeps {
   copyText: (text: string) => Promise<void>;
   pickSaveDir: () => Promise<string | null>;
+  /// Opens the sidebar's Add worktree dialog on a new branch from `sha`.
+  openWorktreeAddDialog: (sha: string) => void;
 }
 
 export function createCommitOps(deps: CommitOpsDeps) {
@@ -340,6 +342,7 @@ export function createCommitOps(deps: CommitOpsDeps) {
       tryCheckout,
       openCreateBranchDialog,
       openCreateTagDialog,
+      openWorktreeAddDialog: deps.openWorktreeAddDialog,
       doReset,
       openResetHardConfirm: (s, ss) => {
         setDialogError(null);

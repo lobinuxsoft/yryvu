@@ -23,3 +23,6 @@ criterion.workspace = true
 [[bench]]
 name = "lane_assignment"
 harness = false
+
+[lints]
+workspace = true

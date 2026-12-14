@@ -7,6 +7,10 @@
 //! set of pinned shas and emits one [`GraphRow`] per commit ready for
 //! rendering.
 
+// Input from outside the app must come back as an error, never a crash
+// (#525). Tests may still unwrap; see clippy.toml.
+#![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
 mod child_refs;
 mod lane;
 mod pinning;

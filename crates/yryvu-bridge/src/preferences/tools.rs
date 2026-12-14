@@ -33,6 +33,11 @@ use thiserror::Error;
 pub struct ToolPreferences {
     #[serde(default)]
     pub external_terminal: ExternalTerminal,
+    /// Shell the embedded terminal panel runs (#25). `None` or blank
+    /// follows the system default: `$SHELL` on Linux and macOS, then
+    /// PowerShell 7, Windows PowerShell or `%COMSPEC%` on Windows.
+    #[serde(default)]
+    pub embedded_shell: Option<String>,
 }
 
 /// External terminal launcher configuration. Both fields are `Option`

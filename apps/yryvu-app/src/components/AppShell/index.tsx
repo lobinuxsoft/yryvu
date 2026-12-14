@@ -22,10 +22,12 @@ import { FileDiffTab } from "../FileDiffTab";
 import { FileHistoryPanel } from "../FileHistoryPanel";
 import { IssueDetailPanel } from "../IssueDetail";
 import { PullRequestDetailPanel } from "../PullRequestDetail";
+import { TerminalPanel } from "../Terminal";
 import { Toolbar } from "../Toolbar";
 import { LeftSidebar } from "../LeftSidebar";
 import { DialogsHost } from "../LeftSidebar/DialogsHost";
 import { CloneDialog } from "../Onboarding/CloneDialog";
+import { DeepLinkPromptDialog } from "../DeepLinkPromptDialog";
 import { InitDialog } from "../Onboarding/InitDialog";
 import { PreferencesWindow } from "../PreferencesWindow";
 import { ReleaseNotesBody } from "../ReleaseNotes";
@@ -36,6 +38,7 @@ import { ContextMenu } from "../ContextMenu";
 import { ToastContainer } from "../Notifications";
 import { CredentialSetupDialog } from "../CredentialSetup/CredentialSetupDialog";
 import { SshKeyGenDialog } from "../CredentialSetup/SshKeyGenDialog";
+import { SshPassphraseDialog } from "../SshPassphraseDialog";
 import { SshTofuDialog } from "../SshTofuDialog";
 import { hydrateIntegrationsOnAppStart } from "../PreferencesWindow/panels/Integrations/tokenStorage";
 import { Tooltip } from "../Tooltip";
@@ -83,6 +86,10 @@ import {
   hydrateTabsFromPreferences,
   tabs,
 } from "../../tabs/state";
+import { applySavedMenuAccelerators } from "../../state/keybindings";
+import { maybeAutoStartTutorial } from "../../state/tutorial";
+import { Tutorial } from "../Tutorial";
+import { ActivityPanel } from "../Activity";
 import { handleGlobalKeyDown } from "./globalKeydown";
 import { registerMenuListeners } from "./menuListeners";
 import { openRepoPicker } from "./repoActions";
@@ -138,6 +145,10 @@ export function AppShell() {
     }
 
     unlisteners.push(...(await registerMenuListeners()));
+    // The menu starts with the default shortcuts; put the user's back.
+    applySavedMenuAccelerators().catch((e: unknown) =>
+      console.warn("could not apply saved menu shortcuts", e),
+    );
     unlisteners.push(
       await listen<string>("deep-link-open", (e) => void handleDeepLink(e.payload)),
     );
@@ -149,6 +160,11 @@ export function AppShell() {
   });
 
   onCleanup(() => unlisteners.forEach((fn) => fn()));
+
+  // First-run tutorial (#101): once a repository is showing.
+  createEffect(() => {
+    if (repoPath() && currentTabType() !== "RELEASE_NOTES") maybeAutoStartTutorial();
+  });
 
   // Sync the active tab into the legacy repoPath() signal so the rest of
   // the app (CommitGraph, sidebar, inspector — all built before the tab
@@ -255,51 +271,57 @@ export function AppShell() {
       </div>
 
       <div class="shell__main">
-        <Show when={currentTabType() === "RELEASE_NOTES"}>
-          <ReleaseNotesBody
-            version={
-              currentTab()?.type === "RELEASE_NOTES"
-                ? (currentTab() as { version: string }).version
-                : ""
-            }
-          />
-        </Show>
-        <Show when={currentTabType() === "REPO_MANAGEMENT"}>
-          <RepoManagementBody />
-        </Show>
-        <Show
-          when={
-            currentTabType() !== "RELEASE_NOTES" &&
-            currentTabType() !== "REPO_MANAGEMENT"
-          }
-        >
-          <Show when={repoPath()} fallback={<NewTabBody />}>
-            <Switch
-              fallback={
-                <div class="main">
-                  <CommitFilterBar />
-                  <GraphColumnHeaders />
-                  <div class="main__graph-host">
-                    <CommitGraph repoPath={repoPath()!} />
-                  </div>
-                </div>
+        <div class="shell__main-body">
+          <Show when={currentTabType() === "RELEASE_NOTES"}>
+            <ReleaseNotesBody
+              version={
+                currentTab()?.type === "RELEASE_NOTES"
+                  ? (currentTab() as { version: string }).version
+                  : ""
               }
-            >
-              <Match when={mainView() === "diff"}>
-                <FileDiffTab />
-              </Match>
-              <Match when={mainView() === "prDetail"}>
-                <PullRequestDetailPanel />
-              </Match>
-              <Match when={mainView() === "issueDetail"}>
-                <IssueDetailPanel />
-              </Match>
-              <Match when={mainView() === "fileHistory"}>
-                <FileHistoryPanel />
-              </Match>
-            </Switch>
+            />
           </Show>
-        </Show>
+          <Show when={currentTabType() === "REPO_MANAGEMENT"}>
+            <RepoManagementBody />
+          </Show>
+          <Show
+            when={
+              currentTabType() !== "RELEASE_NOTES" &&
+              currentTabType() !== "REPO_MANAGEMENT"
+            }
+          >
+            <Show when={repoPath()} fallback={<NewTabBody />}>
+              <Switch
+                fallback={
+                  <div class="main">
+                    <CommitFilterBar />
+                    <GraphColumnHeaders />
+                    <div class="main__graph-host">
+                      <CommitGraph repoPath={repoPath()!} />
+                    </div>
+                  </div>
+                }
+              >
+                <Match when={mainView() === "diff"}>
+                  <FileDiffTab />
+                </Match>
+                <Match when={mainView() === "prDetail"}>
+                  <PullRequestDetailPanel />
+                </Match>
+                <Match when={mainView() === "issueDetail"}>
+                  <IssueDetailPanel />
+                </Match>
+                <Match when={mainView() === "fileHistory"}>
+                  <FileHistoryPanel />
+                </Match>
+                <Match when={mainView() === "activity"}>
+                  <ActivityPanel />
+                </Match>
+              </Switch>
+            </Show>
+          </Show>
+        </div>
+        <TerminalPanel />
       </div>
 
       <div
@@ -337,6 +359,7 @@ export function AppShell() {
       <DialogsHost ops={branchOps} />
       <InitDialog />
       <CloneDialog />
+      <DeepLinkPromptDialog />
       <CreateIssueDialog />
       <CreatePrDialog />
       <RebaseInteractiveDialog />
@@ -349,8 +372,10 @@ export function AppShell() {
       <CredentialSetupDialog />
       <SshKeyGenDialog />
       <SshTofuDialog />
+      <SshPassphraseDialog />
       <About />
       <ToastContainer />
+      <Tutorial />
     </div>
     </BranchOpsProvider>
   );

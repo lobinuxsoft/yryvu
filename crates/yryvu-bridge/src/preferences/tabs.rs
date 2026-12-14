@@ -10,7 +10,7 @@
 use serde::{Deserialize, Serialize};
 
 /// Transient tab variant. Ports GK's `tabTypes` (cited bundle:228930-228943),
-/// minus CLI (no terminal in chajá) and FOCUS_VIEW (GK-proprietary).
+/// minus CLI (the terminal is a REPO-tab panel, #25) and FOCUS_VIEW (GK-proprietary).
 /// REPO_MANAGEMENT lives in [`PermanentTabs`], not here — it's a singleton.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(tag = "type")]

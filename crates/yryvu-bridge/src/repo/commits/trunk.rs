@@ -2,6 +2,19 @@
 
 use std::path::Path;
 
+/// The graph's column-0 tip: a branch the user pinned to the left (#233)
+/// when it still resolves, otherwise [`pick_pinned_head`]. Only
+/// `refs/heads/*` and `refs/remotes/*` are accepted (branches only). A pin that no
+/// longer resolves (deleted / pruned branch) falls back to the automatic
+/// choice instead of failing the graph.
+pub fn pick_pinned_tip(repo_path: &Path, user_pin: Option<&str>) -> Option<String> {
+    let repo = super::super::common::open_repo(repo_path).ok()?;
+    user_pin
+        .filter(|r| r.starts_with("refs/heads/") || r.starts_with("refs/remotes/"))
+        .and_then(|r| peel_ref(&repo, r))
+        .or_else(|| pick_pinned_head(&repo))
+}
+
 /// Pick an automatic pin target for the graph trunk.
 ///
 /// GitKraken pins the currently-checked-out branch as the trunk spine —
@@ -28,11 +41,6 @@ use std::path::Path;
 /// Returns `None` when none of the candidates resolve — in that case
 /// the caller should feed an empty `HashSet` into the lane allocator,
 /// which collapses to pure leftmost-free.
-pub fn pick_pinned_head_for_path(repo_path: &Path) -> Option<String> {
-    let repo = super::super::common::open_repo(repo_path).ok()?;
-    pick_pinned_head(&repo)
-}
-
 pub fn pick_pinned_head(repo: &gix::Repository) -> Option<String> {
     if let Ok(Some(head_name)) = repo.head_name() {
         let name = head_name.as_bstr().to_string();
@@ -64,4 +72,76 @@ fn peel_ref(repo: &gix::Repository, full_name: &str) -> Option<String> {
     let mut reference = repo.find_reference(full_name).ok()?;
     let id = reference.peel_to_id_in_place().ok()?.detach();
     Some(id.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::process::Command;
+
+    fn git(dir: &Path, args: &[&str]) -> String {
+        let out = Command::new("git")
+            .args([
+                "-c",
+                "user.name=T",
+                "-c",
+                "user.email=t@e.st",
+                "-c",
+                "commit.gpgsign=false",
+            ])
+            .args(args)
+            .current_dir(dir)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        String::from_utf8_lossy(&out.stdout).trim().to_string()
+    }
+
+    fn repo_with_side_branch() -> (tempfile::TempDir, String, String) {
+        let dir = tempfile::TempDir::new().unwrap();
+        let p = dir.path();
+        git(p, &["init", "-q", "-b", "main"]);
+        git(p, &["commit", "-q", "--allow-empty", "-m", "a"]);
+        git(p, &["branch", "side"]);
+        git(p, &["commit", "-q", "--allow-empty", "-m", "b"]);
+        let main = git(p, &["rev-parse", "main"]);
+        git(p, &["checkout", "-q", "side"]);
+        git(p, &["commit", "-q", "--allow-empty", "-m", "c"]);
+        let side = git(p, &["rev-parse", "side"]);
+        git(p, &["checkout", "-q", "main"]);
+        (dir, main, side)
+    }
+
+    #[test]
+    fn user_pin_overrides_head() {
+        let (dir, _main, side) = repo_with_side_branch();
+        assert_eq!(
+            pick_pinned_tip(dir.path(), Some("refs/heads/side")),
+            Some(side)
+        );
+    }
+
+    #[test]
+    fn no_pin_keeps_head() {
+        let (dir, main, _) = repo_with_side_branch();
+        assert_eq!(pick_pinned_tip(dir.path(), None), Some(main));
+    }
+
+    #[test]
+    fn stale_or_non_branch_pin_falls_back_to_head() {
+        let (dir, main, _) = repo_with_side_branch();
+        assert_eq!(
+            pick_pinned_tip(dir.path(), Some("refs/heads/gone")),
+            Some(main.clone())
+        );
+        assert_eq!(
+            pick_pinned_tip(dir.path(), Some("HEAD~1")),
+            Some(main.clone())
+        );
+        assert_eq!(pick_pinned_tip(dir.path(), Some("refs/tags/x")), Some(main));
+    }
 }

@@ -151,6 +151,13 @@ pub(super) struct GiteaLabel {
     pub color: String,
 }
 
+#[cfg(feature = "fuzzing")]
+pub(super) fn fuzz(data: &[u8]) {
+    if let Ok(raw) = serde_json::from_slice::<GiteaPull>(data) {
+        let _ = PullRequestSummary::from(raw);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

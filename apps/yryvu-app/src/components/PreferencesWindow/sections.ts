@@ -24,6 +24,7 @@ import {
   IconFlask,
   IconGear,
   IconKey,
+  IconKeyboard,
   IconLayers,
   IconListOl,
   IconPalette,
@@ -44,6 +45,7 @@ import { ToolsPanel } from "./panels/Tools";
 import { CommitPanel } from "./panels/Commit";
 import { EditorPanel } from "./panels/Editor";
 import { IssueTrackerPanel } from "./panels/IssueTracker";
+import { KeyboardShortcutsPanel } from "./panels/KeyboardShortcuts";
 import { GitHooksPanel } from "./panels/GitHooks";
 import { GpgPanel } from "./panels/Gpg";
 import { GitflowPanel } from "./panels/Gitflow";
@@ -132,6 +134,13 @@ export const SECTIONS: readonly SectionDef[] = [
     icon: IconListOl,
     panel: IssueTrackerPanel,
     issue: 306,
+  },
+  {
+    id: "keybindings",
+    label: "Keyboard shortcuts",
+    icon: IconKeyboard,
+    panel: KeyboardShortcutsPanel,
+    issue: 108,
   },
   {
     id: "lfs",

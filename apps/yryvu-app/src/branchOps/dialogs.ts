@@ -11,6 +11,12 @@ import type { BranchOpsState } from "./state";
  * exists so the menu builders can import only the openers they need
  * without dragging the entire async surface in with them.
  */
+/// Pre-fill for the Add worktree dialog (#231).
+export interface WorktreeAddPrefill {
+  branch?: string;
+  base?: string;
+}
+
 export function createDialogOpeners(state: BranchOpsState) {
   const {
     setDialog,
@@ -127,12 +133,15 @@ export function createDialogOpeners(state: BranchOpsState) {
     setDialog({ kind: "remove-remote", name });
   }
 
-  function openWorktreeAddDialog() {
+  /// `branch` pre-fills "check out this existing branch" (branch menu);
+  /// `base` pre-fills "new branch from this commit" (graph menu). With
+  /// neither, the dialog opens blank on "create a new branch" (#231).
+  function openWorktreeAddDialog(prefill: WorktreeAddPrefill = {}) {
     setDialogError(null);
     setDialogPathInput("");
-    setDialogNameInput("");
-    setWorktreeCreateBranch(true);
-    setWorktreeBase("");
+    setDialogNameInput(prefill.branch ?? "");
+    setWorktreeCreateBranch(prefill.branch === undefined);
+    setWorktreeBase(prefill.base ?? "");
     setDialog({ kind: "worktree-add" });
   }
 

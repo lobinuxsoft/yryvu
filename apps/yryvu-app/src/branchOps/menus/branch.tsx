@@ -10,6 +10,7 @@ import { notify } from "../../components/Notifications";
 import { repoPath } from "../../state";
 import { copyDeepLink } from "../../state/deepLink";
 import type { MenuDeps } from "./types";
+import { pinMenuItem } from "./pin";
 
 /**
  * Right-click menu for a local branch row in the LeftPanel
@@ -47,8 +48,7 @@ import type { MenuDeps } from "./types";
  *   Compare against working copy / Copy branch name        — UI ops; no
  *                                                            backend call.
  *
- * "Pin to left" lives in #233 — it needs graph-lane rendering work
- * beyond a menu item.
+ * Pin / Unpin to left (#233) — see `pinMenuItem`.
  */
 export function openBranchContextMenu(
   deps: MenuDeps,
@@ -125,6 +125,14 @@ export function openBranchContextMenu(
       onSelect: () => deps.openCreateDialog(b.tip_sha),
     },
     {
+      // Opens Add worktree pre-filled to check this branch out (#231).
+      label: "Create worktree from this branch…",
+      // Git refuses to check out a branch in two worktrees at once.
+      disabled: isHead,
+      title: isHead ? "Already checked out in this worktree" : undefined,
+      onSelect: () => deps.openWorktreeAddDialog({ branch: b.name }),
+    },
+    {
       label: `Reset HEAD to '${b.name}' (Soft)`,
       disabled: isHead,
       onSelect: () => void deps.doResetTo(b.tip_sha, "soft"),
@@ -152,6 +160,7 @@ export function openBranchContextMenu(
       onSelect: () => deps.openDeleteDialog(b.name),
     },
     { type: "separator" },
+    pinMenuItem(b),
     {
       label: "Compare against working copy",
       onSelect: () => {

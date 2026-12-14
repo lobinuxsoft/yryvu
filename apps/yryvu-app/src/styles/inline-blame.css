@@ -1,0 +1,44 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/* Inline blame at the end of each diff line (#24). The slot keeps a fixed
+   width whether or not the blame has loaded, so lines never reflow when
+   it arrives. */
+.diff-line__blame {
+  flex: none;
+  width: 30ch;
+  padding: 0 8px;
+  overflow: hidden;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.diff-line__blame-text {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.9em;
+  color: var(--fg-3);
+  text-align: left;
+  cursor: pointer;
+}
+
+.diff-line__blame-text:hover,
+.diff-line__blame-text:focus-visible {
+  color: var(--fg-1);
+  text-decoration: underline;
+}
+
+.diff-line__blame-text--wip {
+  cursor: default;
+  font-style: italic;
+}
+
+.diff-line__blame-text--wip:hover {
+  color: var(--fg-3);
+  text-decoration: none;
+}

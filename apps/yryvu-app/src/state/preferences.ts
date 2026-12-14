@@ -40,6 +40,7 @@ export const PREFERENCE_SECTION_IDS = [
   "githooks",
   "integrations",
   "issue_tracker",
+  "keybindings",
   "lfs",
   "notifications",
   "profiles",

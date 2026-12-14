@@ -5,6 +5,9 @@ members = [
     "crates/yryvu-bridge",
     "apps/yryvu-app/src-tauri",
 ]
+# cargo-fuzz targets build on nightly with sanitizers, in their own
+# workspace (#525).
+exclude = ["crates/yryvu-bridge/fuzz"]
 
 [workspace.package]
 # x-release-please-version
@@ -63,6 +66,8 @@ ssh-key = { version = "0.6", features = ["ed25519", "rsa", "encryption", "getran
 # Pinned to 0.21 to reuse the version already resolved in the tree (no
 # duplicate base64 build). Used to ship image blob bytes to the UI (#60).
 base64 = "0.21"
+# Embedded terminal (#25): one PTY API over Unix openpty and Windows ConPTY.
+portable-pty = "0.9"
 # known_hosts verification (#508). glob for hostname patterns, hmac+sha1
 # for OpenSSH's hashed `|1|` entries, sha2 for the SHA256 fingerprint.
 # Ported from Cargo's src/sources/git/known_hosts.rs (MIT/Apache).
@@ -75,6 +80,16 @@ criterion = { version = "0.5", features = ["html_reports"] }
 
 graph-core = { path = "crates/graph-core" }
 yryvu-bridge = { path = "crates/yryvu-bridge" }
+
+# Shared lints (#525). Each member opts in with `[lints] workspace = true`.
+# CI runs clippy with `-D warnings`, so `warn` here fails CI too; the
+# difference is only for local `cargo build`.
+[workspace.lints.clippy]
+cognitive_complexity = "deny"
+too_many_arguments = "deny"
+wildcard_imports = "deny"
+dbg_macro = "warn"
+todo = "warn"
 
 [profile.release]
 codegen-units = 1

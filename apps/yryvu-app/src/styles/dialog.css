@@ -191,6 +191,7 @@
 }
 
 .dialog__body input[type="text"],
+.dialog__body input[type="password"],
 .dialog__body textarea,
 .dialog__body select {
   width: 100%;
@@ -235,6 +236,7 @@
 }
 
 .dialog__body input[type="text"]:focus,
+.dialog__body input[type="password"]:focus,
 .dialog__body textarea:focus,
 .dialog__body select:focus {
   outline: 2px solid var(--info);

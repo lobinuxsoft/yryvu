@@ -45,7 +45,7 @@ describe("command table", () => {
     expect(conflictingIds({}).size).toBe(0);
   });
 
-  it("gives the menu the accelerators it had before the editor", () => {
+  it("gives the menu the same accelerators as menu.rs builds with", () => {
     expect(menuAccelerators({})).toEqual({
       help_command_palette: "CmdOrCtrl+P",
       file_open_repo: "CmdOrCtrl+O",
@@ -53,6 +53,7 @@ describe("command table", () => {
       view_toggle_left: "CmdOrCtrl+J",
       view_toggle_right: "CmdOrCtrl+K",
       view_toggle_terminal: "CmdOrCtrl+Backquote",
+      view_activity: "CmdOrCtrl+Shift+A",
       file_new_tab: "CmdOrCtrl+T",
       file_close_tab: "CmdOrCtrl+W",
     });

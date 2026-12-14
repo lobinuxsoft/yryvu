@@ -88,6 +88,7 @@ import {
 import { applySavedMenuAccelerators } from "../../state/keybindings";
 import { maybeAutoStartTutorial } from "../../state/tutorial";
 import { Tutorial } from "../Tutorial";
+import { ActivityPanel } from "../Activity";
 import { handleGlobalKeyDown } from "./globalKeydown";
 import { registerMenuListeners } from "./menuListeners";
 import { openRepoPicker } from "./repoActions";
@@ -310,6 +311,9 @@ export function AppShell() {
               </Match>
               <Match when={mainView() === "fileHistory"}>
                 <FileHistoryPanel />
+              </Match>
+              <Match when={mainView() === "activity"}>
+                <ActivityPanel />
               </Match>
             </Switch>
           </Show>

@@ -124,6 +124,14 @@ pub fn build<R: Runtime>(
             Some("CmdOrCtrl+`"),
             true,
         )?)
+        .item(&item(
+            app,
+            o,
+            "view_activity",
+            "Activity Timeline",
+            Some("CmdOrCtrl+Shift+A"),
+            true,
+        )?)
         .separator()
         .item(&MenuItemBuilder::with_id("view_repo_management", "Repo Management").build(app)?)
         .build()?;
@@ -183,6 +191,7 @@ pub fn handle_event<R: Runtime>(app: &AppHandle<R>, event: tauri::menu::MenuEven
         "view_toggle_right" => Some("menu:toggle-right-panel"),
         "view_toggle_terminal" => Some("menu:toggle-terminal"),
         "view_repo_management" => Some("menu:repo-management"),
+        "view_activity" => Some("menu:activity"),
         "help_command_palette" => Some("menu:command-palette"),
         "help_shortcuts" => Some("menu:shortcuts"),
         "help_tutorial" => Some("menu:tutorial"),

@@ -5,6 +5,7 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
 import { openPreferences, setShowLeftPanel, setShowTerminalPanel } from "../../state";
 import { toggleDetailPanelOpen } from "../../state/detail-panel-layout";
+import { toggleActivity } from "../../state/activity";
 import { startTutorial } from "../../state/tutorial";
 import {
   handleCloseTabShortcut,
@@ -57,6 +58,8 @@ export async function registerMenuListeners(): Promise<UnlistenFn[]> {
   unlisteners.push(
     await listen("menu:shortcuts", () => openPreferences("keybindings")),
   );
+  // View → Activity Timeline (#23).
+  unlisteners.push(await listen("menu:activity", () => toggleActivity()));
   // Help → Show Tutorial (#101) — always from the first step.
   unlisteners.push(await listen("menu:tutorial", () => startTutorial()));
   return unlisteners;

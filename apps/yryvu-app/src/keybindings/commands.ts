@@ -103,6 +103,14 @@ export const COMMANDS: readonly CommandDef[] = [
     window: false,
   },
   {
+    id: "view.activity",
+    label: "Activity timeline",
+    category: "View",
+    defaults: ["CmdOrCtrl+Shift+A"],
+    menuId: "view_activity",
+    window: false,
+  },
+  {
     id: "tabs.new",
     label: "New tab",
     category: "Tabs",

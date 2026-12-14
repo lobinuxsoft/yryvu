@@ -14,6 +14,7 @@
 //! [`GixBackend`] implements [`GitBackend`] in `backend_impl.rs` (a separate
 //! file so this index stays focused on module wiring).
 
+pub(crate) mod activity;
 mod backend_impl;
 pub(crate) mod blame;
 mod branches;

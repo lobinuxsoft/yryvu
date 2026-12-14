@@ -35,7 +35,7 @@ let expiry: ReturnType<typeof setTimeout> | undefined;
 
 /// Select `sha` once the graph has streamed it in. The graph clears this
 /// itself; the timer drops a sha that never arrives.
-function selectWhenLoaded(sha: string): void {
+export function selectWhenLoaded(sha: string): void {
   clearTimeout(expiry);
   setPendingSha(sha);
   expiry = setTimeout(() => setPendingSha(undefined), PENDING_TTL_MS);

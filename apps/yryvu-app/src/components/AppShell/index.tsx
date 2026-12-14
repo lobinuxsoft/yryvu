@@ -36,6 +36,7 @@ import { ContextMenu } from "../ContextMenu";
 import { ToastContainer } from "../Notifications";
 import { CredentialSetupDialog } from "../CredentialSetup/CredentialSetupDialog";
 import { SshKeyGenDialog } from "../CredentialSetup/SshKeyGenDialog";
+import { SshPassphraseDialog } from "../SshPassphraseDialog";
 import { SshTofuDialog } from "../SshTofuDialog";
 import { hydrateIntegrationsOnAppStart } from "../PreferencesWindow/panels/Integrations/tokenStorage";
 import { Tooltip } from "../Tooltip";
@@ -349,6 +350,7 @@ export function AppShell() {
       <CredentialSetupDialog />
       <SshKeyGenDialog />
       <SshTofuDialog />
+      <SshPassphraseDialog />
       <About />
       <ToastContainer />
     </div>

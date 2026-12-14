@@ -2,6 +2,10 @@
 
 //! Tauri command surface for yryvu — bridges the frontend to `gix` via `graph-core`.
 
+// Input from outside the app must come back as an error, never a crash
+// (#525). Tests may still unwrap; see clippy.toml.
+#![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
 pub mod backend;
 pub mod commands;
 pub mod integrations;

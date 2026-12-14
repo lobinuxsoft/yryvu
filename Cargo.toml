@@ -76,6 +76,16 @@ criterion = { version = "0.5", features = ["html_reports"] }
 graph-core = { path = "crates/graph-core" }
 yryvu-bridge = { path = "crates/yryvu-bridge" }
 
+# Shared lints (#525). Each member opts in with `[lints] workspace = true`.
+# CI runs clippy with `-D warnings`, so `warn` here fails CI too; the
+# difference is only for local `cargo build`.
+[workspace.lints.clippy]
+cognitive_complexity = "deny"
+too_many_arguments = "deny"
+wildcard_imports = "deny"
+dbg_macro = "warn"
+todo = "warn"
+
 [profile.release]
 codegen-units = 1
 lto = "thin"

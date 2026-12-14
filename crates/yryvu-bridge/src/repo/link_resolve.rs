@@ -126,10 +126,15 @@ pub fn suggest_remote_name(repo_path: &Path, url: &str) -> Result<String, Backen
         .chain(["upstream".to_string()])
         .find(|n| free(n));
     Ok(base.unwrap_or_else(|| {
-        (2..)
-            .map(|i| format!("upstream{i}"))
-            .find(|n| free(n))
-            .expect("unbounded")
+        // `taken` is finite, so this always ends.
+        let mut i = 2u32;
+        loop {
+            let name = format!("upstream{i}");
+            if free(&name) {
+                break name;
+            }
+            i += 1;
+        }
     }))
 }
 

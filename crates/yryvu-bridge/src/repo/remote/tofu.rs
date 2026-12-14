@@ -23,7 +23,7 @@
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{self, Sender};
-use std::sync::{LazyLock, Mutex, OnceLock};
+use std::sync::{LazyLock, Mutex, OnceLock, PoisonError};
 use std::time::Duration;
 
 use serde::Serialize;
@@ -89,7 +89,7 @@ pub fn request_trust(host: &str, key_type: &str, key_b64: &str, fingerprint: &st
     let (tx, rx) = mpsc::channel();
     PENDING
         .lock()
-        .expect("tofu registry poisoned")
+        .unwrap_or_else(PoisonError::into_inner)
         .insert(id, tx);
 
     let emitted = app.emit(
@@ -101,7 +101,10 @@ pub fn request_trust(host: &str, key_type: &str, key_b64: &str, fingerprint: &st
         },
     );
     if emitted.is_err() {
-        PENDING.lock().expect("tofu registry poisoned").remove(&id);
+        PENDING
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .remove(&id);
         return false;
     }
 
@@ -109,7 +112,10 @@ pub fn request_trust(host: &str, key_type: &str, key_b64: &str, fingerprint: &st
     let decision = rx.recv_timeout(PROMPT_TIMEOUT).unwrap_or(false);
     // Drop our slot: a no-op if `resolve` already took it, cleanup on
     // timeout otherwise.
-    PENDING.lock().expect("tofu registry poisoned").remove(&id);
+    PENDING
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .remove(&id);
 
     if !decision {
         return false;
@@ -131,7 +137,10 @@ pub fn resolve(session_id: &str, accept: bool) {
     let Ok(id) = session_id.parse::<u64>() else {
         return;
     };
-    let sender = PENDING.lock().expect("tofu registry poisoned").remove(&id);
+    let sender = PENDING
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .remove(&id);
     if let Some(tx) = sender {
         // The receiver may already be gone (timeout); dropping the send
         // is fine.

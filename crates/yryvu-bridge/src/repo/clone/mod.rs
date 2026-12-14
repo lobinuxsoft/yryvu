@@ -8,7 +8,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use git2::build::{CheckoutBuilder, RepoBuilder};
@@ -155,7 +155,7 @@ fn emit_throttled(
     total: u32,
 ) {
     let now = Instant::now();
-    let mut guard = last.lock().expect("clone progress throttle poisoned");
+    let mut guard = last.lock().unwrap_or_else(PoisonError::into_inner);
     let final_tick = total > 0 && current >= total;
     if !final_tick && now.duration_since(*guard) < THROTTLE {
         return;

@@ -16,12 +16,16 @@ export interface CommitButtonProps {
   disabled: boolean;
   /// "commit" vs "amend" colour theme.
   mode: "commit" | "amend";
+  /// The menu's other action: "Commit and Push", or "Commit Only" when
+  /// push-after-commit makes pushing the main action.
+  alternateLabel: string;
   onCommit: () => void;
-  onCommitAndPush: () => void;
+  onAlternate: () => void;
 }
 
 /// Split button: primary action `Commit` on the left, caret on the right
-/// that opens a menu with `Commit and Push`. Matches GitKraken's commit
+/// that opens a menu with the other action (`Commit and Push`, or
+/// `Commit Only` when push-after-commit is on). Matches GitKraken's commit
 /// zone bottom-button shape.
 export function CommitButton(props: CommitButtonProps) {
   const [menuOpen, setMenuOpen] = createSignal(false);
@@ -75,10 +79,10 @@ export function CommitButton(props: CommitButtonProps) {
               role="menuitem"
               onClick={() => {
                 setMenuOpen(false);
-                props.onCommitAndPush();
+                props.onAlternate();
               }}
             >
-              Commit and Push
+              {props.alternateLabel}
             </button>
           </li>
         </ul>

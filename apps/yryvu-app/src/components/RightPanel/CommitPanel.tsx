@@ -60,6 +60,8 @@ import { CoAuthorPicker } from "./CoAuthorPicker";
 import { CommitButton } from "./CommitButton";
 import { CommitMessage } from "./CommitMessage";
 import { commitButtonLabel } from "./commitLabels";
+import { templateToApply, withPushSuffix } from "./commitMessagePrefs";
+import { resetCommitDraft } from "../../state/commit-draft";
 import { CommitOptionsBlock } from "./CommitOptionsBlock";
 import { useCommitRegionHeight } from "./useCommitRegionHeight";
 import { toFileDiff } from "./workingTreeRows";
@@ -73,8 +75,11 @@ export interface CommitPanelProps {
   onUnstageAll: () => void;
   onDiscardAll: () => void;
   onBack: () => void;
+  /// Preferences > Commit "Push after commit" is on (and not amending):
+  /// the main button commits and pushes, the menu offers commit only.
+  pushAfterCommit: boolean;
   onCommit: () => void;
-  onCommitAndPush: () => void;
+  onAlternateCommit: () => void;
 }
 
 const UNSTAGED_REV: string = "unstaged";
@@ -164,8 +169,7 @@ export function CommitPanel(props: CommitPanelProps) {
             console.error("head_commit_message failed", err);
           }
         } else {
-          setCommitMessage("");
-          setCommitDescription("");
+          resetCommitDraft(templateToApply(preferences()?.commit));
         }
       },
       { defer: true },
@@ -173,11 +177,27 @@ export function CommitPanel(props: CommitPanelProps) {
   );
 
   const submitLabel = () =>
-    commitButtonLabel({
-      stagedCount: stagedCount(),
-      amending: amendEnabled(),
-      hasMessage: commitMessage().trim().length > 0,
-    });
+    withPushSuffix(
+      commitButtonLabel({
+        stagedCount: stagedCount(),
+        amending: amendEnabled(),
+        hasMessage: commitMessage().trim().length > 0,
+      }),
+      props.pushAfterCommit,
+    );
+
+  // Preferences > Commit template: fill an empty draft once, when the
+  // preferences first arrive. After that the draft is only reset to the
+  // template when a commit lands or Amend is turned off, so the user
+  // can still clear it by hand.
+  let templateApplied = false;
+  createEffect(() => {
+    const prefs = preferences();
+    if (!prefs || templateApplied) return;
+    templateApplied = true;
+    if (amendEnabled() || commitMessage() || commitDescription()) return;
+    resetCommitDraft(templateToApply(prefs.commit));
+  });
 
   const activeFor = (
     side: "unstaged" | "staged",
@@ -373,8 +393,9 @@ export function CommitPanel(props: CommitPanelProps) {
           label={submitLabel()}
           disabled={!canCommit()}
           mode={amendEnabled() ? "amend" : "commit"}
+          alternateLabel={props.pushAfterCommit ? "Commit Only" : "Commit and Push"}
           onCommit={() => props.onCommit()}
-          onCommitAndPush={() => props.onCommitAndPush()}
+          onAlternate={() => props.onAlternateCommit()}
         />
       </section>
     </div>

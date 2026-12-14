@@ -184,6 +184,7 @@ fn has_text_hunks(meta: &FileDiffMeta) -> bool {
 fn hunks_for_index(
     diff: &git2::Diff,
     idx: usize,
+    text: super::text_encoding::LineText,
 ) -> Result<(Vec<DiffHunk>, u32, u32), BackendError> {
     let mut hunks = Vec::new();
     let (mut additions, mut deletions) = (0u32, 0u32);
@@ -208,7 +209,7 @@ fn hunks_for_index(
                 LineKind::Removed => deletions += 1,
                 LineKind::Context => {}
             }
-            let raw = String::from_utf8_lossy(line.content());
+            let raw = text.decode(line.content());
             let content = raw.strip_suffix('\n').unwrap_or(&raw).to_string();
             lines.push(DiffLine {
                 kind,
@@ -230,16 +231,19 @@ fn hunks_for_index(
 }
 
 /// Convert a `git2::Diff` into the UI-facing `Vec<FileDiff>`, hunks and
-/// all. Shared by commit diffs and working-tree diffs. Caller decides
+/// all, turning line bytes into text as `text` says. Shared by commit diffs and working-tree diffs. Caller decides
 /// whether to call `find_similar` beforehand (renames only make sense
 /// for commit diffs).
-pub(super) fn diff_to_file_diffs(diff: &git2::Diff) -> Result<Vec<FileDiff>, BackendError> {
+pub(super) fn diff_to_file_diffs(
+    diff: &git2::Diff,
+    text: super::text_encoding::LineText,
+) -> Result<Vec<FileDiff>, BackendError> {
     let delta_count = diff.deltas().len();
     let mut files = Vec::with_capacity(delta_count);
     for idx in 0..delta_count {
         let meta = delta_meta(diff, idx)?;
         let (hunks, additions, deletions) = if has_text_hunks(&meta) {
-            hunks_for_index(diff, idx)?
+            hunks_for_index(diff, idx, text)?
         } else {
             (Vec::new(), 0, 0)
         };

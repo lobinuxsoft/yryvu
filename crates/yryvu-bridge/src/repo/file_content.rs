@@ -57,7 +57,7 @@ fn looks_binary(bytes: &[u8]) -> bool {
     head.contains(&0)
 }
 
-fn from_bytes(bytes: Vec<u8>) -> FileContent {
+fn from_bytes(bytes: Vec<u8>, encoding: &'static encoding_rs::Encoding) -> FileContent {
     let size = bytes.len() as u64;
     if size > DIFF_MAX_FILE_BYTES {
         return FileContent {
@@ -77,7 +77,7 @@ fn from_bytes(bytes: Vec<u8>) -> FileContent {
             truncated: false,
         };
     }
-    let content = String::from_utf8_lossy(&bytes).into_owned();
+    let content = super::text_encoding::decode(encoding, &bytes).into_owned();
     FileContent {
         content,
         is_binary: false,
@@ -199,7 +199,12 @@ pub fn read_file_content(
     source: &FileContentSource,
 ) -> Result<FileContent, BackendError> {
     match source_bytes(repo_path, path, source)? {
-        Some(bytes) => Ok(from_bytes(bytes)),
+        Some(bytes) => {
+            let encoding = open_git2(repo_path)
+                .map(|repo| super::text_encoding::repo_encoding(&repo))
+                .unwrap_or(encoding_rs::UTF_8);
+            Ok(from_bytes(bytes, encoding))
+        }
         None => Ok(missing()),
     }
 }

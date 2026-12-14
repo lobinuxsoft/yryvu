@@ -42,6 +42,7 @@ import { NotificationsPanel } from "./panels/Notifications";
 import { ToolsPanel } from "./panels/Tools";
 import { CommitPanel } from "./panels/Commit";
 import { EditorPanel } from "./panels/Editor";
+import { EncodingPanel } from "./panels/Encoding";
 import { IssueTrackerPanel } from "./panels/IssueTracker";
 import { KeyboardShortcutsPanel } from "./panels/KeyboardShortcuts";
 import { GitHooksPanel } from "./panels/GitHooks";
@@ -82,7 +83,7 @@ export const SECTIONS: readonly SectionDef[] = [
     id: "encoding",
     label: "Encoding",
     icon: IconText,
-    panel: () => Placeholder({ section: "Encoding" }),
+    panel: EncodingPanel,
   },
   {
     id: "conflict_detection",

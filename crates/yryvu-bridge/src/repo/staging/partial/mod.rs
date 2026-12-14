@@ -36,6 +36,7 @@ use serde::Deserialize;
 use crate::backend::{BackendError, FileDiff};
 
 use super::super::common::{diff_to_file_diffs, git2_err, open_git2};
+use super::super::text_encoding::{bytes_as_chars, chars_as_bytes, LineText};
 
 #[cfg(test)]
 mod tests;
@@ -181,18 +182,22 @@ fn apply_partial(
     if selection_is_empty(&selection) {
         return Ok(());
     }
-    let file = current_file_diff(repo_path, path, target.diff_against())?;
+    let mut file = current_file_diff(repo_path, path, target.diff_against())?;
     if file.hunks.is_empty() {
         return Ok(());
     }
 
+    // The lines are one char per byte; the paths go the same way so the
+    // whole patch converts back to bytes in one pass.
+    file.path = bytes_as_chars(file.path.as_bytes());
+    file.old_path = file.old_path.map(|p| bytes_as_chars(p.as_bytes()));
     let (patch, any_hunk) = unidiff::build_unidiff(&file, &selection, target.swap_sides())?;
     if !any_hunk {
         return Ok(());
     }
 
     let repo = open_git2(repo_path)?;
-    let diff = Diff::from_buffer(patch.as_bytes()).map_err(git2_err)?;
+    let diff = Diff::from_buffer(&chars_as_bytes(&patch)?).map_err(git2_err)?;
     repo.apply(&diff, target.apply_location(), None)
         .map_err(git2_err)?;
     Ok(())
@@ -230,7 +235,9 @@ fn current_file_diff(
         }
     };
 
-    diff_to_file_diffs(&diff)?
+    // Raw bytes, whatever the display encoding: the line text is turned
+    // back into a patch, which has to match the file byte for byte.
+    diff_to_file_diffs(&diff, LineText::Raw)?
         .into_iter()
         .find(|f| f.path == path || f.old_path.as_deref() == Some(path))
         .ok_or_else(|| BackendError::Git(anyhow::anyhow!("no diff for path '{path}'")))

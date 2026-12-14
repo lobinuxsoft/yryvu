@@ -7,6 +7,7 @@ use anyhow::anyhow;
 use crate::backend::{BackendError, CombinedDiffKind, CombinedDiffSummary, CommitDiff};
 
 use super::super::common::{diff_to_file_diffs, diff_to_file_metas, git2_err, open_git2};
+use super::super::text_encoding::{repo_encoding, LineText};
 
 /// Skip `find_similar` rename/copy detection on diffs exceeding this many
 /// deltas. libgit2's similarity scan is O(N²) on file pairs, so on repos like
@@ -62,7 +63,7 @@ pub fn commit_diff(repo_path: &Path, sha: &str) -> Result<CommitDiff, BackendErr
 
     apply_rename_detection(&mut diff)?;
 
-    let files = diff_to_file_diffs(&diff)?;
+    let files = diff_to_file_diffs(&diff, LineText::Display(repo_encoding(&repo)))?;
 
     let parent_sha = if commit.parent_count() > 0 {
         commit.parent_id(0).ok().map(|id| id.to_string())

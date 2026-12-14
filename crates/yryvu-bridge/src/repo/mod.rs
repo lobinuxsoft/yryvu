@@ -49,6 +49,9 @@ mod stashes;
 pub(crate) mod submodules;
 mod tag_signing;
 mod tags;
+pub(crate) mod text_encoding;
+#[cfg(test)]
+mod text_encoding_tests;
 pub(crate) mod undo;
 pub(crate) mod watcher;
 mod worktree;

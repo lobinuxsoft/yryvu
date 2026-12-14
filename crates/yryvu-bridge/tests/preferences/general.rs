@@ -16,6 +16,8 @@ fn general_defaults_match_documented() {
     assert!(g.auto_prune);
     assert!(!g.auto_update_submodules);
     assert!(g.conflict_detection_enabled);
+    assert!(g.conflict_detection_targets.is_empty());
+    assert!(g.conflict_detection_excluded.is_empty());
     assert_eq!(g.default_branch_name, "main");
     assert!(g.open_file_in_host);
     assert!(g.open_url_in_host);
@@ -39,6 +41,8 @@ fn general_all_fields_flipped_roundtrip() {
             auto_prune: false,
             auto_update_submodules: true,
             conflict_detection_enabled: false,
+            conflict_detection_targets: vec!["development".to_string(), "main".to_string()],
+            conflict_detection_excluded: vec!["wip/*".to_string()],
             default_branch_name: "trunk".to_string(),
             open_file_in_host: false,
             open_url_in_host: false,
@@ -68,6 +72,8 @@ fn general_serializes_as_camel_case() {
         "\"autoPrune\"",
         "\"autoUpdateSubmodules\"",
         "\"conflictDetectionEnabled\"",
+        "\"conflictDetectionTargets\"",
+        "\"conflictDetectionExcluded\"",
         "\"defaultBranchName\"",
         "\"openFileInHost\"",
         "\"openUrlInHost\"",

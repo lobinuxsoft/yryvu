@@ -12,6 +12,14 @@ export interface GeneralPreferences {
   autoFetchIntervalSecs: number;
   /// Remove remote-tracking branches gone from the remote on every fetch.
   autoPrune: boolean;
+  /// Warn in the status bar when the current branch would conflict with
+  /// its target branch (Preferences > Conflict detection).
+  conflictDetectionEnabled: boolean;
+  /// Target branch patterns, first existing match wins. Empty: the
+  /// remote's default branch, then main, then master.
+  conflictDetectionTargets: string[];
+  /// Branch patterns never checked.
+  conflictDetectionExcluded: string[];
   /// Branch name new repositories start on (Init dialog default).
   defaultBranchName: string;
   /// Set once the user ticks "Don't ask again" in the force-push

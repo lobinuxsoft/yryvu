@@ -252,6 +252,7 @@ pub fn run() {
             yryvu_bridge::commands::text_encodings,
             yryvu_bridge::commands::get_repo_encoding,
             yryvu_bridge::commands::set_repo_encoding,
+            yryvu_bridge::commands::check_branch_conflicts,
             yryvu_bridge::commands::terminal_spawn,
             yryvu_bridge::commands::terminal_write,
             yryvu_bridge::commands::terminal_resize,

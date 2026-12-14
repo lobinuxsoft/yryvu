@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# `cargo audit` findings that stay for now, each with the reason (#525).
+# Everything fixable inside the current version ranges was fixed with
+# `cargo update`. What is left needs a major upgrade of a direct
+# dependency (gix, git2, ssh-key) or sits under Tauri's own pins.
+# Remove an entry as soon as the upgrade that fixes it lands, and keep
+# SECURITY.md's "Known limitations" in step with this list.
+
+[advisories]
+ignore = [
+    # gix 0.68 pulls these in. Fixed in newer gix, which is a major
+    # upgrade across the whole backend; tracked as a follow-up.
+    "RUSTSEC-2025-0021", # gix-features: SHA-1 collision attacks not detected
+    "RUSTSEC-2025-0001", # gix-worktree-state: nonexclusive checkout sets +x files world-writable (Yryvu checks out through git2)
+    "RUSTSEC-2025-0140", # gix-date: TimeBuf::as_str can build a non-UTF-8 String
+    "RUSTSEC-2026-0306", # faster-hex: AVX2 hex_decode_unchecked reads past src
+
+    # git2 0.19. Fixed in 0.20.4 / 0.21, a major upgrade of the fallback
+    # backend; tracked as a follow-up. Yryvu doesn't call Remote::list()
+    # or read Signature from a buffer-created BlameHunk.
+    "RUSTSEC-2026-0183", # git2: UB in Remote::list()
+    "RUSTSEC-2026-0008", # git2: UB when dereferencing Buf
+    "RUSTSEC-2026-0184", # git2: UB with Signature from buffer-created BlameHunk
+
+    # ssh-key 0.6 (key generation and SSH commit signing). The fixed
+    # versions need ssh-key 0.7, which is not a stable release yet.
+    # All three are timing or AVX-512 issues during local key operations;
+    # nothing is decrypted for a remote party.
+    "RUSTSEC-2023-0071", # rsa: Marvin attack timing side channel
+    "RUSTSEC-2026-0387", # crypto-bigint: timing variability
+    "RUSTSEC-2026-0620", # curve25519-dalek: AVX-512 scalar multiplication bug
+
+    # Pinned by Tauri 2 and its GTK/WebKit stack; they move when Tauri
+    # moves. quick-xml only parses Tauri's own bundled plist/config files.
+    "RUSTSEC-2026-0194", # quick-xml: quadratic duplicate-attribute check
+    "RUSTSEC-2026-0195", # quick-xml: unbounded namespace allocation in NsReader
+    "RUSTSEC-2024-0429", # glib 0.18: VariantStrIter unsoundness
+    "RUSTSEC-2024-0370", # proc-macro-error: unmaintained (build-time only)
+    "RUSTSEC-2026-0370", # zvariant: unmaintained (zbus, Linux D-Bus)
+    "RUSTSEC-2026-0371", # zbus_names: unmaintained
+    "RUSTSEC-2026-0372", # zvariant_derive: unmaintained
+
+    # chrono: marked unmaintained, no replacement published. Used through
+    # oauth2 and for commit timestamps.
+    "RUSTSEC-2026-0543",
+]

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 
 use super::known_hosts::{self, HostKeyVerdict};
 use super::ssh_auth::SshAttempts;
@@ -63,7 +63,7 @@ fn build_callbacks_inner(token: Option<(String, String)>) -> git2::RemoteCallbac
         // prevents a tight loop returning the same bad token.
         if let Some((user, pass)) = &token {
             if allowed.contains(git2::CredentialType::USER_PASS_PLAINTEXT) {
-                let mut tried = token_attempt.lock().unwrap();
+                let mut tried = token_attempt.lock().unwrap_or_else(PoisonError::into_inner);
                 if !*tried {
                     *tried = true;
                     if let Ok(cred) = git2::Cred::userpass_plaintext(user, pass) {

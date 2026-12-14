@@ -232,27 +232,23 @@ fn check_ssh_known_hosts_loaded(
         return Ok(());
     }
 
-    if latent_errors.is_empty() {
-        Err(KnownHostError::HostKeyNotFound {
-            hostname: host.to_string(),
-            key_type: remote_key_type,
-            remote_host_key: remote_host_key_encoded,
-            remote_fingerprint,
-            other_hosts,
-        })
-    } else {
-        // Take the first HostKeyHasChanged if there is one (a changed key
-        // must always win over a lesser error); otherwise the first error
-        // (expected to be a CertAuthority error).
-        if let Some(index) = latent_errors
-            .iter()
-            .position(|e| matches!(e, KnownHostError::HostKeyHasChanged { .. }))
-        {
-            Err(latent_errors.remove(index))
-        } else {
-            Err(latent_errors.pop().unwrap())
-        }
-    }
+    // Take the first HostKeyHasChanged if there is one (a changed key
+    // must always win over a lesser error); otherwise the last error
+    // collected (expected to be a CertAuthority error).
+    let latent = match latent_errors
+        .iter()
+        .position(|e| matches!(e, KnownHostError::HostKeyHasChanged { .. }))
+    {
+        Some(index) => Some(latent_errors.remove(index)),
+        None => latent_errors.pop(),
+    };
+    Err(latent.unwrap_or(KnownHostError::HostKeyNotFound {
+        hostname: host.to_string(),
+        key_type: remote_key_type,
+        remote_host_key: remote_host_key_encoded,
+        remote_fingerprint,
+        other_hosts,
+    }))
 }
 
 #[cfg(test)]

@@ -18,7 +18,7 @@
 //! [`LoopbackServer`]: super::loopback::LoopbackServer
 
 use std::collections::HashMap;
-use std::sync::{LazyLock, Mutex};
+use std::sync::{LazyLock, Mutex, PoisonError};
 
 use super::flow::OAuthSession;
 
@@ -29,7 +29,7 @@ static SESSIONS: LazyLock<Mutex<HashMap<String, OAuthSession>>> =
 /// frontend — the only contract is that the same id must be passed
 /// back into [`take`] / [`drop_session`].
 pub fn insert(session_id: String, session: OAuthSession) {
-    let mut guard = SESSIONS.lock().expect("oauth session registry poisoned");
+    let mut guard = SESSIONS.lock().unwrap_or_else(PoisonError::into_inner);
     guard.insert(session_id, session);
 }
 
@@ -37,7 +37,7 @@ pub fn insert(session_id: String, session: OAuthSession) {
 /// `oauth_await` to take ownership of the [`OAuthSession`] before
 /// blocking on the redirect.
 pub fn take(session_id: &str) -> Option<OAuthSession> {
-    let mut guard = SESSIONS.lock().expect("oauth session registry poisoned");
+    let mut guard = SESSIONS.lock().unwrap_or_else(PoisonError::into_inner);
     guard.remove(session_id)
 }
 
@@ -46,7 +46,7 @@ pub fn take(session_id: &str) -> Option<OAuthSession> {
 /// browser round-trip completes. The bound loopback port is released
 /// as the [`OAuthSession`]'s drop runs.
 pub fn drop_session(session_id: &str) {
-    let mut guard = SESSIONS.lock().expect("oauth session registry poisoned");
+    let mut guard = SESSIONS.lock().unwrap_or_else(PoisonError::into_inner);
     guard.remove(session_id);
 }
 

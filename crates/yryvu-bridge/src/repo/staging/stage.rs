@@ -266,7 +266,8 @@ pub fn discard_all(repo_path: &Path) -> Result<(), BackendError> {
 
 // Filemode staging needs a real executable bit, which only exists on unix
 // filesystems with core.filemode tracking — gate the test accordingly.
-#[cfg(all(test, unix))]
+#[cfg(test)]
+#[cfg(unix)]
 mod tests {
     use super::*;
     use std::os::unix::fs::PermissionsExt;

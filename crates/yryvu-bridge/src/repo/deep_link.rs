@@ -66,6 +66,10 @@ pub fn parse_link(raw: &str) -> Result<RepoLink, String> {
     })
 }
 
+#[allow(
+    clippy::expect_used,
+    reason = "parses a constant `yryvu://` URL, which is always valid and hierarchical"
+)]
 pub fn format_link(link: &RepoLink) -> String {
     let (kind, name) = match &link.target {
         LinkTarget::Remote => ("", ""),

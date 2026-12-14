@@ -1129,3 +1129,29 @@
   color: var(--danger);
 }
 
+
+/* Preferences > Editor: tab size and word wrap (`AppShell/diffDisplay.ts`
+   sets `--diff-tab-size` and `data-diff-wrap` on the root). Split view
+   keeps wrapping: two columns that scroll sideways line by line would be
+   unreadable. */
+.diff-line__content {
+  tab-size: var(--diff-tab-size, 4);
+}
+
+:root[data-diff-wrap="off"] .diff-hunk,
+:root[data-diff-wrap="off"] .diff-file__inline-full {
+  overflow-x: auto;
+}
+
+:root[data-diff-wrap="off"] .diff-hunk > .diff-line,
+:root[data-diff-wrap="off"] .diff-file__inline-full .diff-line {
+  width: max-content;
+  min-width: 100%;
+}
+
+:root[data-diff-wrap="off"] .diff-hunk > .diff-line .diff-line__content,
+:root[data-diff-wrap="off"] .diff-file__inline-full .diff-line__content {
+  flex: 0 0 auto;
+  white-space: pre;
+  word-break: normal;
+}

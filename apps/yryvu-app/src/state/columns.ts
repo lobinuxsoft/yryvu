@@ -21,6 +21,7 @@ import {
   expandToFit,
   shrinkToFit,
 } from "./columnCascade";
+import { reorderZones } from "../components/CommitGraph/columnOrder";
 import { STORAGE_PREFIX } from "./storage";
 
 /// Graph column system. Two pieces of state, separately persisted:
@@ -327,6 +328,13 @@ export function setGraphZoneVisible(id: GraphZoneId, visible: boolean): void {
   // create overflow.
   const cw = containerWidthInternal();
   if (cw > 0) ensureColumnWidthsFitContainer(cw);
+}
+
+/// Drop `src`'s header on `tgt`'s (#38): `src` takes `tgt`'s slot and
+/// the layout persists. Widths are untouched, so no re-balance.
+export function moveGraphZone(src: GraphZoneId, tgt: GraphZoneId): void {
+  const next = reorderZones(graphColumnsInternal(), src, tgt);
+  if (next) persistLayout(next);
 }
 
 /// Flip the GRAPH zone's compact rendering mode. Affects only the graph

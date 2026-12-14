@@ -258,6 +258,7 @@ pub fn run() {
             yryvu_bridge::commands::lfs_track,
             yryvu_bridge::commands::lfs_untrack,
             yryvu_bridge::commands::lfs_pull,
+            yryvu_bridge::commands::lfs_run,
             yryvu_bridge::commands::terminal_spawn,
             yryvu_bridge::commands::terminal_write,
             yryvu_bridge::commands::terminal_resize,

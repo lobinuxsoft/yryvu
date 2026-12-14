@@ -9,7 +9,8 @@ use std::process::Command;
 use tempfile::TempDir;
 
 use super::lfs::{
-    after_checkout, after_write, lfs_install, lfs_status, lfs_track, lfs_untrack, lfs_version,
+    after_checkout, after_write, lfs_install, lfs_run, lfs_status, lfs_track, lfs_untrack,
+    lfs_version, LfsAction,
 };
 use super::staging::{discard_paths, stage_files, working_tree_status};
 use super::worktree::checkout_branch;
@@ -139,4 +140,98 @@ fn after_write_is_a_no_op_without_lfs_patterns() {
     after_write(r, &[]);
     after_checkout(r);
     assert_eq!(std::fs::read_to_string(r.join("a.txt")).unwrap(), "x\n");
+}
+
+/// `lfs_repo` with a committed `*.bin` file and a bare `origin` the
+/// branch tracks. Returns (work, remote dir holder).
+fn lfs_repo_with_remote() -> Option<(TempDir, TempDir)> {
+    let dir = lfs_repo()?;
+    let r = dir.path();
+    let remote = TempDir::new().unwrap();
+    git(remote.path(), &["init", "-q", "--bare", "-b", "main"]);
+    std::fs::write(r.join("a.bin"), vec![7u8; 3000]).unwrap();
+    stage_files(r, &["a.bin".into()]).unwrap();
+    git(r, &["commit", "-q", "-m", "bin"]);
+    git(
+        r,
+        &["remote", "add", "origin", remote.path().to_str().unwrap()],
+    );
+    git(
+        r,
+        &[
+            "-c",
+            "push.negotiate=false",
+            "push",
+            "-q",
+            "-u",
+            "origin",
+            "main",
+        ],
+    );
+    Some((dir, remote))
+}
+
+#[test]
+fn toolbar_actions_push_fetch_checkout_and_prune() {
+    let Some((work, remote)) = lfs_repo_with_remote() else {
+        return;
+    };
+    lfs_run(work.path(), LfsAction::Push).unwrap();
+
+    let clone = TempDir::new().unwrap();
+    let c = clone.path().join("c");
+    let out = Command::new("git")
+        .args([
+            "clone",
+            "-q",
+            remote.path().to_str().unwrap(),
+            c.to_str().unwrap(),
+        ])
+        .env("GIT_LFS_SKIP_SMUDGE", "1")
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    git(&c, &["lfs", "install", "--local"]);
+    let pointer = std::fs::read_to_string(c.join("a.bin")).unwrap();
+    assert!(pointer.starts_with(POINTER));
+
+    lfs_run(&c, LfsAction::Fetch).unwrap();
+    lfs_run(&c, LfsAction::Checkout).unwrap();
+    assert_eq!(std::fs::read(c.join("a.bin")).unwrap(), vec![7u8; 3000]);
+    lfs_run(&c, LfsAction::Prune).unwrap();
+    assert_eq!(std::fs::read(c.join("a.bin")).unwrap(), vec![7u8; 3000]);
+}
+
+#[test]
+fn toolbar_pull_fills_in_content() {
+    let Some((_work, remote)) = lfs_repo_with_remote() else {
+        return;
+    };
+    lfs_run(_work.path(), LfsAction::Push).unwrap();
+    let clone = TempDir::new().unwrap();
+    let c = clone.path().join("c");
+    let out = Command::new("git")
+        .args([
+            "clone",
+            "-q",
+            remote.path().to_str().unwrap(),
+            c.to_str().unwrap(),
+        ])
+        .env("GIT_LFS_SKIP_SMUDGE", "1")
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    lfs_run(&c, LfsAction::Pull).unwrap();
+    assert_eq!(std::fs::read(c.join("a.bin")).unwrap(), vec![7u8; 3000]);
+}
+
+#[test]
+fn toolbar_remote_actions_need_a_remote() {
+    let Some(dir) = lfs_repo() else { return };
+    let e = lfs_run(dir.path(), LfsAction::Fetch).unwrap_err();
+    assert!(e.to_string().contains("no remote"), "{e}");
 }

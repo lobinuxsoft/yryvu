@@ -56,6 +56,10 @@ export function SplitButton(props: SplitButtonProps) {
   let wrapperEl: HTMLDivElement | undefined;
   const [open, setOpen] = createSignal(false);
 
+  /// A plain menu (no default option, none to set) shows no radio dots.
+  const hasDefaults = () =>
+    props.defaultOptionId !== undefined || props.onSetDefault !== undefined;
+
   function close() {
     setOpen(false);
   }
@@ -142,6 +146,7 @@ export function SplitButton(props: SplitButtonProps) {
                       disabled={option.disabled}
                       onClick={() => handleSelect(option)}
                     >
+                      <Show when={hasDefaults()}>
                       <Tooltip
                         text={
                           option.id === props.defaultOptionId
@@ -165,6 +170,7 @@ export function SplitButton(props: SplitButtonProps) {
                           <span class="split-button__radio-dot" />
                         </span>
                       </Tooltip>
+                      </Show>
                       <span class="split-button__option-label">{option.label}</span>
                     </button>
                   </Tooltip>

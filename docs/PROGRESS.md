@@ -50,6 +50,11 @@ non-obvious conventions.
   token expansion (#298), multi-file `[layers]` (#299), `mask-image` icon system
   with `icons/`-folder override (#300), themeable graph node/edge vars (#301),
   9 themes' `personality.css` rewritten vs the real DOM (#303), `docs/themes/` (#302).
+- **Git LFS (#21):** through the `git-lfs` program (`repo/lfs.rs`), never
+  libgit2/gix, which ignore `filter=lfs`. #555 shipped the core, #556 the
+  toolbar LFS button (Fetch/Checkout/Pull/Push/Prune, shown only when git-lfs
+  is installed and the repo is initialized), the file menu's Track entries and
+  the post-clone "Pull all LFS files now?" toast.
 - **Backlog hygiene owed:** 6 open issues sit in no wave (#231 Add Worktree,
   #38, #99, #101, #108, #233) and #27 (theme system) is likely already
   satisfied by Wave 8 — triage them into a wave or close them. (#437 closed via

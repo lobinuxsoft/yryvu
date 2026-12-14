@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 
 use crate::backend::BackendError;
-use crate::repo::lfs::{self, LfsStatus};
+use crate::repo::lfs::{self, LfsAction, LfsStatus};
 
 async fn blocking<T: Send + 'static>(
     f: impl FnOnce() -> Result<T, BackendError> + Send + 'static,
@@ -41,4 +41,10 @@ pub async fn lfs_untrack(repo_path: String, pattern: String) -> Result<(), Strin
 #[tauri::command]
 pub async fn lfs_pull(repo_path: String) -> Result<(), String> {
     blocking(move || lfs::lfs_pull(&PathBuf::from(repo_path))).await
+}
+
+/// The toolbar's LFS commands: fetch, checkout, pull, push, prune.
+#[tauri::command]
+pub async fn lfs_run(repo_path: String, action: LfsAction) -> Result<(), String> {
+    blocking(move || lfs::lfs_run(&PathBuf::from(repo_path), action)).await
 }

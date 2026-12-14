@@ -47,6 +47,9 @@ struct PassphrasePrompt {
 /// Ask the user for the passphrase of `key_name`, blocking until they
 /// answer. `None` for any non-answer: cancel, timeout, or no UI.
 pub fn request(host: &str, key_name: &str, retry: bool) -> Option<String> {
+    if !super::tofu::prompts_allowed() {
+        return None;
+    }
     let app = super::tofu::app_handle()?;
 
     let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);

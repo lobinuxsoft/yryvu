@@ -12,14 +12,20 @@ import {
   checkBranchName,
   fieldErrorMessage,
 } from "../../Onboarding/InitDialog/validation";
+import {
+  AUTO_FETCH_MAX_SECS,
+  AUTO_FETCH_MIN_SECS,
+  intervalMinutes,
+} from "../../AppShell/autoFetchSchedule";
 import { AUTOCRLF_OPTIONS, isWindows } from "./generalOptions";
 
 /**
  * General preferences (issue #102), the GitKraken options Yryvu can
- * honour: the branch new repositories start on, and the global Git
- * settings for line endings (`core.autocrlf`) and, on Windows, long
- * paths (`core.longpaths`). The Git ones are written to your global
- * `.gitconfig`, so the terminal and other tools see the same value.
+ * honour: background fetch and prune, the branch new repositories
+ * start on, and the global Git settings for line endings
+ * (`core.autocrlf`) and, on Windows, long paths (`core.longpaths`). The
+ * Git ones are written to your global `.gitconfig`, so the terminal and
+ * other tools see the same value.
  */
 export function GeneralPanel(): JSX.Element {
   const [branchLocal, setBranchLocal] = createSignal("");
@@ -59,8 +65,82 @@ export function GeneralPanel(): JSX.Element {
     await refetch();
   };
 
+  const general = () => preferences()?.general;
+  const [minutesLocal, setMinutesLocal] = createSignal("10");
+  createEffect(() => {
+    const g = general();
+    if (g) setMinutesLocal(String(intervalMinutes(g.autoFetchIntervalSecs)));
+  });
+  const saveMinutes = (raw: string) => {
+    const mins = Math.round(Number(raw));
+    const secs = Number.isFinite(mins)
+      ? Math.min(Math.max(mins * 60, AUTO_FETCH_MIN_SECS), AUTO_FETCH_MAX_SECS)
+      : 600;
+    setMinutesLocal(String(secs / 60));
+    void updatePreferences({ general: { autoFetchIntervalSecs: secs } });
+  };
+
   return (
     <div class="preferences__section-body">
+      <h3 class="preferences__section-title">Fetching</h3>
+      <label class="notifications-panel__row">
+        <input
+          type="checkbox"
+          class="notifications-panel__toggle"
+          checked={general()?.autoFetchEnabled ?? true}
+          disabled={!general()}
+          onChange={(e) =>
+            void updatePreferences({
+              general: { autoFetchEnabled: e.currentTarget.checked },
+            })
+          }
+        />
+        <span class="notifications-panel__label">
+          <span class="notifications-panel__label-text">Fetch automatically</span>
+          <span class="notifications-panel__hint">
+            Fetches every remote of the open repository in the background.
+            It never asks for an SSH passphrase; fetch by hand for those.
+          </span>
+        </span>
+      </label>
+      <div class="editor-panel__field editor-panel__field--narrow">
+        <label class="ui-panel__label" for="general-fetch-minutes">
+          Every (minutes)
+        </label>
+        <input
+          id="general-fetch-minutes"
+          class="editor-panel__input editor-panel__input--numeric"
+          type="number"
+          min={AUTO_FETCH_MIN_SECS / 60}
+          max={AUTO_FETCH_MAX_SECS / 60}
+          step={1}
+          value={minutesLocal()}
+          disabled={!general() || general()?.autoFetchEnabled === false}
+          onInput={(e) => setMinutesLocal(e.currentTarget.value)}
+          onChange={(e) => saveMinutes(e.currentTarget.value)}
+        />
+      </div>
+      <label class="notifications-panel__row">
+        <input
+          type="checkbox"
+          class="notifications-panel__toggle"
+          checked={general()?.autoPrune ?? true}
+          disabled={!general()}
+          onChange={(e) =>
+            void updatePreferences({
+              general: { autoPrune: e.currentTarget.checked },
+            })
+          }
+        />
+        <span class="notifications-panel__label">
+          <span class="notifications-panel__label-text">Prune on fetch</span>
+          <span class="notifications-panel__hint">
+            Removes remote branches that were deleted on the remote, on
+            every fetch (automatic or by hand).
+          </span>
+        </span>
+      </label>
+
       <h3 class="preferences__section-title">New repositories</h3>
       <div class="tools-panel__field">
         <label class="ui-panel__label" for="general-default-branch">

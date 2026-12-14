@@ -10,6 +10,7 @@ import {
 } from "../../ipc";
 import { fetchOutcome } from "../../ipc/fetchReport";
 import { repoPath } from "../../state";
+import { pruneOnFetch } from "../../state/fetchPrefs";
 import { notify } from "../../components/Notifications";
 import type { BranchOpsState } from "../state";
 
@@ -39,7 +40,9 @@ export function createRemoteHandlers(deps: RemoteHandlersDeps) {
     if (!path || refreshingRemote()) return;
     setRefreshingRemote(true);
     try {
-      const report = await fetchPrune(path);
+      const report = await fetchPrune(path, undefined, {
+        prune: pruneOnFetch(),
+      });
       refresh();
       const outcome = fetchOutcome(report);
       // The dialog banner only speaks up when nothing was fetched — a
@@ -68,7 +71,7 @@ export function createRemoteHandlers(deps: RemoteHandlersDeps) {
     const path = repoPath();
     if (!path) return;
     try {
-      await fetchPrune(path, remote);
+      await fetchPrune(path, remote, { prune: pruneOnFetch() });
       refresh();
       notify.success(`Fetched ${remote}`, { category: "remoteSync" });
     } catch (err) {

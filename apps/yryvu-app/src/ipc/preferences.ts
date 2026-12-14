@@ -6,6 +6,12 @@ import { invoke } from "@tauri-apps/api/core";
 /// fields the frontend actually reads are declared; the backend struct
 /// carries the rest of #102's panel state.
 export interface GeneralPreferences {
+  /// Fetch every remote in the background (Preferences > General).
+  autoFetchEnabled: boolean;
+  /// Seconds between background fetches.
+  autoFetchIntervalSecs: number;
+  /// Remove remote-tracking branches gone from the remote on every fetch.
+  autoPrune: boolean;
   /// Branch name new repositories start on (Init dialog default).
   defaultBranchName: string;
   /// Set once the user ticks "Don't ask again" in the force-push

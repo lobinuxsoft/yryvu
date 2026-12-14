@@ -22,11 +22,22 @@ pub async fn delete_remote_branch(
     .map_err(|e| e.to_string())?
 }
 
+/// Fetch one remote, or all of them. `prune` (default true) follows
+/// Preferences > General > Prune on fetch; `background` (auto-fetch)
+/// keeps SSH prompts from popping up on their own.
 #[tauri::command]
-pub async fn fetch_prune(repo_path: String, remote: Option<String>) -> Result<FetchReport, String> {
+pub async fn fetch_prune(
+    repo_path: String,
+    remote: Option<String>,
+    prune: Option<bool>,
+    background: Option<bool>,
+) -> Result<FetchReport, String> {
+    let mode = crate::repo::remote::FetchMode {
+        prune: prune.unwrap_or(true),
+        background: background.unwrap_or(false),
+    };
     tauri::async_runtime::spawn_blocking(move || {
-        GixBackend
-            .fetch_prune(&PathBuf::from(&repo_path), remote.as_deref())
+        crate::repo::remote::fetch(&PathBuf::from(&repo_path), remote.as_deref(), mode)
             .map_err(|e| e.to_string())
     })
     .await

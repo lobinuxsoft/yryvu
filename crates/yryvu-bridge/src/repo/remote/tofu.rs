@@ -73,6 +73,39 @@ pub(super) fn app_handle() -> Option<&'static AppHandle> {
     APP_HANDLE.get()
 }
 
+thread_local! {
+    static QUIET: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// While alive, SSH prompts (unknown host, key passphrase) raised on
+/// this thread answer "no" at once instead of asking. Background work
+/// such as auto-fetch holds one, so it never pops a dialog on its own;
+/// the next fetch the user starts asks as usual. git2 runs the
+/// credential callbacks on the calling thread, so a thread-local is
+/// enough.
+pub(crate) struct QuietPrompts {
+    previous: bool,
+}
+
+impl QuietPrompts {
+    pub(crate) fn new() -> Self {
+        Self {
+            previous: QUIET.with(|q| q.replace(true)),
+        }
+    }
+}
+
+impl Drop for QuietPrompts {
+    fn drop(&mut self) {
+        QUIET.with(|q| q.set(self.previous));
+    }
+}
+
+/// False while a [`QuietPrompts`] guard is alive on this thread.
+pub(crate) fn prompts_allowed() -> bool {
+    !QUIET.with(|q| q.get())
+}
+
 /// Ask the user whether to trust a first-contact host, blocking until
 /// they answer (or the timeout elapses). On accept, the key is appended
 /// to `~/.ssh/known_hosts` before returning `true`.
@@ -80,6 +113,9 @@ pub(super) fn app_handle() -> Option<&'static AppHandle> {
 /// Returns `false` — refuse — for any non-acceptance: an explicit
 /// cancel, a timeout, a closed channel, or no UI to prompt with.
 pub fn request_trust(host: &str, key_type: &str, key_b64: &str, fingerprint: &str) -> bool {
+    if !prompts_allowed() {
+        return false;
+    }
     let Some(app) = APP_HANDLE.get() else {
         // No UI wired (headless / tests): cannot prompt, so refuse.
         return false;
@@ -151,6 +187,29 @@ pub fn resolve(session_id: &str, accept: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn quiet_prompts_guard_nests_and_restores() {
+        assert!(prompts_allowed());
+        {
+            let _outer = QuietPrompts::new();
+            assert!(!prompts_allowed());
+            {
+                let _inner = QuietPrompts::new();
+                assert!(!prompts_allowed());
+            }
+            assert!(!prompts_allowed());
+        }
+        assert!(prompts_allowed());
+        // Background work refuses an unknown host without asking.
+        let _quiet = QuietPrompts::new();
+        assert!(!request_trust(
+            "example.com",
+            "ssh-ed25519",
+            "AAAA",
+            "SHA256:x"
+        ));
+    }
 
     #[test]
     fn resolve_unknown_session_is_a_noop() {

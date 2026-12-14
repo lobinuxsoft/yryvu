@@ -26,6 +26,7 @@ import {
   type PullType,
 } from "../../state";
 import { dismissToast, notify } from "../Notifications";
+import { pruneOnFetch } from "../../state/fetchPrefs";
 import type { NotificationCategory } from "../Notifications";
 import type { SplitButtonOption } from "./SplitButton";
 
@@ -137,7 +138,9 @@ export function useToolbarHandlers(opts: HandlersOptions) {
       "Fetch all",
       "Fetched all remotes",
       async () => {
-        const report = await fetchPrune(repoPath()!);
+        const report = await fetchPrune(repoPath()!, undefined, {
+          prune: pruneOnFetch(),
+        });
         refreshAfterRemoteOp();
         return fetchOutcome(report);
       },

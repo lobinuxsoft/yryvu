@@ -33,6 +33,7 @@ export * from "./staging";
 export * from "./stashes";
 export * from "./submodules";
 export * from "./tags";
+export * from "./textEncoding";
 export * from "./templates";
 export * from "./themes";
 export * from "./undo";

@@ -1,0 +1,44 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/* Preferences > Git LFS. */
+
+.lfs-panel__version {
+  font-family: var(--font-mono);
+}
+
+.lfs-panel__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0 12px;
+}
+
+.lfs-panel__patterns {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.lfs-panel__pattern {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 10px;
+  background: var(--bg-2);
+  border: 1px solid var(--bg-3);
+  border-radius: var(--radius-sm);
+  color: var(--fg-1);
+}
+
+.lfs-panel__track {
+  display: flex;
+  gap: 8px;
+}
+
+.lfs-panel__track .tools-panel__input {
+  flex: 1;
+}

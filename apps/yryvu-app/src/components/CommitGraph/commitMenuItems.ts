@@ -17,6 +17,7 @@ export interface CommitMenuHandlers {
   tryCheckout: (sha: string, shortSha: string) => void | Promise<void>;
   openCreateBranchDialog: (sha: string, shortSha: string) => void;
   openCreateTagDialog: (sha: string, shortSha: string, annotated: boolean) => void;
+  openWorktreeAddDialog: (sha: string) => void;
   doReset: (sha: string, mode: ResetMode) => void | Promise<void>;
   openResetHardConfirm: (sha: string, shortSha: string) => void;
   openCherryPickOntoDialog: (sha: string) => void;
@@ -47,6 +48,10 @@ export function buildCommitMenuItems(
     {
       label: "Create tag here…",
       onSelect: () => h.openCreateTagDialog(sha, shortSha, false),
+    },
+    {
+      label: "Create worktree from this commit…",
+      onSelect: () => h.openWorktreeAddDialog(sha),
     },
     {
       label: "Create annotated tag here…",

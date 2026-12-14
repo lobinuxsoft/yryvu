@@ -11,6 +11,7 @@ import type {
   GitflowFlow,
   MenuState,
 } from "../../components/LeftSidebar/types";
+import type { WorktreeAddPrefill } from "../dialogs";
 
 /**
  * Wide-but-explicit dependency surface every menu builder picks from.
@@ -58,7 +59,7 @@ export interface MenuDeps {
   gitflowConfigSource: () => GitflowConfig | null;
 
   // worktree-menu specific openers / handlers (#20)
-  openWorktreeAddDialog: () => void;
+  openWorktreeAddDialog: (prefill?: WorktreeAddPrefill) => void;
   openWorktreeRemoveDialog: (
     workdir: string,
     branch: string,

@@ -125,6 +125,14 @@ export function openBranchContextMenu(
       onSelect: () => deps.openCreateDialog(b.tip_sha),
     },
     {
+      // Opens Add worktree pre-filled to check this branch out (#231).
+      label: "Create worktree from this branch…",
+      // Git refuses to check out a branch in two worktrees at once.
+      disabled: isHead,
+      title: isHead ? "Already checked out in this worktree" : undefined,
+      onSelect: () => deps.openWorktreeAddDialog({ branch: b.name }),
+    },
+    {
       label: `Reset HEAD to '${b.name}' (Soft)`,
       disabled: isHead,
       onSelect: () => void deps.doResetTo(b.tip_sha, "soft"),

@@ -86,6 +86,8 @@ import {
   tabs,
 } from "../../tabs/state";
 import { applySavedMenuAccelerators } from "../../state/keybindings";
+import { maybeAutoStartTutorial } from "../../state/tutorial";
+import { Tutorial } from "../Tutorial";
 import { handleGlobalKeyDown } from "./globalKeydown";
 import { registerMenuListeners } from "./menuListeners";
 import { openRepoPicker } from "./repoActions";
@@ -156,6 +158,11 @@ export function AppShell() {
   });
 
   onCleanup(() => unlisteners.forEach((fn) => fn()));
+
+  // First-run tutorial (#101): once a repository is showing.
+  createEffect(() => {
+    if (repoPath() && currentTabType() !== "RELEASE_NOTES") maybeAutoStartTutorial();
+  });
 
   // Sync the active tab into the legacy repoPath() signal so the rest of
   // the app (CommitGraph, sidebar, inspector — all built before the tab
@@ -360,6 +367,7 @@ export function AppShell() {
       <SshPassphraseDialog />
       <About />
       <ToastContainer />
+      <Tutorial />
     </div>
     </BranchOpsProvider>
   );

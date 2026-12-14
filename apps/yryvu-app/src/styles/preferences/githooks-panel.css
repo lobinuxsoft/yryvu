@@ -78,3 +78,67 @@
   background: var(--bg-3);
   color: var(--fg-2);
 }
+
+.githooks-panel__row--missing .githooks-panel__name {
+  color: var(--fg-2);
+}
+
+.githooks-panel__toggle-spacer {
+  flex: 0 0 13px;
+}
+
+.githooks-panel__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.githooks-panel__desc {
+  font-size: 11px;
+  color: var(--fg-2);
+}
+
+.githooks-panel__pill--warn {
+  background: color-mix(in srgb, var(--warning) 18%, transparent);
+  color: var(--warning);
+}
+
+.githooks-panel__folder {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  max-width: 600px;
+}
+
+.githooks-panel__folder-label {
+  font-size: 12px;
+  color: var(--fg-1);
+}
+
+.githooks-panel__folder-path {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+}
+
+.githooks-panel__note {
+  color: var(--fg-1);
+}
+
+.githooks-panel__subtitle {
+  margin: 16px 0 0;
+  font-size: 12px;
+  color: var(--fg-1);
+}
+
+.githooks-panel__error {
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--danger);
+}

@@ -23,6 +23,15 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+mod catalog;
+mod overview;
+#[cfg(test)]
+mod overview_tests;
+
+pub use overview::{
+    hooks_overview, install_hook_template, make_hook_executable, set_hooks_path, HooksOverview,
+};
+
 const DISABLED_SUFFIX: &str = ".disabled";
 const SAMPLE_SUFFIX: &str = ".sample";
 
@@ -42,6 +51,32 @@ pub enum HooksError {
     },
     #[error("hook `{name}` not found in {dir}")]
     NotFound { name: String, dir: String },
+    #[error("`{name}` is not a valid hook name")]
+    InvalidName { name: String },
+    #[error("`{name}` is not a hook Git runs, so there is no template for it")]
+    UnknownHook { name: String },
+    #[error("hook `{name}` already exists")]
+    AlreadyExists { name: String },
+}
+
+/// Hook names are plain file names like `pre-commit` (other tools add
+/// things like `pre-commit.legacy`); refusing separators, a leading dot
+/// and `..` keeps every join inside the hooks directory.
+pub(crate) fn validate_name(name: &str) -> Result<(), HooksError> {
+    let ok = !name.is_empty()
+        && name.len() <= 128
+        && !name.starts_with('.')
+        && !name.contains("..")
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'));
+    if ok {
+        Ok(())
+    } else {
+        Err(HooksError::InvalidName {
+            name: name.to_string(),
+        })
+    }
 }
 
 /// One hook script discovered in the active hooks directory. `path`
@@ -127,6 +162,7 @@ pub fn list_hooks(repo_path: &Path) -> Result<Vec<HookEntry>, HooksError> {
 /// Idempotent — calling `set_hook_enabled(true)` on an already-enabled
 /// hook is a no-op.
 pub fn set_hook_enabled(repo_path: &Path, name: &str, enabled: bool) -> Result<(), HooksError> {
+    validate_name(name)?;
     let dir = resolve_hooks_dir(repo_path)?;
     let active = dir.join(name);
     let disabled = dir.join(format!("{name}{DISABLED_SUFFIX}"));
@@ -157,6 +193,7 @@ pub fn set_hook_enabled(repo_path: &Path, name: &str, enabled: bool) -> Result<(
 /// the `open_hook_script` Tauri command to hand a real path to the
 /// opener plugin.
 pub fn hook_script_path(repo_path: &Path, name: &str) -> Result<PathBuf, HooksError> {
+    validate_name(name)?;
     let dir = resolve_hooks_dir(repo_path)?;
     let active = dir.join(name);
     if active.is_file() {

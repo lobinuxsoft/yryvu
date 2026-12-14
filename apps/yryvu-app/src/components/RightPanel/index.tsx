@@ -30,6 +30,7 @@ import {
   setInspectorMode,
   setSelectedCommit,
   setSignCommitEnabled,
+  setSkipHooksEnabled,
   signCommitEnabled,
   skipHooksEnabled,
   stashByCommitSha,
@@ -231,6 +232,7 @@ export function RightPanel() {
     setAmendEnabled(false);
     resetCommitDraft(templateToApply(preferences()?.commit));
     setSignCommitEnabled(false);
+    setSkipHooksEnabled(preferences()?.commit.defaultSkipGitHooks ?? false);
   }
 
   async function handleCommit() {

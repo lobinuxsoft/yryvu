@@ -189,7 +189,7 @@ fn default_hooks_dir(repo_path: &Path) -> Result<PathBuf, HooksError> {
         path: repo_path.display().to_string(),
         source: e,
     })?;
-    Ok(repo.path().join("hooks"))
+    Ok(super::common_git_dir(&repo).join("hooks"))
 }
 
 fn same_path(a: &Path, b: &Path) -> bool {

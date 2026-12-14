@@ -150,6 +150,32 @@ pub fn push_current_branch(repo_path: &Path, opts: PushOptions) -> Result<(), Ba
     let refspec_prefix = if opts.force_with_lease { "+" } else { "" };
     let refspec = format!("{refspec_prefix}{branch_full}:{remote_ref}");
 
+    // libgit2 runs no hooks; run the pre-push `git push` would (Git LFS
+    // uploads its objects from it, test gates stop the push from it).
+    let local_oid = head
+        .target()
+        .ok_or_else(|| BackendError::Git(anyhow::anyhow!("HEAD has no commit to push")))?;
+    let remote_oid = tracking_ref_full
+        .as_deref()
+        .and_then(|n| repo.find_reference(n).ok())
+        .and_then(|r| r.target());
+    let remote_url = remote_obj
+        .pushurl()
+        .or_else(|| remote_obj.url())
+        .unwrap_or(&remote_name)
+        .to_string();
+    super::pre_push::run_pre_push(
+        repo_path,
+        &remote_name,
+        &remote_url,
+        &[super::pre_push::RefUpdate {
+            local_ref: &branch_full,
+            local_oid,
+            remote_ref: &remote_ref,
+            remote_oid,
+        }],
+    )?;
+
     // Lease violations surface as a typed error, but they fire from inside
     // git2's negotiation callback — capture the offending ref name there
     // and read it back after `push()` returns.

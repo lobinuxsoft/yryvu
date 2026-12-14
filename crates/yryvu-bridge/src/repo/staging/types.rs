@@ -6,14 +6,13 @@ use crate::backend::FileStatus;
 
 /// Options bundle for `create_commit`. GitKraken's commit saga passes the
 /// same knobs: summary + optional description body, amend flag, skip-hooks
-/// (bypass pre-commit), and GPG sign.
+/// (`--no-verify`), and GPG sign.
 ///
 /// Notes on backend capability:
 ///
-/// * `skip_hooks` is effectively always-on: libgit2 (which git2-rs wraps)
-///   never runs pre-commit / commit-msg hooks. The field is accepted for
-///   API parity with GK but is a no-op — commits always behave as if the
-///   flag were set.
+/// * libgit2 (which git2-rs wraps) runs no hooks, so `create_commit`
+///   runs the ones `git commit` would (see `commit_hooks`). `skip_hooks`
+///   skips pre-commit and commit-msg, like `git commit --no-verify`.
 /// * `gpg_sign = true` routes through [`super::sign`], which shells out
 ///   to `gpg` or `ssh-keygen -Y sign` per `gpg.format`. Requires
 ///   `user.signingkey` set in git config (returns a descriptive error
@@ -31,8 +30,8 @@ pub struct CommitOptions {
     /// Errors when HEAD is unborn.
     #[serde(default)]
     pub amend: bool,
-    /// Bypass pre-commit / commit-msg hooks. No-op on git2 — hooks are
-    /// never invoked.
+    /// Skip the pre-commit and commit-msg hooks (`--no-verify`).
+    /// prepare-commit-msg and post-commit still run, as in Git.
     #[serde(default)]
     pub skip_hooks: bool,
     /// Sign the commit via the repo's configured signer (OpenPGP via

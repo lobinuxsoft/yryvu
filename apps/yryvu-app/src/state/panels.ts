@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { createSignal } from "solid-js";
+
 import { persistedBool } from "./storage";
 
 export const [showLeftPanel, setShowLeftPanel] = persistedBool("showLeftPanel", true);
@@ -31,10 +33,8 @@ export const [stagedFilesCollapsed, setStagedFilesCollapsed] = persistedBool(
 export const [pendingCommitOptionsExpanded, setPendingCommitOptionsExpanded] =
   persistedBool("pendingCommitOptionsExpanded", false);
 
-/// Bypass pre-commit hooks. No-op on the git2 backend (libgit2 never
-/// invokes hooks) but wired through for frontend/backend parity and so
-/// future-gix migration picks up the flag for free.
-export const [skipHooksEnabled, setSkipHooksEnabled] = persistedBool(
-  "skipHooksEnabled",
-  false,
-);
+/// "Skip Git hooks" for the next commit (pre-commit and commit-msg,
+/// like `git commit --no-verify`). Starts from Preferences > Commit >
+/// Skip Git hooks and goes back to it after each commit, so a one-off
+/// skip never sticks.
+export const [skipHooksEnabled, setSkipHooksEnabled] = createSignal(false);

@@ -110,6 +110,10 @@
 .toast__message {
   color: var(--fg-1);
   word-break: break-word;
+  /* Keep line breaks: hook and Git output arrive as several lines. */
+  white-space: pre-line;
+  max-height: 14em;
+  overflow-y: auto;
 }
 
 .toast__actions {
@@ -352,6 +356,7 @@
   font-size: 11px;
   color: var(--fg-1);
   word-break: break-word;
+  white-space: pre-line;
 }
 
 .notif-history__remove {

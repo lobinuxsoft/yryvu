@@ -33,6 +33,9 @@
 //! is exactly the step gix-index still owes us.
 
 mod commit;
+mod commit_hooks;
+#[cfg(test)]
+mod commit_hooks_tests;
 mod diff;
 mod partial;
 mod sign;

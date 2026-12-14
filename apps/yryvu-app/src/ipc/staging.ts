@@ -83,7 +83,7 @@ export function discardAll(repoPath: string): Promise<void> {
 }
 
 /// Options bundle mirroring the backend `CommitOptions` (serde camelCase).
-/// `skipHooks` is a no-op on the git2 backend — kept for API parity.
+/// `skipHooks` skips pre-commit and commit-msg, like `git commit --no-verify`.
 /// `gpgSign=true` currently errors with `NotImplemented`.
 export interface CommitOptions {
   summary: string;

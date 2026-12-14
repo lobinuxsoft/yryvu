@@ -29,6 +29,7 @@ mod known_hosts;
 pub(crate) use known_hosts::fuzz as fuzz_known_hosts;
 mod management;
 pub(crate) mod passphrase;
+mod pre_push;
 mod push;
 mod ssh_auth;
 mod ssh_config;

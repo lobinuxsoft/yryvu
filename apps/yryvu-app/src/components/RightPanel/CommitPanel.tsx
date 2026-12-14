@@ -30,6 +30,7 @@ import {
   setCommitDescription,
   setCommitMessage,
   setSignCommitEnabled,
+  setSkipHooksEnabled,
   setStagedFilesCollapsed,
   setUnstagedFilesCollapsed,
   stagedFilesCollapsed,
@@ -113,6 +114,13 @@ export function CommitPanel(props: CommitPanelProps) {
     const cfg = signConfig();
     const pref = preferences()?.gpg.signCommitsByDefault ?? false;
     if (cfg && cfg.key && pref) setSignCommitEnabled(true);
+  });
+
+  // Skip Git hooks starts from Preferences > Commit; the checkbox below
+  // overrides it for the next commit only.
+  createEffect(() => {
+    const pref = preferences()?.commit.defaultSkipGitHooks;
+    if (pref !== undefined) setSkipHooksEnabled(pref);
   });
 
   const stagedCount = () => staged().length;

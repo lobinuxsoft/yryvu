@@ -257,20 +257,30 @@ export function openExternalTerminal(repoPath: string): Promise<void> {
 }
 
 /// Mirrors `yryvu_bridge::repo::global_git_config::GlobalGitSettings`:
-/// the global `.gitconfig` values Preferences > General edits.
+/// the global `.gitconfig` values Preferences > General and GPG edit.
 export interface GlobalGitSettings {
   autocrlf: "true" | "false" | "input" | null;
   longpaths: boolean | null;
+  signingKey: string | null;
+  gpgFormat: string | null;
+  forceSignAnnotated: boolean | null;
 }
+
+export type GlobalGitKey =
+  | "core.autocrlf"
+  | "core.longpaths"
+  | "user.signingkey"
+  | "gpg.format"
+  | "tag.forceSignAnnotated";
 
 export function globalGitSettings(): Promise<GlobalGitSettings> {
   return invoke<GlobalGitSettings>("global_git_settings");
 }
 
-/// Set (`value`) or remove (`null`) `core.autocrlf` / `core.longpaths`
-/// in the global `.gitconfig`. Other keys are refused by the backend.
+/// Set (`value`) or remove (`null`) one of the `GlobalGitKey`s in the
+/// global `.gitconfig`. Other keys are refused by the backend.
 export function setGlobalGitSetting(
-  key: "core.autocrlf" | "core.longpaths",
+  key: GlobalGitKey,
   value: string | null,
 ): Promise<void> {
   return invoke<void>("set_global_git_setting", { key, value });

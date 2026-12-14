@@ -50,7 +50,8 @@ pub use partial::{
 };
 pub use sign::{
     export_gpg_public_key, generate_gpg_key, inspect_config as inspect_sign_config, list_gpg_keys,
-    set_signing_key, GenerateKeyRequest, GeneratedKey, GpgKeyInfo, SignConfig, SignFormat,
+    set_signing_key, sign_bytes, GenerateKeyRequest, GeneratedKey, GpgKeyInfo, SignConfig,
+    SignFormat,
 };
 pub use stage::{
     discard_all, discard_paths, stage_all, stage_filemode, stage_files, unstage_all,

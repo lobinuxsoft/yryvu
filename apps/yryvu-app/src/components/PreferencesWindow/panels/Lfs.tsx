@@ -3,7 +3,7 @@
 import { For, Show, createResource, createSignal, type JSX } from "solid-js";
 
 import { lfsInstall, lfsPull, lfsStatus, lfsTrack, lfsUntrack } from "../../../ipc";
-import { repoPath } from "../../../state";
+import { refreshLfsStatus, repoPath } from "../../../state";
 import { refreshWorkingTree } from "../../../state/refresh";
 import { notify } from "../../Notifications";
 
@@ -44,6 +44,7 @@ export function LfsPanel(): JSX.Element {
       notify.error(failTitle, { message: String(err), category: "repoObject" });
     } finally {
       setBusy(false);
+      refreshLfsStatus();
       await refetch();
     }
   };

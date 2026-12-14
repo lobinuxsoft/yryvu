@@ -16,6 +16,7 @@ import { openAbout } from "../About";
 import { Bell } from "../Notifications";
 import { BranchSwitcher } from "./BranchSwitcher";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { LfsButton } from "./LfsButton";
 import { ProfilePicker } from "./ProfilePicker";
 import { RepoSwitcher } from "./RepoSwitcher";
 import { SplitButton } from "./SplitButton";
@@ -161,6 +162,7 @@ export function Toolbar(props: ToolbarProps) {
           title={showTerminalPanel() ? "Hide terminal" : "Open a terminal in this repository"}
           onClick={() => setShowTerminalPanel((v) => !v)}
         />
+        <LfsButton />
       </div>
 
       <div class="toolbar__spacer" />

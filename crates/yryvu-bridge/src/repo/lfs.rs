@@ -17,9 +17,9 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
-use super::common::open_git2;
+use super::common::{git2_err, open_git2};
 use super::hooks::{hide_console_window, resolve_hooks_dir};
 use crate::backend::BackendError;
 
@@ -173,6 +173,72 @@ pub fn lfs_untrack(repo_path: &Path, pattern: &str) -> Result<(), BackendError> 
 pub fn lfs_pull(repo_path: &Path) -> Result<(), BackendError> {
     require_lfs()?;
     git_ok(&workdir(repo_path)?, &["lfs", "pull"]).map(|_| ())
+}
+
+/// The toolbar's LFS commands, over every LFS file (GitKraken's LFS
+/// button has the same five).
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum LfsAction {
+    /// Download the current checkout's objects into the LFS cache.
+    Fetch,
+    /// Replace pointer files with content from the LFS cache.
+    Checkout,
+    /// Fetch, then checkout.
+    Pull,
+    /// Upload every local object the remote doesn't have.
+    Push,
+    /// Delete old objects from the local LFS cache.
+    Prune,
+}
+
+/// The remote of the current branch (`branch.<name>.remote`), else
+/// `origin`, else the only remote.
+fn branch_remote(repo_path: &Path) -> Result<String, BackendError> {
+    let repo = open_git2(repo_path)?;
+    let from_branch = repo
+        .head()
+        .ok()
+        .filter(git2::Reference::is_branch)
+        .and_then(|head| head.shorthand().map(str::to_string))
+        .and_then(|name| {
+            repo.config()
+                .ok()?
+                .get_string(&format!("branch.{name}.remote"))
+                .ok()
+        })
+        .filter(|r| r != ".");
+    let remotes = repo.remotes().map_err(git2_err)?;
+    let names: Vec<&str> = remotes.iter().flatten().collect();
+    let remote = from_branch
+        .or_else(|| names.contains(&"origin").then(|| "origin".to_string()))
+        .or_else(|| (names.len() == 1).then(|| names[0].to_string()))
+        .ok_or_else(|| err("This repository has no remote to use for Git LFS"))?;
+    if remote.starts_with('-') {
+        return Err(err(format!("not a remote name: '{remote}'")));
+    }
+    Ok(remote)
+}
+
+/// Run one of the toolbar's LFS commands. Fetch, Pull and Push use the
+/// current branch's remote.
+pub fn lfs_run(repo_path: &Path, action: LfsAction) -> Result<(), BackendError> {
+    require_lfs()?;
+    let workdir = workdir(repo_path)?;
+    let remote;
+    let args: Vec<&str> = match action {
+        LfsAction::Checkout => vec!["lfs", "checkout"],
+        LfsAction::Prune => vec!["lfs", "prune"],
+        LfsAction::Fetch | LfsAction::Pull | LfsAction::Push => {
+            remote = branch_remote(repo_path)?;
+            match action {
+                LfsAction::Fetch => vec!["lfs", "fetch", &remote],
+                LfsAction::Pull => vec!["lfs", "pull", &remote],
+                _ => vec!["lfs", "push", "--all", &remote],
+            }
+        }
+    };
+    git_ok(&workdir, &args).map(|_| ())
 }
 
 /// Whether `rel` is stored with LFS per `.gitattributes`.

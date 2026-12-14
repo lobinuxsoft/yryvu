@@ -4,14 +4,22 @@ import { createEffect, createMemo, createSignal, For, on, Show } from "solid-js"
 import { createVirtualizer } from "@tanstack/solid-virtual";
 
 import type { FileDiffMeta } from "../../ipc/diff";
+import { lfsTrack } from "../../ipc";
 import {
+  lfsReady,
   openDiffTab,
   openFileHistory,
   openStagingDiffTab,
+  refreshLfsStatus,
+  refreshWorkingTree,
+  repoPath,
+  repoState,
   setFileViewMode,
 } from "../../state";
+import { notify } from "../Notifications";
 import { ContextMenu, type ContextMenuItem } from "../ContextMenu";
 import { FileListToolbar } from "./FileListToolbar";
+import { lfsTrackEntries } from "./lfsTrack";
 import { LoadingSkeleton } from "./LoadingSkeleton";
 import { Row, ROW_HEIGHT } from "./Row";
 import {
@@ -246,8 +254,43 @@ export function FileList(props: FileListProps) {
           setFileViewMode("blame");
         },
       },
+      ...lfsMenuItems(path),
     ];
     setMenu({ x: e.clientX, y: e.clientY, items });
+  }
+
+  /// GitKraken's LFS submenu on a changed file, as plain entries after a
+  /// separator (the menu has no submenus). Only for working-tree lists,
+  /// with LFS set up and no merge, rebase or conflict in progress.
+  function lfsMenuItems(path: string): ContextMenuItem[] {
+    const repo = repoPath();
+    if (props.listType === "committed" || !repo || !lfsReady()) return [];
+    if (repoState()?.kind !== "clean") return [];
+    const entries = lfsTrackEntries(path);
+    if (entries.length === 0) return [];
+    return [
+      { type: "separator" },
+      ...entries.map((entry) => ({
+        label: entry.label,
+        onSelect: () => {
+          lfsTrack(repo, entry.pattern)
+            .then(() => {
+              notify.success(`Tracking ${entry.pattern} with LFS`, {
+                message: "Commit .gitattributes so others use LFS too.",
+                category: "repoObject",
+              });
+              refreshLfsStatus();
+              refreshWorkingTree();
+            })
+            .catch((err) =>
+              notify.error("Could not track the file with LFS", {
+                message: String(err),
+                category: "repoObject",
+              }),
+            );
+        },
+      })),
+    ];
   }
 
   return (

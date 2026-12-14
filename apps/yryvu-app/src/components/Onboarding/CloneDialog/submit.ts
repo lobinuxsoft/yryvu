@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { cloneCancel, cloneRepository } from "../../../ipc";
+import { cloneCancel, cloneRepository, lfsRun, lfsStatus } from "../../../ipc";
 import { pushRecentRepo } from "../../../state";
 import { openRepoInAnotherTab } from "../../../tabs/ops";
-import { notify } from "../../Notifications";
+import { dismissToast, notify } from "../../Notifications";
 import { closeCloneDialog, cloneDialog } from "./state";
 
 function joinPath(parent: string, name: string): string {
@@ -71,6 +71,7 @@ export async function submitCloneDialog() {
     closeCloneDialog();
     notify.success("Repository cloned", { message: finalPath });
     void openRepoInAnotherTab(finalPath);
+    void offerLfsPull(finalPath);
   } catch (e) {
     const raw = typeof e === "string" ? e : (e as Error).message;
     if (raw.startsWith("clone cancelled")) {
@@ -94,4 +95,41 @@ export async function cancelCloneDialog() {
   // The actual UI reset happens when cloneRepository's promise resolves
   // with CloneCancelled — the finally block in submitCloneDialog flips
   // submitting back to false.
+}
+
+/// A clone leaves LFS files as pointers. When the new repository uses
+/// LFS and git-lfs is installed, ask to download them, as GitKraken does.
+async function offerLfsPull(path: string) {
+  let status;
+  try {
+    status = await lfsStatus(path);
+  } catch {
+    return;
+  }
+  if (!status.version || status.patterns.length === 0) return;
+  const toastId = notify.info("This repository uses Git LFS", {
+    message: "Pull all LFS files now?",
+    duration: "forever",
+    actions: [
+      {
+        label: "Pull LFS files",
+        onClick: () => {
+          dismissToast(toastId);
+          const loadingId = notify.loading("Pulling LFS files…");
+          lfsRun(path, "pull")
+            .then(() => {
+              dismissToast(loadingId);
+              notify.success("LFS pulled successfully", { category: "remoteSync" });
+            })
+            .catch((err) => {
+              dismissToast(loadingId);
+              notify.error("LFS Pull failed", {
+                message: String(err),
+                category: "remoteSync",
+              });
+            });
+        },
+      },
+    ],
+  });
 }

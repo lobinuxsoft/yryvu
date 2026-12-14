@@ -60,8 +60,13 @@ daily flow, then differentiators, then luxuries. Each wave maps to a release.
 
 ### Blocked (outside waves)
 
-- **#21** Git LFS — blocked on `gix-lfs`.
-- **#307** LFS preferences — blocked on the same.
+- **#21** Git LFS — unblocked by wrapping the `git-lfs` program, as GitKraken
+  does: core in #555 (Preferences > Git LFS, pointer-correct staging, content
+  after checkout/pull/merge/reset/stash/discard), toolbar LFS actions and the
+  per-file Track menu in #556. Remaining: diff Download button, file-list
+  badge, transfer progress.
+- **#307** LFS locks, smudge mode, bandwidth — not started; the `git-lfs`
+  wrapper from #555 is the way in.
 
 ## Data-safety hardening (umbrella #448) — ✅ CLOSED
 

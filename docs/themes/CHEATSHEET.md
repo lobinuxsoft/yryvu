@@ -102,7 +102,7 @@ Available icon names:
 arrow-down  arrow-up   branch     check       chevron-down  circle-dot
 cloud       gear       info       open-folder plus          pull-request
 redo        refresh    search     stash-in    stash-out     tag
-tag-annotated  terminal  undo      users
+tag-annotated  terminal  undo      users     lfs
 ```
 
 ## Where the defaults live

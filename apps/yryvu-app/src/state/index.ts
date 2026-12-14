@@ -196,6 +196,7 @@ export {
   flashCommitHighlight,
 } from "./commit-animations";
 export { repoState, hasConflicts } from "./repo-state";
+export { lfsInfo, lfsReady, refreshLfsStatus } from "./lfs";
 export {
   profilesStore,
   activeProfile,

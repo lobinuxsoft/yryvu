@@ -35,3 +35,11 @@ export function lfsUntrack(repoPath: string, pattern: string): Promise<void> {
 export function lfsPull(repoPath: string): Promise<void> {
   return invoke<void>("lfs_pull", { repoPath });
 }
+
+/// The toolbar LFS commands. Fetch, pull and push use the current
+/// branch's remote.
+export type LfsAction = "fetch" | "checkout" | "pull" | "push" | "prune";
+
+export function lfsRun(repoPath: string, action: LfsAction): Promise<void> {
+  return invoke<void>("lfs_run", { repoPath, action });
+}

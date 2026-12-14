@@ -60,6 +60,11 @@ pub struct GeneralPreferences {
     /// or there.
     #[serde(default)]
     pub force_push_skip_second_warning: bool,
+    /// Set once the first-run tutorial (#101) is finished or skipped, so
+    /// it doesn't open again on its own. Help → Show Tutorial still runs
+    /// it.
+    #[serde(default)]
+    pub tutorial_dismissed: bool,
 }
 
 impl Default for GeneralPreferences {
@@ -80,6 +85,7 @@ impl Default for GeneralPreferences {
             remember_tabs: true,
             use_extended_logging: false,
             force_push_skip_second_warning: false,
+            tutorial_dismissed: false,
         }
     }
 }

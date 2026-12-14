@@ -145,6 +145,7 @@ pub fn build<R: Runtime>(
             Some("CmdOrCtrl+Slash"),
             true,
         )?)
+        .item(&MenuItemBuilder::with_id("help_tutorial", "Show Tutorial").build(app)?)
         .item(&MenuItemBuilder::with_id("help_release_notes", "Release Notes").build(app)?)
         .separator()
         .item(&MenuItemBuilder::with_id("help_about", "About Yryvu").build(app)?)
@@ -184,6 +185,7 @@ pub fn handle_event<R: Runtime>(app: &AppHandle<R>, event: tauri::menu::MenuEven
         "view_repo_management" => Some("menu:repo-management"),
         "help_command_palette" => Some("menu:command-palette"),
         "help_shortcuts" => Some("menu:shortcuts"),
+        "help_tutorial" => Some("menu:tutorial"),
         "help_release_notes" => Some("menu:release-notes"),
         "help_about" => Some("menu:about"),
         _ => None,

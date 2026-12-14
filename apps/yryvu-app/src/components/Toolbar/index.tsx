@@ -115,6 +115,7 @@ export function Toolbar(props: ToolbarProps) {
           onMainClick={handlers.runPullDefault}
           onSelect={handlers.handlePullSelect}
           onSetDefault={(id) => setPullType(id as PullType)}
+          tourId="pull"
         />
         <SplitButton
           icon={<Icon name="arrow-up" />}
@@ -126,6 +127,7 @@ export function Toolbar(props: ToolbarProps) {
           dropdownDisabled={pushDisabled()}
           onMainClick={() => void handlers.runPush()}
           onSelect={handlers.handlePushSelect}
+          tourId="push"
         />
         <ToolbarBtn
           icon={<Icon name="branch" />}

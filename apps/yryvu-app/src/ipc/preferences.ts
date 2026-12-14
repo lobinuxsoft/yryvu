@@ -9,6 +9,8 @@ export interface GeneralPreferences {
   /// Set once the user ticks "Don't ask again" in the force-push
   /// confirmation. Port of GK's `forcePushSkipSecondWarning` (#196).
   forcePushSkipSecondWarning: boolean;
+  /// Set once the first-run tutorial (#101) is finished or skipped.
+  tutorialDismissed: boolean;
 }
 
 /// Theme identifier — accepts any built-in id (`a-yryvu`,

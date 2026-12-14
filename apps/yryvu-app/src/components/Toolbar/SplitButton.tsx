@@ -41,6 +41,8 @@ interface SplitButtonProps {
   onSelect: (id: string) => void;
   /** Click handler for the radio dot — mark `id` as the new default. */
   onSetDefault?: (id: string) => void;
+  /** Anchor for the first-run tutorial (#101), as `data-tour`. */
+  tourId?: string;
 }
 
 /**
@@ -87,7 +89,12 @@ export function SplitButton(props: SplitButtonProps) {
   }
 
   return (
-    <div class="split-button" classList={{ "split-button--open": open() }} ref={wrapperEl}>
+    <div
+      class="split-button"
+      classList={{ "split-button--open": open() }}
+      ref={wrapperEl}
+      data-tour={props.tourId}
+    >
       <button
         type="button"
         class="toolbar__btn split-button__main"

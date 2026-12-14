@@ -52,6 +52,7 @@ fn general_all_fields_flipped_roundtrip() {
             remember_tabs: false,
             use_extended_logging: true,
             force_push_skip_second_warning: true,
+            tutorial_dismissed: true,
         },
         ..Preferences::default()
     };
@@ -83,6 +84,7 @@ fn general_serializes_as_camel_case() {
         "\"rememberTabs\"",
         "\"useExtendedLogging\"",
         "\"forcePushSkipSecondWarning\"",
+        "\"tutorialDismissed\"",
     ] {
         assert!(json.contains(key), "missing wire key {key} in {json}");
     }
@@ -163,4 +165,13 @@ fn general_default_branch_name_custom_value_roundtrips() {
             "branch name {name} did not round-trip"
         );
     }
+}
+
+#[test]
+fn general_without_tutorial_flag_defaults_to_not_dismissed() {
+    // Files written before #101 lack `tutorialDismissed`; the tutorial
+    // must still open once for those users.
+    let json = r#"{"general":{"autoFetchEnabled":true}}"#;
+    let prefs: Preferences = serde_json::from_str(json).unwrap();
+    assert!(!prefs.general.tutorial_dismissed);
 }

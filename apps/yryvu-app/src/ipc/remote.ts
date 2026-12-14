@@ -28,11 +28,20 @@ export interface FetchReport {
   failed: RemoteFetchFailure[];
 }
 
+/// `prune` (default true) drops remote-tracking branches gone from the
+/// remote; callers pass Preferences > General > Prune on fetch.
+/// `background` (auto-fetch) never raises an SSH prompt.
 export function fetchPrune(
   repoPath: string,
   remote?: string,
+  opts: { prune?: boolean; background?: boolean } = {},
 ): Promise<FetchReport> {
-  return invoke<FetchReport>("fetch_prune", { repoPath, remote });
+  return invoke<FetchReport>("fetch_prune", {
+    repoPath,
+    remote,
+    prune: opts.prune ?? true,
+    background: opts.background ?? false,
+  });
 }
 
 /**

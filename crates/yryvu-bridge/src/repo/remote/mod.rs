@@ -42,4 +42,4 @@ pub use management::{
     set_remote_push_url, set_remote_url, RemoteInfo,
 };
 pub use push::{delete_remote_branch, delete_tag_remote, push_current_branch, push_tag};
-pub use sync::{fetch_prune, force_pull, pull, FetchReport, RemoteFetchFailure};
+pub use sync::{fetch, fetch_prune, force_pull, pull, FetchMode, FetchReport, RemoteFetchFailure};

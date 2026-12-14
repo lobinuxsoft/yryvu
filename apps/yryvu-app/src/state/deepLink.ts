@@ -20,6 +20,7 @@ import { openRepoInAnotherTab } from "../tabs/ops";
 import { tabs } from "../tabs/state";
 import { planResolution, type LinkPlan } from "./deepLinkPlan";
 import { askDeepLink } from "./deepLinkPrompt";
+import { pruneOnFetch } from "./fetchPrefs";
 import { navigateToRef } from "./refNavigation";
 import { loadRecentRepos } from "./recent-repos";
 import { refreshBranches, refreshGraph } from "./refresh";
@@ -123,7 +124,7 @@ async function selectTarget(repo: string, target: LinkTarget): Promise<void> {
     const what = `${target.kind} ${target.name}`;
     const a = await askDeepLink({ kind: "fetch", repo, what });
     if (a?.kind !== "fetch") return;
-    await fetchPrune(repo);
+    await fetchPrune(repo, undefined, { prune: pruneOnFetch() });
     refreshBranches();
     refreshGraph();
     sha = await linkTargetSha(repo, target);

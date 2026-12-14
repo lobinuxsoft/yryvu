@@ -209,10 +209,45 @@ fn fetch_remote(
 /// Naming a single remote still fails hard: one remote, one result,
 /// nothing to aggregate.
 pub fn fetch_prune(repo_path: &Path, remote: Option<&str>) -> Result<FetchReport, BackendError> {
+    fetch(repo_path, remote, FetchMode::default())
+}
+
+/// How [`fetch`] behaves.
+#[derive(Debug, Clone, Copy)]
+pub struct FetchMode {
+    /// Remove remote-tracking branches gone from the remote
+    /// (Preferences > General > Prune on fetch).
+    pub prune: bool,
+    /// Auto-fetch: never raise an SSH prompt (unknown host, key
+    /// passphrase); a remote that needs one simply fails this time.
+    pub background: bool,
+}
+
+impl Default for FetchMode {
+    fn default() -> Self {
+        Self {
+            prune: true,
+            background: false,
+        }
+    }
+}
+
+/// [`fetch_prune`] with the prune and background choices spelled out.
+pub fn fetch(
+    repo_path: &Path,
+    remote: Option<&str>,
+    mode: FetchMode,
+) -> Result<FetchReport, BackendError> {
+    let _quiet = mode.background.then(super::tofu::QuietPrompts::new);
+    let prune = if mode.prune {
+        git2::FetchPrune::On
+    } else {
+        git2::FetchPrune::Off
+    };
     let repo = open_git2(repo_path)?;
 
     if let Some(name) = remote {
-        fetch_remote(&repo, name, git2::FetchPrune::On)?;
+        fetch_remote(&repo, name, prune)?;
         return Ok(FetchReport {
             succeeded: vec![name.to_string()],
             failed: Vec::new(),
@@ -229,7 +264,7 @@ pub fn fetch_prune(repo_path: &Path, remote: Option<&str>) -> Result<FetchReport
         .collect();
 
     for name in names {
-        match fetch_remote(&repo, &name, git2::FetchPrune::On) {
+        match fetch_remote(&repo, &name, prune) {
             Ok(()) => report.succeeded.push(name),
             Err(e) => report.failed.push(RemoteFetchFailure {
                 remote: name,
@@ -363,6 +398,42 @@ mod tests {
             fetch_prune(&work, Some("ghost")),
             Err(BackendError::RemoteNotFound { .. })
         ));
+    }
+
+    /// `origin` has `main` and `gone`; `work` fetched both, then `gone`
+    /// was deleted on `origin`.
+    fn work_with_a_branch_deleted_upstream() -> (tempfile::TempDir, std::path::PathBuf) {
+        let (dir, origin, work) = origin_and_working();
+        git(&origin, &["branch", "gone"]);
+        git(
+            &work,
+            &["remote", "add", "origin", origin.to_str().unwrap()],
+        );
+        fetch_prune(&work, Some("origin")).unwrap();
+        git(&origin, &["branch", "-D", "gone"]);
+        (dir, work)
+    }
+
+    fn has_ref(work: &Path, name: &str) -> bool {
+        git2::Repository::open(work)
+            .unwrap()
+            .find_reference(name)
+            .is_ok()
+    }
+
+    #[test]
+    fn prune_off_keeps_tracking_branches_gone_upstream() {
+        let (_dir, work) = work_with_a_branch_deleted_upstream();
+        let keep = FetchMode {
+            prune: false,
+            background: true,
+        };
+        fetch(&work, Some("origin"), keep).unwrap();
+        assert!(has_ref(&work, "refs/remotes/origin/gone"));
+
+        fetch(&work, None, FetchMode::default()).unwrap();
+        assert!(!has_ref(&work, "refs/remotes/origin/gone"));
+        assert!(has_ref(&work, "refs/remotes/origin/main"));
     }
 
     #[test]

@@ -247,6 +247,8 @@ pub fn run() {
             yryvu_bridge::commands::sparse_disable,
             yryvu_bridge::commands::sparse_reapply,
             yryvu_bridge::commands::open_external_terminal,
+            yryvu_bridge::commands::global_git_settings,
+            yryvu_bridge::commands::set_global_git_setting,
             yryvu_bridge::commands::terminal_spawn,
             yryvu_bridge::commands::terminal_write,
             yryvu_bridge::commands::terminal_resize,

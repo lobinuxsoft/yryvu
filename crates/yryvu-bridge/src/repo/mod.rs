@@ -29,6 +29,7 @@ pub(crate) mod file_bytes;
 pub(crate) mod file_content;
 pub(crate) mod file_history;
 pub(crate) mod gitflow;
+pub(crate) mod global_git_config;
 pub(crate) mod hooks;
 pub(crate) mod hosting;
 pub(crate) mod init;

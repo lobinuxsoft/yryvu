@@ -3,7 +3,7 @@
 import { getVersion } from "@tauri-apps/api/app";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
-import { setShowLeftPanel, setShowTerminalPanel } from "../../state";
+import { openPreferences, setShowLeftPanel, setShowTerminalPanel } from "../../state";
 import { toggleDetailPanelOpen } from "../../state/detail-panel-layout";
 import {
   handleCloseTabShortcut,
@@ -51,6 +51,10 @@ export async function registerMenuListeners(): Promise<UnlistenFn[]> {
   );
   unlisteners.push(
     await listen("menu:repo-management", () => void openRepoManagementTab()),
+  );
+  // Help → Keyboard Shortcuts (#108).
+  unlisteners.push(
+    await listen("menu:shortcuts", () => openPreferences("keybindings")),
   );
   return unlisteners;
 }

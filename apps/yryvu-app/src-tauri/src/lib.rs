@@ -45,6 +45,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             take_pending_link,
+            menu::set_menu_accelerators,
             yryvu_bridge::commands::build_repo_link,
             yryvu_bridge::commands::resolve_repo_link,
             yryvu_bridge::commands::link_target_sha,
@@ -207,6 +208,8 @@ pub fn run() {
             yryvu_bridge::commands::get_preferences,
             yryvu_bridge::commands::set_preferences,
             yryvu_bridge::commands::reset_preferences,
+            yryvu_bridge::commands::export_keybindings,
+            yryvu_bridge::commands::import_keybindings,
             yryvu_bridge::commands::list_profiles,
             yryvu_bridge::commands::save_profile,
             yryvu_bridge::commands::delete_profile,
@@ -252,7 +255,7 @@ pub fn run() {
             yryvu_bridge::commands::unwatch_repo,
         ])
         .setup(|app| {
-            let m = menu::build(app.handle())?;
+            let m = menu::build(app.handle(), &menu::AcceleratorOverrides::new())?;
             app.set_menu(m)?;
 
             // Register the app handle so the SSH host-key callback can

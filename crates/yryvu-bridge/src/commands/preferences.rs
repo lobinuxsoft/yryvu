@@ -41,3 +41,25 @@ pub async fn reset_preferences(app: AppHandle) -> Result<Preferences, String> {
         .map_err(|e| e.to_string())?
         .map_err(|e| e.to_string())
 }
+
+/// Save an exported keyboard shortcuts profile (#108) to the path the
+/// user picked in the save dialog.
+#[tauri::command]
+pub async fn export_keybindings(path: String, contents: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        preferences::keybindings_file::write(std::path::Path::new(&path), &contents)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Read a keyboard shortcuts profile (#108) from the path the user
+/// picked in the open dialog.
+#[tauri::command]
+pub async fn import_keybindings(path: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        preferences::keybindings_file::read(std::path::Path::new(&path))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}

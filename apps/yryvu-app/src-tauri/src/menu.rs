@@ -161,6 +161,10 @@ fn build_with_focus<R: Runtime>(
             Some("CmdOrCtrl+`"),
             true,
         )?)
+        .item(
+            &MenuItemBuilder::with_id("view_open_external_terminal", "Open External Terminal")
+                .build(app)?,
+        )
         .item(&item(
             app,
             o,
@@ -229,6 +233,7 @@ pub fn handle_event<R: Runtime>(app: &AppHandle<R>, event: tauri::menu::MenuEven
         "view_toggle_left" => Some("menu:toggle-left-panel"),
         "view_toggle_right" => Some("menu:toggle-right-panel"),
         "view_toggle_terminal" => Some("menu:toggle-terminal"),
+        "view_open_external_terminal" => Some("menu:open-external-terminal"),
         "view_repo_management" => Some("menu:repo-management"),
         "view_activity" => Some("menu:activity"),
         "help_command_palette" => Some("menu:command-palette"),

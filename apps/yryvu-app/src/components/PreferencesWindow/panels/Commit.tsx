@@ -26,7 +26,7 @@ const DEFAULT_TOGGLES: ReadonlyArray<{
   {
     field: "defaultPushAfterCommit",
     label: "Push after commit",
-    hint: "Auto-push to the current upstream when a commit lands.",
+    hint: "The commit button commits and pushes; Commit Only stays in its menu. Amends don't push.",
   },
   {
     field: "defaultSkipGitHooks",
@@ -42,8 +42,10 @@ const DEFAULT_TOGGLES: ReadonlyArray<{
 
 /**
  * Commit preferences panel — template authoring + four defaults
- * (issue #340, wave 2 of #304). Backend in PR #330. Consumer wiring of
- * these prefs into `create_commit` lands in a separate follow-up.
+ * (issue #340, wave 2 of #304). Backend in PR #330. The template,
+ * push-after-commit and comment stripping are applied by the commit
+ * panel (`RightPanel/commitMessagePrefs.ts`); skip-hooks waits on Yryvu
+ * running hooks itself.
  *
  * Toggle rows reuse `.notifications-panel__row` styling — when a third
  * panel needs toggles (Editor.tsx) those classes should be extracted to

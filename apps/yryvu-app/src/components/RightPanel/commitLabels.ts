@@ -9,12 +9,10 @@
  * comes before the message check, so an empty panel reads
  * "Stage Changes to Commit" rather than "Type a Message to Commit".
  *
- * Deliberately dropped: GK's `" and Push"` and `" (Skip Hooks)"`
- * suffixes. yryvu's push-after-commit is a separate item on the split
- * button rather than a checkbox that arms the primary action, and its
- * skip-hooks toggle is a no-op on the current backend
- * (`repo/staging/types.rs`) — advertising either in the label would
- * promise behaviour the button does not have.
+ * GK's `" and Push"` suffix is added by `withPushSuffix`
+ * (`commitMessagePrefs.ts`) when Preferences > Commit "Push after
+ * commit" is on. The `" (Skip Hooks)"` suffix is still dropped: the
+ * skip-hooks toggle is a no-op until Yryvu runs hooks itself.
  */
 
 export interface CommitLabelState {

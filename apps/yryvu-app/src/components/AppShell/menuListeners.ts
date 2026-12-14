@@ -14,6 +14,7 @@ import {
   openRepoManagementTab,
 } from "../../tabs/ops";
 import { applyPatchFlow } from "./applyPatch";
+import { openExternalTerminalForRepo } from "./externalTerminal";
 import { openRepoPicker } from "./repoActions";
 
 /// Register every native-menu event listener the shell responds to and
@@ -36,6 +37,9 @@ export async function registerMenuListeners(): Promise<UnlistenFn[]> {
   );
   unlisteners.push(
     await listen("menu:toggle-terminal", () => setShowTerminalPanel((v) => !v)),
+  );
+  unlisteners.push(
+    await listen("menu:open-external-terminal", () => void openExternalTerminalForRepo()),
   );
   unlisteners.push(await listen("menu:new-tab", () => void openNewTab()));
   unlisteners.push(

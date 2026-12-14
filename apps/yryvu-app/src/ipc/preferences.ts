@@ -6,6 +6,8 @@ import { invoke } from "@tauri-apps/api/core";
 /// fields the frontend actually reads are declared; the backend struct
 /// carries the rest of #102's panel state.
 export interface GeneralPreferences {
+  /// Branch name new repositories start on (Init dialog default).
+  defaultBranchName: string;
   /// Set once the user ticks "Don't ask again" in the force-push
   /// confirmation. Port of GK's `forcePushSkipSecondWarning` (#196).
   forcePushSkipSecondWarning: boolean;
@@ -252,4 +254,24 @@ export function resetPreferences(): Promise<Preferences> {
 /// configured" on first use, before the user picks one).
 export function openExternalTerminal(repoPath: string): Promise<void> {
   return invoke<void>("open_external_terminal", { repoPath });
+}
+
+/// Mirrors `yryvu_bridge::repo::global_git_config::GlobalGitSettings`:
+/// the global `.gitconfig` values Preferences > General edits.
+export interface GlobalGitSettings {
+  autocrlf: "true" | "false" | "input" | null;
+  longpaths: boolean | null;
+}
+
+export function globalGitSettings(): Promise<GlobalGitSettings> {
+  return invoke<GlobalGitSettings>("global_git_settings");
+}
+
+/// Set (`value`) or remove (`null`) `core.autocrlf` / `core.longpaths`
+/// in the global `.gitconfig`. Other keys are refused by the backend.
+export function setGlobalGitSetting(
+  key: "core.autocrlf" | "core.longpaths",
+  value: string | null,
+): Promise<void> {
+  return invoke<void>("set_global_git_setting", { key, value });
 }

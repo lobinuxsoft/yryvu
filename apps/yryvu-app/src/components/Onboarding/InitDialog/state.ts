@@ -3,6 +3,7 @@
 import { createSignal } from "solid-js";
 
 import type { TemplateInfo } from "../../../ipc";
+import { preferences } from "../../../state/preferences";
 
 const [open, setOpen] = createSignal(false);
 const [parentPath, setParentPath] = createSignal("");
@@ -46,7 +47,8 @@ export const initDialog = {
 function reset() {
   setParentPath("");
   setFolderName("");
-  setBranchName("main");
+  // Preferences > General "Default branch name", like GitKraken.
+  setBranchName(preferences()?.general.defaultBranchName?.trim() || "main");
   setGitignoreTemplate(undefined);
   setLicenseTemplate(undefined);
   setBare(false);

@@ -165,15 +165,17 @@ fn script_arg(path: &Path) -> OsString {
     }
 }
 
+/// Keep a spawned `git` / hook process from flashing a console window
+/// on Windows. No-op elsewhere.
 #[cfg(windows)]
-fn hide_console_window(cmd: &mut Command) {
+pub(crate) fn hide_console_window(cmd: &mut Command) {
     use std::os::windows::process::CommandExt;
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     cmd.creation_flags(CREATE_NO_WINDOW);
 }
 
 #[cfg(not(windows))]
-fn hide_console_window(_cmd: &mut Command) {}
+pub(crate) fn hide_console_window(_cmd: &mut Command) {}
 
 fn find_sh() -> Option<PathBuf> {
     if !cfg!(windows) {

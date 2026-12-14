@@ -146,9 +146,8 @@ pub async fn commit_details(repo_path: String, sha: String) -> Result<CommitDeta
 #[tauri::command]
 pub async fn checkout_commit(repo_path: String, sha: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
-        GixBackend
-            .checkout_commit(&PathBuf::from(&repo_path), &sha)
-            .map_err(|e| e.to_string())
+        let result = GixBackend.checkout_commit(&PathBuf::from(&repo_path), &sha);
+        super::with_lfs_content(&repo_path, true, result)
     })
     .await
     .map_err(|e| e.to_string())?
@@ -161,9 +160,8 @@ pub async fn reset_to_commit(
     mode: ResetMode,
 ) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
-        GixBackend
-            .reset_to_commit(&PathBuf::from(&repo_path), &sha, mode)
-            .map_err(|e| e.to_string())
+        let result = GixBackend.reset_to_commit(&PathBuf::from(&repo_path), &sha, mode);
+        super::with_lfs_content(&repo_path, false, result)
     })
     .await
     .map_err(|e| e.to_string())?

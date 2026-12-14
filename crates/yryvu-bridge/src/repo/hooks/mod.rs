@@ -34,6 +34,7 @@ mod run_tests;
 pub use overview::{
     hooks_overview, install_hook_template, make_hook_executable, set_hooks_path, HooksOverview,
 };
+pub(crate) use run::hide_console_window;
 pub use run::{run_hook, HookCall, HookOutcome};
 
 const DISABLED_SUFFIX: &str = ".disabled";

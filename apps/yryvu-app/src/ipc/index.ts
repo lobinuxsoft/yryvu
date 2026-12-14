@@ -18,6 +18,7 @@ export * from "./gitflow";
 export * from "./hooks";
 export * from "./init";
 export * from "./issue_tracker";
+export * from "./lfs";
 export * from "./merge";
 export * from "./preferences";
 export * from "./profiles";

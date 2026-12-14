@@ -12,9 +12,8 @@ pub async fn merge_branch(
     strategy: MergeStrategy,
 ) -> Result<MergeResult, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        GixBackend
-            .merge_branch(&PathBuf::from(&repo_path), &source, strategy)
-            .map_err(|e| e.to_string())
+        let result = GixBackend.merge_branch(&PathBuf::from(&repo_path), &source, strategy);
+        super::with_lfs_content(&repo_path, false, result)
     })
     .await
     .map_err(|e| e.to_string())?

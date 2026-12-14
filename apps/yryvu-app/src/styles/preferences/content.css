@@ -1,8 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 
 /* Preferences content pane — the right-hand area that hosts each
-   panel. Includes the shared section header treatment + the
-   placeholder copy used by panels not yet wired. */
+   panel. Includes the shared section header treatment. */
 
 .preferences__content {
   flex: 1;
@@ -25,35 +24,4 @@
   font-size: 13px;
   color: var(--fg-1);
   line-height: 1.5;
-}
-
-/* Placeholder panel — shown when a section has no real UI yet. */
-
-.preferences-placeholder {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-width: 540px;
-}
-
-.preferences-placeholder__title {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--fg-2);
-}
-
-.preferences-placeholder__body {
-  margin: 0;
-  font-size: 13px;
-  color: var(--fg-1);
-  line-height: 1.5;
-}
-
-.preferences-placeholder__link {
-  color: var(--accent);
-  text-decoration: none;
-}
-.preferences-placeholder__link:hover {
-  text-decoration: underline;
 }

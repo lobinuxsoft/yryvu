@@ -36,6 +36,9 @@ pub(crate) mod global_git_config;
 pub(crate) mod hooks;
 pub(crate) mod hosting;
 pub(crate) mod init;
+pub(crate) mod lfs;
+#[cfg(test)]
+mod lfs_tests;
 pub(crate) mod link_resolve;
 mod merge;
 mod patches;

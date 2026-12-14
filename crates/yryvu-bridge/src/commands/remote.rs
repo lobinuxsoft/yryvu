@@ -153,9 +153,8 @@ pub async fn pull(
     strategy: MergeStrategy,
 ) -> Result<MergeResult, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        GixBackend
-            .pull(&PathBuf::from(&repo_path), remote.as_deref(), strategy)
-            .map_err(|e| e.to_string())
+        let result = GixBackend.pull(&PathBuf::from(&repo_path), remote.as_deref(), strategy);
+        super::with_lfs_content(&repo_path, true, result)
     })
     .await
     .map_err(|e| e.to_string())?
@@ -164,9 +163,8 @@ pub async fn pull(
 #[tauri::command]
 pub async fn force_pull(repo_path: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
-        GixBackend
-            .force_pull(&PathBuf::from(&repo_path))
-            .map_err(|e| e.to_string())
+        let result = GixBackend.force_pull(&PathBuf::from(&repo_path));
+        super::with_lfs_content(&repo_path, true, result)
     })
     .await
     .map_err(|e| e.to_string())?

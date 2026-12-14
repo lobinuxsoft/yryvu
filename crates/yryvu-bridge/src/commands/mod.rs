@@ -24,6 +24,7 @@ mod init;
 mod integration_routing;
 mod integrations;
 mod issue_tracker;
+mod lfs;
 mod merge;
 mod pr_detail;
 mod preferences;
@@ -54,6 +55,25 @@ mod worktrees;
 pub use activity::*;
 pub use auth::*;
 pub use branches::*;
+
+/// Finish a command whose operation libgit2 checked files out for: in an
+/// LFS repository, put the real content in place of the pointer files
+/// (`download` also fetches what's missing). Errors pass through as is.
+pub(crate) fn with_lfs_content<T>(
+    repo_path: &str,
+    download: bool,
+    result: Result<T, crate::backend::BackendError>,
+) -> Result<T, String> {
+    if result.is_ok() {
+        let path = std::path::Path::new(repo_path);
+        if download {
+            crate::repo::lfs::after_checkout(path);
+        } else {
+            crate::repo::lfs::after_write(path, &[]);
+        }
+    }
+    result.map_err(|e| e.to_string())
+}
 pub use cli_import::*;
 pub use clone::*;
 pub use commits::*;
@@ -69,6 +89,7 @@ pub use hooks::*;
 pub use init::*;
 pub use integrations::*;
 pub use issue_tracker::*;
+pub use lfs::*;
 pub use merge::*;
 pub use pr_detail::*;
 pub use preferences::*;

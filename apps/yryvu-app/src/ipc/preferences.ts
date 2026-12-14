@@ -224,6 +224,9 @@ export interface Preferences {
   ssh: SshPreferences;
   submodules: SubmodulesPreferences;
   layout: LayoutPreferences;
+  /// Keyboard shortcut overrides (#108): command id → combos. Missing
+  /// ids keep their defaults; an empty list removes the shortcut.
+  keybindings: Record<string, string[]>;
 }
 
 export function getPreferences(): Promise<Preferences> {

@@ -8,6 +8,8 @@ const mocks = vi.hoisted(() => ({
   undoDirtyPrompt: vi.fn((): unknown => null),
   openCommandPalette: vi.fn(),
   toggleDetailPanelOpen: vi.fn(),
+  runTabKeybind: vi.fn(),
+  recordingShortcut: vi.fn(() => false),
 }));
 
 vi.mock("../../undoOps", () => ({
@@ -25,9 +27,17 @@ vi.mock("../../state/detail-panel-layout", () => ({
 }));
 
 vi.mock("../../tabs/keybinds", () => ({
-  matchTabKeybind: () => null,
-  runTabKeybind: vi.fn(),
+  runTabKeybind: mocks.runTabKeybind,
 }));
+
+vi.mock("../../state/keybindings", async () => {
+  const { compileWindowBindings } = await import("../../keybindings/bindings");
+  const table = compileWindowBindings({});
+  return {
+    windowBindings: () => table,
+    recordingShortcut: mocks.recordingShortcut,
+  };
+});
 
 import { handleGlobalKeyDown } from "./globalKeydown";
 
@@ -59,6 +69,7 @@ function press(key: string, init: Partial<FakeKeyEvent> = {}): void {
 afterEach(() => {
   vi.clearAllMocks();
   mocks.undoDirtyPrompt.mockReturnValue(null);
+  mocks.recordingShortcut.mockReturnValue(false);
 });
 
 describe("globalKeydown modal guard (#473)", () => {
@@ -90,5 +101,62 @@ describe("globalKeydown modal guard (#473)", () => {
 
     expect(mocks.openCommandPalette).not.toHaveBeenCalled();
     expect(mocks.toggleDetailPanelOpen).not.toHaveBeenCalled();
+  });
+});
+
+describe("globalKeydown default shortcuts (#108)", () => {
+  it("runs each default window shortcut", () => {
+    press("p");
+    expect(mocks.openCommandPalette).toHaveBeenCalledTimes(1);
+    press("k");
+    expect(mocks.toggleDetailPanelOpen).toHaveBeenCalledTimes(1);
+    press("y");
+    expect(mocks.runRedo).toHaveBeenCalledTimes(1);
+    press("Tab");
+    expect(mocks.runTabKeybind).toHaveBeenLastCalledWith({ op: "selectNextTab" });
+    press("Tab", { shiftKey: true });
+    expect(mocks.runTabKeybind).toHaveBeenLastCalledWith({
+      op: "selectPreviousTab",
+    });
+    press("T", { shiftKey: true });
+    expect(mocks.runTabKeybind).toHaveBeenLastCalledWith({
+      op: "reopenMostRecentlyClosedTab",
+    });
+    press("3");
+    expect(mocks.runTabKeybind).toHaveBeenLastCalledWith({
+      op: "selectTabIndex",
+      index: 2,
+    });
+  });
+
+  it("works with Cmd as well as Ctrl", () => {
+    press("p", { ctrlKey: false, metaKey: true });
+    expect(mocks.openCommandPalette).toHaveBeenCalledTimes(1);
+  });
+
+  it("does nothing without a modifier", () => {
+    press("p", { ctrlKey: false });
+    press("z", { ctrlKey: false });
+    expect(mocks.openCommandPalette).not.toHaveBeenCalled();
+    expect(mocks.runUndo).not.toHaveBeenCalled();
+  });
+
+  it("leaves Ctrl+T and Ctrl+W to the native menu", () => {
+    press("t");
+    press("w");
+    expect(mocks.runTabKeybind).not.toHaveBeenCalled();
+  });
+
+  it("does not repeat undo while the combo is held (#472)", () => {
+    press("z", { repeat: true });
+    expect(mocks.runUndo).not.toHaveBeenCalled();
+  });
+
+  it("stays out of the way while the editor records a combo", () => {
+    mocks.recordingShortcut.mockReturnValue(true);
+    press("p");
+    press("z");
+    expect(mocks.openCommandPalette).not.toHaveBeenCalled();
+    expect(mocks.runUndo).not.toHaveBeenCalled();
   });
 });

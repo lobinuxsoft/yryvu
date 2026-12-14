@@ -85,6 +85,7 @@ import {
   hydrateTabsFromPreferences,
   tabs,
 } from "../../tabs/state";
+import { applySavedMenuAccelerators } from "../../state/keybindings";
 import { handleGlobalKeyDown } from "./globalKeydown";
 import { registerMenuListeners } from "./menuListeners";
 import { openRepoPicker } from "./repoActions";
@@ -140,6 +141,10 @@ export function AppShell() {
     }
 
     unlisteners.push(...(await registerMenuListeners()));
+    // The menu starts with the default shortcuts; put the user's back.
+    applySavedMenuAccelerators().catch((e: unknown) =>
+      console.warn("could not apply saved menu shortcuts", e),
+    );
     unlisteners.push(
       await listen<string>("deep-link-open", (e) => void handleDeepLink(e.payload)),
     );

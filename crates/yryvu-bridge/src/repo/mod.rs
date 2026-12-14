@@ -37,6 +37,10 @@ pub(crate) mod hooks;
 pub(crate) mod hosting;
 pub(crate) mod init;
 pub(crate) mod lfs;
+pub(crate) mod lfs_object;
+#[cfg(test)]
+mod lfs_object_tests;
+pub(crate) mod lfs_progress;
 #[cfg(test)]
 mod lfs_tests;
 pub(crate) mod link_resolve;

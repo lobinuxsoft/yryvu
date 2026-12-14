@@ -19,6 +19,7 @@ import {
 import { notify } from "../Notifications";
 import { ContextMenu, type ContextMenuItem } from "../ContextMenu";
 import { FileListToolbar } from "./FileListToolbar";
+import { createLfsPaths } from "./lfsBadge";
 import { lfsTrackEntries } from "./lfsTrack";
 import { LoadingSkeleton } from "./LoadingSkeleton";
 import { Row, ROW_HEIGHT } from "./Row";
@@ -159,6 +160,7 @@ export function FileList(props: FileListProps) {
   // Tree is memoized on `props.files` — rebuilt once per diff response,
   // plus once per sort flip (the direction is baked into sibling order).
   const tree = createMemo(() => buildTreeFromPaths(props.files, isDescending()));
+  const isLfs = createLfsPaths(() => props.files);
   const allDirPaths = createMemo(() => collectDirPaths(tree()));
 
   /// Drives the inline header's label the same way the toolbar's does:
@@ -218,6 +220,7 @@ export function FileList(props: FileListProps) {
         onClick={() => onClick(p.row)}
         actions={props.rowActions}
         onContextMenu={openMenuForFile}
+        lfs={p.row.kind === "file" && isLfs(p.row.path)}
       />
     </div>
   );

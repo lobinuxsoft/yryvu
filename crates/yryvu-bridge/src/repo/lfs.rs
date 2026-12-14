@@ -47,11 +47,11 @@ const FILTER_CONFIG: &[&str] = &[
     "filter.lfs.required=true",
 ];
 
-fn err(msg: impl Into<String>) -> BackendError {
+pub(super) fn err(msg: impl Into<String>) -> BackendError {
     BackendError::Git(anyhow::anyhow!(msg.into()))
 }
 
-fn workdir(repo_path: &Path) -> Result<PathBuf, BackendError> {
+pub(super) fn workdir(repo_path: &Path) -> Result<PathBuf, BackendError> {
     let repo = open_git2(repo_path)?;
     repo.workdir()
         .map(Path::to_path_buf)
@@ -60,19 +60,39 @@ fn workdir(repo_path: &Path) -> Result<PathBuf, BackendError> {
 
 /// Run `git <args>` in `cwd` with the LFS filter configured and no
 /// terminal prompts (there is no terminal to answer them).
-fn git(cwd: &Path, args: &[&str]) -> Result<Output, BackendError> {
+fn git(cwd: &Path, args: &[&str], progress: bool) -> Result<Output, BackendError> {
     let mut cmd = Command::new("git");
     cmd.args(FILTER_CONFIG)
         .args(args)
         .current_dir(cwd)
         .env("GIT_TERMINAL_PROMPT", "0");
     hide_console_window(&mut cmd);
-    cmd.output()
-        .map_err(|e| err(format!("could not run git: {e}")))
+    let watch = progress.then(super::lfs_progress::watch).flatten();
+    if let Some(w) = &watch {
+        let (key, value) = w.env();
+        cmd.env(key, value);
+    }
+    let out = cmd
+        .output()
+        .map_err(|e| err(format!("could not run git: {e}")));
+    if let Some(w) = watch {
+        w.finish();
+    }
+    out
 }
 
-fn git_ok(cwd: &Path, args: &[&str]) -> Result<String, BackendError> {
-    let out = git(cwd, args)?;
+pub(super) fn git_ok(cwd: &Path, args: &[&str]) -> Result<String, BackendError> {
+    run_ok(cwd, args, false)
+}
+
+/// [`git_ok`] for a command that moves LFS objects: the UI shows its
+/// progress.
+pub(super) fn git_ok_transfer(cwd: &Path, args: &[&str]) -> Result<String, BackendError> {
+    run_ok(cwd, args, true)
+}
+
+fn run_ok(cwd: &Path, args: &[&str], progress: bool) -> Result<String, BackendError> {
+    let out = git(cwd, args, progress)?;
     if out.status.success() {
         Ok(String::from_utf8_lossy(&out.stdout).into_owned())
     } else {
@@ -93,7 +113,7 @@ pub fn lfs_version() -> Option<String> {
         .filter(|v| !v.is_empty())
 }
 
-fn require_lfs() -> Result<(), BackendError> {
+pub(super) fn require_lfs() -> Result<(), BackendError> {
     lfs_version().map(|_| ()).ok_or_else(|| {
         err("git-lfs isn't installed. Install Git LFS from git-lfs.com and try again.")
     })
@@ -172,7 +192,7 @@ pub fn lfs_untrack(repo_path: &Path, pattern: &str) -> Result<(), BackendError> 
 /// them in the working tree.
 pub fn lfs_pull(repo_path: &Path) -> Result<(), BackendError> {
     require_lfs()?;
-    git_ok(&workdir(repo_path)?, &["lfs", "pull"]).map(|_| ())
+    git_ok_transfer(&workdir(repo_path)?, &["lfs", "pull"]).map(|_| ())
 }
 
 /// The toolbar's LFS commands, over every LFS file (GitKraken's LFS
@@ -194,7 +214,7 @@ pub enum LfsAction {
 
 /// The remote of the current branch (`branch.<name>.remote`), else
 /// `origin`, else the only remote.
-fn branch_remote(repo_path: &Path) -> Result<String, BackendError> {
+pub(super) fn branch_remote(repo_path: &Path) -> Result<String, BackendError> {
     let repo = open_git2(repo_path)?;
     let from_branch = repo
         .head()
@@ -238,7 +258,7 @@ pub fn lfs_run(repo_path: &Path, action: LfsAction) -> Result<(), BackendError> 
             }
         }
     };
-    git_ok(&workdir, &args).map(|_| ())
+    git_ok_transfer(&workdir, &args).map(|_| ())
 }
 
 /// Whether `rel` is stored with LFS per `.gitattributes`.
@@ -276,7 +296,7 @@ fn refill(repo_path: &Path, attempts: &[&[&str]]) {
     }
     let mut last = None;
     for args in attempts {
-        match git_ok(&workdir, args) {
+        match git_ok_transfer(&workdir, args) {
             Ok(_) => return,
             Err(e) => last = Some(e),
         }

@@ -15,6 +15,7 @@ import {
   getFileBlame,
   getStagedDiff,
   getUnstagedDiff,
+  lfsDownload,
   readFileContent,
   stageFilemode,
   stageHunks,
@@ -209,6 +210,25 @@ export function FileDiffTab() {
     return selectionImageSources(p, sel);
   });
 
+  /// The CONTENT view's LFS Download button (#21): fetch this file's
+  /// object, then reload the view (and the working tree, whose pointer
+  /// file it replaces).
+  async function downloadLfs() {
+    const p = repoPath();
+    const sel = selectedDiffFile();
+    if (!p || !sel) return;
+    try {
+      await lfsDownload(p, sel.path, selectionContentSource(sel));
+    } catch (err) {
+      notify.error("LFS download failed", {
+        message: String(err),
+        category: "remoteSync",
+      });
+      return;
+    }
+    refreshWorkingTree();
+  }
+
   async function handleHunkOp(
     op: (
       p: string,
@@ -377,6 +397,8 @@ export function FileDiffTab() {
               alwaysExpanded
               viewMode={fileViewMode()}
               fullContent={fullContent()?.content}
+              fullContentInfo={fullContent() ?? undefined}
+              onLfsDownload={downloadLfs}
               blameLines={blame()?.lines}
               inlineBlame={inlineBlame()}
               onJumpToBlameCommit={(sha) => {

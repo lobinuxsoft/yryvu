@@ -63,8 +63,9 @@ daily flow, then differentiators, then luxuries. Each wave maps to a release.
 - **#21** Git LFS — unblocked by wrapping the `git-lfs` program, as GitKraken
   does: core in #555 (Preferences > Git LFS, pointer-correct staging, content
   after checkout/pull/merge/reset/stash/discard), toolbar LFS actions and the
-  per-file Track menu in #556. Remaining: diff Download button, file-list
-  badge, transfer progress.
+  per-file Track menu in #556; the diff Download button (text and image
+  views), the file-list LFS badge and transfer progress toasts done for #21.
+  Out of scope: locks, smudge mode, bandwidth (#307), history migration.
 - **#307** LFS locks, smudge mode, bandwidth — not started; the `git-lfs`
   wrapper from #555 is the way in.
 

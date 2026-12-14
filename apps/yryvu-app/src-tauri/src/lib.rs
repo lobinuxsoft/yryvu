@@ -259,6 +259,8 @@ pub fn run() {
             yryvu_bridge::commands::lfs_untrack,
             yryvu_bridge::commands::lfs_pull,
             yryvu_bridge::commands::lfs_run,
+            yryvu_bridge::commands::lfs_download,
+            yryvu_bridge::commands::lfs_tracked_paths,
             yryvu_bridge::commands::terminal_spawn,
             yryvu_bridge::commands::terminal_write,
             yryvu_bridge::commands::terminal_resize,
@@ -286,6 +288,8 @@ pub fn run() {
             // raise a Trust-On-First-Use prompt (#508). Without it an
             // unknown host is refused, never trusted blindly.
             yryvu_bridge::init_ssh_host_verification(app.handle().clone());
+            // Git LFS transfers report their progress to the UI (#21).
+            yryvu_bridge::init_lfs_progress(app.handle().clone());
 
             // File watcher for `<config>/themes/` — emits `theme-changed`
             // on edits so the frontend can hot-reload the active theme.

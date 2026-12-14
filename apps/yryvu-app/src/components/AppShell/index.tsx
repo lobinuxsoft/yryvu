@@ -93,6 +93,7 @@ import { maybeAutoStartTutorial } from "../../state/tutorial";
 import { Tutorial } from "../Tutorial";
 import { ActivityPanel } from "../Activity";
 import { handleGlobalKeyDown } from "./globalKeydown";
+import { listenLfsProgress } from "./lfsProgress";
 import { registerMenuListeners } from "./menuListeners";
 import { openRepoPicker } from "./repoActions";
 
@@ -149,6 +150,7 @@ export function AppShell() {
     }
 
     unlisteners.push(...(await registerMenuListeners()));
+    unlisteners.push(await listenLfsProgress());
     // The menu starts with the default shortcuts; put the user's back.
     applySavedMenuAccelerators().catch((e: unknown) =>
       console.warn("could not apply saved menu shortcuts", e),

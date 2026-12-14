@@ -25,6 +25,10 @@ pub struct FileBytes {
     /// `true` when the source has no entry for `path` (e.g. the old side
     /// of an added file). The UI renders the `Merge-NoImage` placeholder.
     pub missing: bool,
+    /// The bytes are still a Git LFS pointer (the object isn't in the
+    /// local LFS cache): the object's size, so the viewer offers
+    /// Download instead of a broken image (#21).
+    pub lfs_pointer_size: Option<u64>,
 }
 
 /// MIME type for the extensions GitKraken routes to the image viewer
@@ -56,6 +60,7 @@ pub fn read_file_bytes(
 ) -> Result<FileBytes, BackendError> {
     match source_bytes(repo_path, path, source)? {
         Some(bytes) => Ok(FileBytes {
+            lfs_pointer_size: super::lfs_object::parse_pointer(&bytes).map(|p| p.size),
             size: bytes.len() as u64,
             data_base64: base64::engine::general_purpose::STANDARD.encode(&bytes),
             mime: image_mime(path).to_string(),
@@ -66,6 +71,7 @@ pub fn read_file_bytes(
             mime: String::new(),
             size: 0,
             missing: true,
+            lfs_pointer_size: None,
         }),
     }
 }

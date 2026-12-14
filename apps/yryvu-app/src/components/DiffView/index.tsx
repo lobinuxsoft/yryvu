@@ -23,6 +23,7 @@ import {
   DeletedFileBanner,
   FilemodeView,
   type FilemodeStaging,
+  ContentPlaceholder,
   LfsPointerView,
 } from "./SpecialViews";
 import { pairLines, SplitLineRow } from "./SplitView";
@@ -119,6 +120,13 @@ export interface DiffFileBlockProps {
    * (no-diff file view). Ignored for HUNK / SPLIT.
    */
   fullContent?: string;
+  /// What the full-content read said about `fullContent` when it's
+  /// empty because the file is binary or over the size cap (a
+  /// downloaded LFS file, #21). CONTENT mode shows a placeholder.
+  fullContentInfo?: { isBinary: boolean; truncated: boolean; size: number };
+  /// Download the LFS object behind a pointer shown in CONTENT mode
+  /// (#21). Without it the Download button stays disabled.
+  onLfsDownload?: () => Promise<void>;
   /**
    * Original-side full content. Reserved for future SPLIT-with-context
    * upgrades; currently ignored.
@@ -283,9 +291,13 @@ function renderBody(
     // LFS pointer is a post-load check on content (issue #60, doc 07):
     // the pane switches to an object-size placeholder regardless of the
     // file's classification.
+    const info = props.fullContentInfo;
+    if (info && (info.isBinary || info.truncated)) {
+      return <ContentPlaceholder isBinary={info.isBinary} size={info.size} />;
+    }
     const lfs = parseLfsPointer(props.fullContent);
     if (lfs) {
-      return <LfsPointerView size={lfs.size} />;
+      return <LfsPointerView size={lfs.size} onDownload={props.onLfsDownload} />;
     }
     // File View Code/Preview toggle for Markdown (issue #60, doc 08).
     // Diff modes (hunk/inline/split) never reach here, so they keep

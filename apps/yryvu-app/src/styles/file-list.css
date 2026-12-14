@@ -351,3 +351,16 @@
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }
 }
+
+/* Git LFS badge on a file row (#21). */
+.file-list__lfs-badge {
+  flex-shrink: 0;
+  padding: 0 4px;
+  border: 1px solid var(--fg-3);
+  border-radius: var(--pill-radius);
+  color: var(--fg-3);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.4;
+}

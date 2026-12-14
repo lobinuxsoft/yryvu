@@ -283,11 +283,14 @@ export function streamGraph(
     batchSize?: number;
     /** Cap the newest-first walk; omit to stream the full history. */
     limit?: number;
+    /** Full ref name to own the leftmost lane; omit to follow HEAD. */
+    pinnedRef?: string;
     onPinned?: (sha: string | null) => void;
   } = {},
 ): StreamHandle {
   const batchSize = options.batchSize ?? 100;
   const limit = options.limit;
+  const pinnedRef = options.pinnedRef;
   const onPinned = options.onPinned;
   let unlisten: UnlistenFn | undefined;
   let resolve!: () => void;
@@ -308,7 +311,7 @@ export function streamGraph(
           resolve();
         }
       });
-      await invoke("stream_graph", { repoPath, batchSize, limit });
+      await invoke("stream_graph", { repoPath, batchSize, limit, pinnedRef });
     } catch (err) {
       unlisten?.();
       reject(err);

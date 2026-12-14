@@ -10,6 +10,7 @@ import { notify } from "../../components/Notifications";
 import { repoPath } from "../../state";
 import { copyDeepLink } from "../../state/deepLink";
 import type { MenuDeps } from "./types";
+import { pinMenuItem } from "./pin";
 
 /**
  * Right-click menu for a local branch row in the LeftPanel
@@ -47,8 +48,7 @@ import type { MenuDeps } from "./types";
  *   Compare against working copy / Copy branch name        — UI ops; no
  *                                                            backend call.
  *
- * "Pin to left" lives in #233 — it needs graph-lane rendering work
- * beyond a menu item.
+ * Pin / Unpin to left (#233) — see `pinMenuItem`.
  */
 export function openBranchContextMenu(
   deps: MenuDeps,
@@ -160,6 +160,7 @@ export function openBranchContextMenu(
       onSelect: () => deps.openDeleteDialog(b.name),
     },
     { type: "separator" },
+    pinMenuItem(b),
     {
       label: "Compare against working copy",
       onSelect: () => {

@@ -12,14 +12,14 @@ use crate::backend::{
 };
 use crate::repo::commits::{
     combined_commit_diff_summary as combined_commit_diff_summary_impl,
-    commit_details as commit_details_impl, pick_pinned_head_for_path,
+    commit_details as commit_details_impl, pick_pinned_tip,
 };
 use crate::repo::hosting::{detect_hosting_service, parse_repo_identifiers};
 use crate::repo::GixBackend;
 
 /// Streamed batch payload for `graph:batch` events.
 ///
-/// `pinned_sha` carries the trunk pin selected by `pick_pinned_head_for_path`
+/// `pinned_sha` carries the trunk pin selected by `pick_pinned_tip`
 /// so the frontend can mark the pinned ref group with a pin annotation
 /// (issue #145, doc 06 stage-2 ordering). Same value across every batch in
 /// a single stream — frontend reads it from the first batch and ignores
@@ -41,6 +41,7 @@ pub async fn stream_graph(
     repo_path: String,
     batch_size: Option<usize>,
     limit: Option<usize>,
+    pinned_ref: Option<String>,
 ) -> Result<(), String> {
     let batch_size = batch_size.unwrap_or(100).max(1);
     let path = PathBuf::from(&repo_path);
@@ -54,7 +55,9 @@ pub async fn stream_graph(
             .collect::<Result<Vec<_>, _>>()
             .map_err(|e| e.to_string())?;
 
-        let pinned_tip = pick_pinned_head_for_path(&path);
+        // A branch the user pinned to the left (#233) replaces the
+        // automatic trunk pin.
+        let pinned_tip = pick_pinned_tip(&path, pinned_ref.as_deref());
         let pinned_shas = build_pinned_set(&commits, pinned_tip.as_deref());
 
         let rows = layout_commits(commits, 32, pinned_shas).map_err(|e| e.to_string())?;

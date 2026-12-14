@@ -313,6 +313,29 @@ export const PROVIDERS: readonly ProviderInfo[] = [
   },
 ];
 
+/**
+ * Providers Yryvu can actually talk to: the backend has a client for
+ * GitHub, GitLab and Gitea (cloud and self-hosted). Bitbucket, Azure
+ * DevOps, Jira and Trello stay in the table for when a client lands,
+ * but aren't shown, so nobody saves a token that nothing uses.
+ */
+const CONNECTABLE: ReadonlySet<IntegrationType> = new Set<IntegrationType>([
+  "github",
+  "githubEnterprise",
+  "gitlab",
+  "gitlabSelfHosted",
+  "gitea",
+  "giteaSelfHosted",
+]);
+
+export const VISIBLE_PROVIDERS: readonly ProviderInfo[] = PROVIDERS.filter((p) =>
+  CONNECTABLE.has(p.type),
+);
+
+export function isConnectable(type: IntegrationType): boolean {
+  return CONNECTABLE.has(type);
+}
+
 export function findProvider(type: IntegrationType): ProviderInfo {
   const found = PROVIDERS.find((p) => p.type === type);
   if (!found) throw new Error(`Unknown integration type: ${type}`);

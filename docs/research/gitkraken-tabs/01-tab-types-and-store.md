@@ -27,7 +27,7 @@ at.permanentTabIds = dt;
 | `NEW` | transient | ✅ | sub-PR 3 |
 | `RELEASE_NOTES` | transient | ✅ | sub-PR 6 |
 | `REPO_MANAGEMENT` | permanent | ✅ | sub-PR 7 |
-| `CLI` | transient | ❌ | no terminal in yryvu (#25 deferred) |
+| `CLI` | transient | ❌ | terminal is a panel in the REPO tab (#25) |
 | `FOCUS_VIEW` | permanent | ❌ | GK Launchpad proprietary |
 
 Notice that `permanentTabIds === permanentTabTypes` — the bundle reuses the type-string as the singleton ID. Don't invent fresh UUIDs for the two permanent tabs.

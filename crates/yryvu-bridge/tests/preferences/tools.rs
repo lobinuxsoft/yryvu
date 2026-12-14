@@ -27,6 +27,7 @@ fn tools_all_fields_set_roundtrip() {
                 path: Some("/usr/bin/gnome-terminal".to_string()),
                 args: Some("--working-directory={cwd}".to_string()),
             },
+            embedded_shell: None,
         },
         ..Preferences::default()
     };
@@ -45,6 +46,7 @@ fn tools_serializes_as_camel_case() {
                 path: Some("/usr/bin/kitty".to_string()),
                 args: Some("--directory {cwd}".to_string()),
             },
+            embedded_shell: None,
         },
         ..Preferences::default()
     };

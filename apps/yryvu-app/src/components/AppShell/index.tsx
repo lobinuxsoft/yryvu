@@ -22,6 +22,7 @@ import { FileDiffTab } from "../FileDiffTab";
 import { FileHistoryPanel } from "../FileHistoryPanel";
 import { IssueDetailPanel } from "../IssueDetail";
 import { PullRequestDetailPanel } from "../PullRequestDetail";
+import { TerminalPanel } from "../Terminal";
 import { Toolbar } from "../Toolbar";
 import { LeftSidebar } from "../LeftSidebar";
 import { DialogsHost } from "../LeftSidebar/DialogsHost";
@@ -270,54 +271,57 @@ export function AppShell() {
       </div>
 
       <div class="shell__main">
-        <Show when={currentTabType() === "RELEASE_NOTES"}>
-          <ReleaseNotesBody
-            version={
-              currentTab()?.type === "RELEASE_NOTES"
-                ? (currentTab() as { version: string }).version
-                : ""
-            }
-          />
-        </Show>
-        <Show when={currentTabType() === "REPO_MANAGEMENT"}>
-          <RepoManagementBody />
-        </Show>
-        <Show
-          when={
-            currentTabType() !== "RELEASE_NOTES" &&
-            currentTabType() !== "REPO_MANAGEMENT"
-          }
-        >
-          <Show when={repoPath()} fallback={<NewTabBody />}>
-            <Switch
-              fallback={
-                <div class="main">
-                  <CommitFilterBar />
-                  <GraphColumnHeaders />
-                  <div class="main__graph-host">
-                    <CommitGraph repoPath={repoPath()!} />
-                  </div>
-                </div>
+        <div class="shell__main-body">
+          <Show when={currentTabType() === "RELEASE_NOTES"}>
+            <ReleaseNotesBody
+              version={
+                currentTab()?.type === "RELEASE_NOTES"
+                  ? (currentTab() as { version: string }).version
+                  : ""
               }
-            >
-              <Match when={mainView() === "diff"}>
-                <FileDiffTab />
-              </Match>
-              <Match when={mainView() === "prDetail"}>
-                <PullRequestDetailPanel />
-              </Match>
-              <Match when={mainView() === "issueDetail"}>
-                <IssueDetailPanel />
-              </Match>
-              <Match when={mainView() === "fileHistory"}>
-                <FileHistoryPanel />
-              </Match>
-              <Match when={mainView() === "activity"}>
-                <ActivityPanel />
-              </Match>
-            </Switch>
+            />
           </Show>
-        </Show>
+          <Show when={currentTabType() === "REPO_MANAGEMENT"}>
+            <RepoManagementBody />
+          </Show>
+          <Show
+            when={
+              currentTabType() !== "RELEASE_NOTES" &&
+              currentTabType() !== "REPO_MANAGEMENT"
+            }
+          >
+            <Show when={repoPath()} fallback={<NewTabBody />}>
+              <Switch
+                fallback={
+                  <div class="main">
+                    <CommitFilterBar />
+                    <GraphColumnHeaders />
+                    <div class="main__graph-host">
+                      <CommitGraph repoPath={repoPath()!} />
+                    </div>
+                  </div>
+                }
+              >
+                <Match when={mainView() === "diff"}>
+                  <FileDiffTab />
+                </Match>
+                <Match when={mainView() === "prDetail"}>
+                  <PullRequestDetailPanel />
+                </Match>
+                <Match when={mainView() === "issueDetail"}>
+                  <IssueDetailPanel />
+                </Match>
+                <Match when={mainView() === "fileHistory"}>
+                  <FileHistoryPanel />
+                </Match>
+                <Match when={mainView() === "activity"}>
+                  <ActivityPanel />
+                </Match>
+              </Switch>
+            </Show>
+          </Show>
+        </div>
+        <TerminalPanel />
       </div>
 
       <div

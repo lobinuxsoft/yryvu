@@ -11,18 +11,44 @@ use tauri::{
 /// (#108). A missing id keeps its default; `None` removes the shortcut.
 pub type AcceleratorOverrides = HashMap<String, Option<String>>;
 
+/// The one shortcut that stays live while the terminal has focus, so the
+/// panel can still be closed from the keyboard.
+const TERMINAL_TOGGLE_ID: &str = "view_toggle_terminal";
+
+struct MenuCtx<'a> {
+    overrides: &'a AcceleratorOverrides,
+    /// The embedded terminal (#25) has keyboard focus.
+    terminal_focus: bool,
+}
+
+/// The accelerator a menu item gets. While the terminal has focus on
+/// Linux and Windows, menu shortcuts are Ctrl+letter combos that shells
+/// need (Ctrl+K, Ctrl+W, Ctrl+P…), so all but the panel toggle are
+/// dropped until focus leaves. macOS shortcuts use Cmd and never clash.
+fn effective_accelerator(
+    ctx: &MenuCtx<'_>,
+    id: &str,
+    default: Option<&str>,
+    mac: bool,
+) -> Option<String> {
+    if ctx.terminal_focus && !mac && id != TERMINAL_TOGGLE_ID {
+        return None;
+    }
+    match ctx.overrides.get(id) {
+        Some(chosen) => chosen.clone(),
+        None => default.map(str::to_owned),
+    }
+}
+
 fn item<R: Runtime>(
     app: &AppHandle<R>,
-    overrides: &AcceleratorOverrides,
+    ctx: &MenuCtx<'_>,
     id: &str,
     label: &str,
     default: Option<&str>,
     enabled: bool,
 ) -> tauri::Result<MenuItem<R>> {
-    let accelerator = match overrides.get(id) {
-        Some(chosen) => chosen.clone(),
-        None => default.map(str::to_owned),
-    };
+    let accelerator = effective_accelerator(ctx, id, default, cfg!(target_os = "macos"));
     MenuItem::with_id(app, id, label, enabled, accelerator)
 }
 
@@ -30,7 +56,18 @@ pub fn build<R: Runtime>(
     app: &AppHandle<R>,
     overrides: &AcceleratorOverrides,
 ) -> tauri::Result<Menu<R>> {
-    let o = overrides;
+    build_with_focus(app, overrides, false)
+}
+
+fn build_with_focus<R: Runtime>(
+    app: &AppHandle<R>,
+    overrides: &AcceleratorOverrides,
+    terminal_focus: bool,
+) -> tauri::Result<Menu<R>> {
+    let o = &MenuCtx {
+        overrides,
+        terminal_focus,
+    };
     let file = SubmenuBuilder::new(app, "File")
         .item(&item(
             app,
@@ -171,8 +208,10 @@ pub fn build<R: Runtime>(
 pub fn set_menu_accelerators(
     app: AppHandle,
     accelerators: AcceleratorOverrides,
+    terminal_focus: Option<bool>,
 ) -> Result<(), String> {
-    let menu = build(&app, &accelerators).map_err(|e| e.to_string())?;
+    let menu = build_with_focus(&app, &accelerators, terminal_focus.unwrap_or(false))
+        .map_err(|e| e.to_string())?;
     app.set_menu(menu).map_err(|e| e.to_string())?;
     Ok(())
 }
@@ -201,5 +240,66 @@ pub fn handle_event<R: Runtime>(app: &AppHandle<R>, event: tauri::menu::MenuEven
     };
     if let Some(ch) = channel {
         let _ = app.emit(ch, ());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ctx(overrides: &AcceleratorOverrides, terminal_focus: bool) -> MenuCtx<'_> {
+        MenuCtx {
+            overrides,
+            terminal_focus,
+        }
+    }
+
+    #[test]
+    fn overrides_win_over_defaults() {
+        let mut o = AcceleratorOverrides::new();
+        o.insert("view_toggle_left".into(), Some("CmdOrCtrl+L".into()));
+        o.insert("view_toggle_right".into(), None);
+        let c = ctx(&o, false);
+        assert_eq!(
+            effective_accelerator(&c, "view_toggle_left", Some("CmdOrCtrl+J"), false),
+            Some("CmdOrCtrl+L".into())
+        );
+        assert_eq!(
+            effective_accelerator(&c, "view_toggle_right", Some("CmdOrCtrl+K"), false),
+            None
+        );
+        assert_eq!(
+            effective_accelerator(&c, "file_new_tab", Some("CmdOrCtrl+T"), false),
+            Some("CmdOrCtrl+T".into())
+        );
+    }
+
+    #[test]
+    fn terminal_focus_frees_ctrl_keys_except_the_toggle() {
+        let mut o = AcceleratorOverrides::new();
+        o.insert(TERMINAL_TOGGLE_ID.into(), Some("CmdOrCtrl+Shift+T".into()));
+        let c = ctx(&o, true);
+        assert_eq!(
+            effective_accelerator(&c, "view_toggle_right", Some("CmdOrCtrl+K"), false),
+            None
+        );
+        assert_eq!(
+            effective_accelerator(&c, "file_close_tab", Some("CmdOrCtrl+W"), false),
+            None
+        );
+        assert_eq!(
+            effective_accelerator(&c, TERMINAL_TOGGLE_ID, Some("CmdOrCtrl+`"), false),
+            Some("CmdOrCtrl+Shift+T".into())
+        );
+    }
+
+    #[test]
+    fn terminal_focus_keeps_cmd_shortcuts_on_mac() {
+        let o = AcceleratorOverrides::new();
+        let c = ctx(&o, true);
+        assert_eq!(
+            effective_accelerator(&c, "view_toggle_right", Some("CmdOrCtrl+K"), true),
+            Some("CmdOrCtrl+K".into())
+        );
     }
 }

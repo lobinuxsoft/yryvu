@@ -5,7 +5,7 @@
  * (audit doc `docs/research/gitkraken-tabs/01-tab-types-and-store.md`)
  * with chajá-specific simplifications:
  *
- * - CLI tab type omitted (no terminal in chajá — issue #25 is separate).
+ * - CLI tab type omitted (the terminal is a panel inside REPO tabs, #25).
  * - FOCUS_VIEW omitted (GK Launchpad is proprietary).
  * - All telemetry fields and recordMetric calls dropped.
  *

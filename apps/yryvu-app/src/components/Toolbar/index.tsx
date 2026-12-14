@@ -7,6 +7,8 @@ import {
   pullType,
   repoPath,
   setPullType,
+  setShowTerminalPanel,
+  showTerminalPanel,
   undoRedoState,
   type PullType,
 } from "../../state";
@@ -152,7 +154,13 @@ export function Toolbar(props: ToolbarProps) {
           }
           onClick={handlers.onPop}
         />
-        <ToolbarBtn icon={<Icon name="terminal" />} label="Terminal" disabled />
+        <ToolbarBtn
+          icon={<Icon name="terminal" />}
+          label="Terminal"
+          disabled={!hasRepo()}
+          title={showTerminalPanel() ? "Hide terminal" : "Open a terminal in this repository"}
+          onClick={() => setShowTerminalPanel((v) => !v)}
+        />
       </div>
 
       <div class="toolbar__spacer" />

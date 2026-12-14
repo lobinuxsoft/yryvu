@@ -41,6 +41,7 @@ import { IntegrationsPanel } from "./panels/Integrations";
 import { NotificationsPanel } from "./panels/Notifications";
 import { ToolsPanel } from "./panels/Tools";
 import { CommitPanel } from "./panels/Commit";
+import { ConflictDetectionPanel } from "./panels/ConflictDetection";
 import { EditorPanel } from "./panels/Editor";
 import { EncodingPanel } from "./panels/Encoding";
 import { IssueTrackerPanel } from "./panels/IssueTracker";
@@ -89,7 +90,7 @@ export const SECTIONS: readonly SectionDef[] = [
     id: "conflict_detection",
     label: "Conflict detection",
     icon: IconAlertCircle,
-    panel: () => Placeholder({ section: "Conflict detection", issue: 106 }),
+    panel: ConflictDetectionPanel,
     issue: 106,
   },
   {

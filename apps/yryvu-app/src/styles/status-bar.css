@@ -67,3 +67,19 @@
   letter-spacing: 0.06em;
 }
 
+
+/* Conflict detection warning (Preferences > Conflict detection). */
+.statusbar__conflicts {
+  padding: 2px 6px;
+  border: none;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--warning) 18%, transparent);
+  color: var(--warning);
+  font: inherit;
+  cursor: pointer;
+}
+
+.statusbar__conflicts:hover,
+.statusbar__conflicts:focus-visible {
+  background: color-mix(in srgb, var(--warning) 30%, transparent);
+}

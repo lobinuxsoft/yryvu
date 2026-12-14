@@ -35,6 +35,13 @@ pub struct GeneralPreferences {
     pub auto_update_submodules: bool,
     #[serde(default = "default_true")]
     pub conflict_detection_enabled: bool,
+    /// Branch patterns to check the current branch against, first match
+    /// wins. Empty: the remote's default branch, then main, then master.
+    #[serde(default)]
+    pub conflict_detection_targets: Vec<String>,
+    /// Branch patterns never checked.
+    #[serde(default)]
+    pub conflict_detection_excluded: Vec<String>,
     #[serde(default = "default_branch_name")]
     pub default_branch_name: String,
     #[serde(default = "default_true")]
@@ -72,6 +79,8 @@ impl Default for GeneralPreferences {
             auto_prune: true,
             auto_update_submodules: false,
             conflict_detection_enabled: true,
+            conflict_detection_targets: Vec::new(),
+            conflict_detection_excluded: Vec::new(),
             default_branch_name: default_branch_name(),
             open_file_in_host: true,
             open_url_in_host: true,

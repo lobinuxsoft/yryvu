@@ -23,6 +23,9 @@ pub(crate) mod clone;
 pub(crate) mod commits;
 pub(crate) mod common;
 pub(crate) mod config_custom;
+pub(crate) mod conflict_check;
+#[cfg(test)]
+mod conflict_check_tests;
 pub(crate) mod conflicts;
 pub(crate) mod deep_link;
 pub(crate) mod file_bytes;

@@ -102,8 +102,9 @@ export function GitHooksPanel(): JSX.Element {
         is kept.
       </p>
       <p class="ui-panel__helper githooks-panel__note">
-        Hooks run when you use Git yourself, for example in the Terminal
-        panel. Yryvu's own Commit and Push buttons don't run them yet.
+        Yryvu runs them like Git does: pre-commit, prepare-commit-msg,
+        commit-msg and post-commit when you commit, pre-push when you push.
+        On Windows they run with Git for Windows' shell.
       </p>
 
       <Show

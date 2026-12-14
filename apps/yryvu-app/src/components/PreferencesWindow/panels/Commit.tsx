@@ -31,7 +31,7 @@ const DEFAULT_TOGGLES: ReadonlyArray<{
   {
     field: "defaultSkipGitHooks",
     label: "Skip Git hooks",
-    hint: "Bypass pre-commit and commit-msg hooks by default.",
+    hint: "Start every commit with Skip Git hooks ticked, so pre-commit and commit-msg don't run. You can untick it per commit.",
   },
   {
     field: "removeCommentsFromCommitMessages",

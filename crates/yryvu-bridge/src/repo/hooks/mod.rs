@@ -27,10 +27,14 @@ mod catalog;
 mod overview;
 #[cfg(test)]
 mod overview_tests;
+mod run;
+#[cfg(test)]
+mod run_tests;
 
 pub use overview::{
     hooks_overview, install_hook_template, make_hook_executable, set_hooks_path, HooksOverview,
 };
+pub use run::{run_hook, HookCall, HookOutcome};
 
 const DISABLED_SUFFIX: &str = ".disabled";
 const SAMPLE_SUFFIX: &str = ".sample";
@@ -57,6 +61,8 @@ pub enum HooksError {
     UnknownHook { name: String },
     #[error("hook `{name}` already exists")]
     AlreadyExists { name: String },
+    #[error("could not run the {name} hook: {message}")]
+    Spawn { name: String, message: String },
 }
 
 /// Hook names are plain file names like `pre-commit` (other tools add
@@ -92,7 +98,8 @@ pub struct HookEntry {
 }
 
 /// Resolve the active hooks directory for `repo_path`. Mirrors Git's
-/// own logic: `core.hooksPath` wins, else `<git_dir>/hooks`.
+/// own logic: `core.hooksPath` wins, else `<common git dir>/hooks`
+/// (a linked worktree shares the main repository's hooks).
 pub fn resolve_hooks_dir(repo_path: &Path) -> Result<PathBuf, HooksError> {
     let repo = git2::Repository::open(repo_path).map_err(|e| HooksError::OpenRepo {
         path: repo_path.display().to_string(),
@@ -111,7 +118,25 @@ pub fn resolve_hooks_dir(repo_path: &Path) -> Result<PathBuf, HooksError> {
             });
         }
     }
-    Ok(repo.path().join("hooks"))
+    Ok(common_git_dir(&repo).join("hooks"))
+}
+
+/// The repository's shared git dir. A linked worktree's git dir holds a
+/// `commondir` file pointing at it (git2 0.19 has no accessor); any
+/// other repository is its own common dir.
+pub(crate) fn common_git_dir(repo: &git2::Repository) -> PathBuf {
+    let git_dir = repo.path();
+    match std::fs::read_to_string(git_dir.join("commondir")) {
+        Ok(raw) => {
+            let rel = PathBuf::from(raw.trim());
+            if rel.is_absolute() {
+                rel
+            } else {
+                git_dir.join(rel)
+            }
+        }
+        Err(_) => git_dir.to_path_buf(),
+    }
 }
 
 /// List every hook script in the active hooks directory. Returns an

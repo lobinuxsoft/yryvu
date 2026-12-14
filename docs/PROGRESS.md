@@ -118,6 +118,12 @@ shapes **every** defect took — look for both when touching any git op:
 stash push/pop — **test the round trip, not each half.** #467 shipped 5 tests,
 each proving one direction, and broke `commit → undo → redo` (hotfix #468).
 
+**Fixtures:** identity goes through git config, not `GIT_AUTHOR_*` env vars —
+those reach only the git CLI, libgit2 reads the config, and CI runners have no
+global `user.name`. Reproduce CI locally with `HOME=$(mktemp -d)
+CARGO_HOME=~/.cargo RUSTUP_HOME=~/.rustup cargo test` (keep both homes or rustup
+re-downloads the toolchain).
+
 **Verified libgit2 behaviours (vendored 1.8.1):**
 
 - **Ref-then-checkout is a silent no-op iff the checkout is SAFE.** This governs
@@ -157,6 +163,13 @@ each proving one direction, and broke `commit → undo → redo` (hotfix #468).
   "libgit2 lacks a single-call rename" — repeated in `DialogState`, so it read
   as settled fact. A wrong comment there cost no bug, just a feature nobody
   wrote. Read the binding's source; it is vendored under `~/.cargo/registry`.
+- **`checkout_head` restores from HEAD, not the index** (and rewrites the index
+  unless `DONT_UPDATE_INDEX`); `git checkout -- <path>` restores from the index,
+  so use `checkout_index` (#452).
+- **`push.c`: `update.src` is what the remote has, `update.dst` the local oid
+  pushed.** A force-with-lease compares against `src` (#453).
+- **Git never infers a merge:** the commit object must list the parent, so a
+  commit written while `MERGE_HEAD` exists has to read it (#454).
 - **`reset.c` forces `GIT_CHECKOUT_FORCE`** and checks out *before* moving the
   ref, so every `repo.reset()` is safe by construction and `reset --hard` never
   refuses on a dirty tree — destructive undos need their own dirty guard (#450).

@@ -12,6 +12,7 @@ import {
 } from "./commit-draft";
 import { mutateUndoRedoState, mutateWorkingTreeStatus } from "./refresh";
 import { unwatchRepo, watchRepo } from "../ipc";
+import { rememberRepo } from "./repo-map";
 
 /// Swap the active repository. Clears every per-repo ephemeral signal
 /// (selection, hovered ref, inspector mode, draft commit message,
@@ -28,6 +29,7 @@ export function setRepoPath(next: string | undefined): void {
   const prev = repoPath();
   setRepoPathRaw(next);
   if (prev === next) return;
+  if (next) rememberRepo(next);
   clearSelection();
   setSelectedDiffFile(undefined);
   setHoveredRef(undefined);

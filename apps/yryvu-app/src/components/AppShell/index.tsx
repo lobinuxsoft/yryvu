@@ -26,6 +26,7 @@ import { Toolbar } from "../Toolbar";
 import { LeftSidebar } from "../LeftSidebar";
 import { DialogsHost } from "../LeftSidebar/DialogsHost";
 import { CloneDialog } from "../Onboarding/CloneDialog";
+import { DeepLinkPromptDialog } from "../DeepLinkPromptDialog";
 import { InitDialog } from "../Onboarding/InitDialog";
 import { PreferencesWindow } from "../PreferencesWindow";
 import { ReleaseNotesBody } from "../ReleaseNotes";
@@ -338,6 +339,7 @@ export function AppShell() {
       <DialogsHost ops={branchOps} />
       <InitDialog />
       <CloneDialog />
+      <DeepLinkPromptDialog />
       <CreateIssueDialog />
       <CreatePrDialog />
       <RebaseInteractiveDialog />

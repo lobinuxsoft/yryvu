@@ -35,3 +35,57 @@ export function setHookEnabled(
 export function openHookScript(repoPath: string, name: string): Promise<void> {
   return invoke<void>("open_hook_script", { repoPath, name });
 }
+
+/// Mirrors `yryvu_bridge::repo::hooks::HookState`.
+export type HookState = "active" | "disabled" | "notExecutable" | "missing";
+
+/// One row of the hooks overview. `known` means it's one of the hooks
+/// Git runs (and so has a starter template); other scripts found in the
+/// folder come last with `known: false`.
+export interface HookStatus {
+  name: string;
+  state: HookState;
+  known: boolean;
+  path: string | null;
+}
+
+/// Mirrors `yryvu_bridge::repo::hooks::HooksOverview`.
+export interface HooksOverview {
+  dir: string;
+  /** `core.hooksPath` points somewhere other than `.git/hooks`. */
+  customDir: boolean;
+  /** Husky, lefthook or pre-commit when their scripts are detected. */
+  manager: string | null;
+  hooks: HookStatus[];
+}
+
+/// Every hook Git knows about with its state, plus any other script in
+/// the hooks folder.
+export function hooksOverview(repoPath: string): Promise<HooksOverview> {
+  return invoke<HooksOverview>("hooks_overview", { repoPath });
+}
+
+/// Write Yryvu's starter script for `name` and open it in the OS
+/// editor. Refuses when a script (active or disabled) already exists.
+export function installHookTemplate(
+  repoPath: string,
+  name: string,
+): Promise<void> {
+  return invoke<void>("install_hook_template", { repoPath, name });
+}
+
+/// Add the missing exec bit so Git runs the script (Linux and macOS).
+export function makeHookExecutable(
+  repoPath: string,
+  name: string,
+): Promise<void> {
+  return invoke<void>("make_hook_executable", { repoPath, name });
+}
+
+/// Set this repo's `core.hooksPath`, or clear it with `null`.
+export function setHooksPath(
+  repoPath: string,
+  dir: string | null,
+): Promise<void> {
+  return invoke<void>("set_hooks_path", { repoPath, dir });
+}

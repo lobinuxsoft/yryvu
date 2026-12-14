@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The few global Git settings Preferences > General edits, like
-//! GitKraken: `core.autocrlf` (line endings) and `core.longpaths`
-//! (Windows paths over 260 characters). They live in the user's global
-//! `.gitconfig`, so every Git tool, the terminal included, agrees with
-//! Yryvu. Only these keys can be written from here.
+//! The few global Git settings Preferences edits, like GitKraken:
+//! General's `core.autocrlf` (line endings) and `core.longpaths`
+//! (Windows paths over 260 characters), and GPG's `user.signingkey`,
+//! `gpg.format` and `tag.forceSignAnnotated`. They live in the user's
+//! global `.gitconfig`, so every Git tool, the terminal included, agrees
+//! with Yryvu. Only these keys can be written from here.
 
 use std::path::PathBuf;
 
@@ -33,10 +34,18 @@ pub struct GlobalGitSettings {
     /// `true`, `false` or `input`; `None` when not set.
     pub autocrlf: Option<String>,
     pub longpaths: Option<bool>,
+    /// `user.signingkey`: GPG key id or fingerprint, or an SSH key path.
+    pub signing_key: Option<String>,
+    /// `gpg.format`: `openpgp` (Git's default), `ssh` or `x509`.
+    pub gpg_format: Option<String>,
+    pub force_sign_annotated: Option<bool>,
 }
 
 const AUTOCRLF: &str = "core.autocrlf";
 const LONGPATHS: &str = "core.longpaths";
+const SIGNING_KEY: &str = "user.signingkey";
+const GPG_FORMAT: &str = "gpg.format";
+const FORCE_SIGN_ANNOTATED: &str = "tag.forceSignAnnotated";
 
 pub fn read_settings(config: &git2::Config) -> GlobalGitSettings {
     let autocrlf = config.get_string(AUTOCRLF).ok().map(|v| {
@@ -50,6 +59,15 @@ pub fn read_settings(config: &git2::Config) -> GlobalGitSettings {
     GlobalGitSettings {
         autocrlf,
         longpaths: config.get_bool(LONGPATHS).ok(),
+        signing_key: config
+            .get_string(SIGNING_KEY)
+            .ok()
+            .filter(|v| !v.trim().is_empty()),
+        gpg_format: config
+            .get_string(GPG_FORMAT)
+            .ok()
+            .map(|v| v.to_ascii_lowercase()),
+        force_sign_annotated: config.get_bool(FORCE_SIGN_ANNOTATED).ok(),
     }
 }
 
@@ -68,10 +86,22 @@ pub fn write_setting(
         value: value.to_string(),
     };
     match (key, value) {
-        (AUTOCRLF | LONGPATHS, None) => match config.remove(key) {
-            Err(e) if e.code() == git2::ErrorCode::NotFound => Ok(()),
-            other => other.map_err(write_err),
-        },
+        (AUTOCRLF | LONGPATHS | SIGNING_KEY | GPG_FORMAT | FORCE_SIGN_ANNOTATED, None) => {
+            match config.remove(key) {
+                Err(e) if e.code() == git2::ErrorCode::NotFound => Ok(()),
+                other => other.map_err(write_err),
+            }
+        }
+        (SIGNING_KEY, Some(v)) if is_plain_value(v) => {
+            config.set_str(key, v.trim()).map_err(write_err)
+        }
+        (GPG_FORMAT, Some(v)) if matches!(v, "openpgp" | "ssh" | "x509") => {
+            config.set_str(key, v).map_err(write_err)
+        }
+        (FORCE_SIGN_ANNOTATED, Some(v)) if matches!(v, "true" | "false") => {
+            config.set_bool(key, v == "true").map_err(write_err)
+        }
+        (SIGNING_KEY | GPG_FORMAT | FORCE_SIGN_ANNOTATED, Some(v)) => Err(invalid(v)),
         (AUTOCRLF, Some(v)) if matches!(v, "true" | "false" | "input") => {
             config.set_str(key, v).map_err(write_err)
         }
@@ -81,6 +111,13 @@ pub fn write_setting(
         (AUTOCRLF | LONGPATHS, Some(v)) => Err(invalid(v)),
         _ => Err(GlobalGitConfigError::NotAllowed(key.to_string())),
     }
+}
+
+/// A one-line, non-empty value of sane length (a key id, fingerprint,
+/// e-mail or key path).
+fn is_plain_value(v: &str) -> bool {
+    let v = v.trim();
+    !v.is_empty() && v.len() <= 1024 && !v.chars().any(char::is_control)
 }
 
 /// The user's global config file, creating `~/.gitconfig` when there is
@@ -141,6 +178,45 @@ mod tests {
             read_settings(&cfg.snapshot().unwrap()).autocrlf.as_deref(),
             Some("true")
         );
+    }
+
+    #[test]
+    fn signing_settings_round_trip() {
+        let (_d, mut cfg) = temp_config();
+        write_setting(&mut cfg, "user.signingkey", Some(" ABCD1234 ")).unwrap();
+        write_setting(&mut cfg, "gpg.format", Some("ssh")).unwrap();
+        write_setting(&mut cfg, "tag.forceSignAnnotated", Some("true")).unwrap();
+        let s = read_settings(&cfg.snapshot().unwrap());
+        assert_eq!(s.signing_key.as_deref(), Some("ABCD1234"));
+        assert_eq!(s.gpg_format.as_deref(), Some("ssh"));
+        assert_eq!(s.force_sign_annotated, Some(true));
+
+        for key in ["user.signingkey", "gpg.format", "tag.forceSignAnnotated"] {
+            write_setting(&mut cfg, key, None).unwrap();
+        }
+        assert_eq!(
+            read_settings(&cfg.snapshot().unwrap()),
+            GlobalGitSettings::default()
+        );
+    }
+
+    #[test]
+    fn refuses_bad_signing_values() {
+        let (_d, mut cfg) = temp_config();
+        for (key, value) in [
+            ("user.signingkey", "   "),
+            ("user.signingkey", "abc\n[core]\nfsmonitor = evil"),
+            ("gpg.format", "pgp"),
+            ("tag.forceSignAnnotated", "yes"),
+        ] {
+            assert!(
+                matches!(
+                    write_setting(&mut cfg, key, Some(value)),
+                    Err(GlobalGitConfigError::InvalidValue { .. })
+                ),
+                "{key}={value:?} should be refused"
+            );
+        }
     }
 
     #[test]

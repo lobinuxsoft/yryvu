@@ -89,7 +89,8 @@ pub fn list_tags(repo_path: &Path) -> Result<Vec<TagInfo>, BackendError> {
 ///
 /// - `message = None` creates a lightweight tag (plain ref under `refs/tags/`).
 /// - `message = Some(..)` creates a proper annotated tag object signed by the
-///   configured `user.name` / `user.email`.
+///   configured `user.name` / `user.email`, and cryptographically signed
+///   when `tag.gpgSign` or `tag.forceSignAnnotated` is set, as Git does.
 pub fn create_tag(
     repo_path: &Path,
     name: &str,
@@ -118,8 +119,12 @@ pub fn create_tag(
     match message {
         Some(msg) => {
             let sig = repo.signature().map_err(git2_err)?;
-            repo.tag(name, &target, &sig, msg, false)
-                .map_err(git2_err)?;
+            if super::tag_signing::signs_annotated_tags(&repo) {
+                super::tag_signing::create_signed_tag(&repo, name, &target, &sig, msg, false)?;
+            } else {
+                repo.tag(name, &target, &sig, msg, false)
+                    .map_err(git2_err)?;
+            }
         }
         None => {
             repo.tag_lightweight(name, &target, false)
@@ -186,7 +191,11 @@ pub fn annotate_tag(repo_path: &Path, name: &str, message: &str) -> Result<(), B
         })?;
 
     let sig = repo.signature().map_err(git2_err)?;
-    repo.tag(name, &target, &sig, trimmed, true)
-        .map_err(git2_err)?;
+    if super::tag_signing::signs_annotated_tags(&repo) {
+        super::tag_signing::create_signed_tag(&repo, name, &target, &sig, trimmed, true)?;
+    } else {
+        repo.tag(name, &target, &sig, trimmed, true)
+            .map_err(git2_err)?;
+    }
     Ok(())
 }

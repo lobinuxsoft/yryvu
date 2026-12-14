@@ -47,6 +47,7 @@ pub(crate) mod sparse_checkout;
 pub(crate) mod staging;
 mod stashes;
 pub(crate) mod submodules;
+mod tag_signing;
 mod tags;
 pub(crate) mod undo;
 pub(crate) mod watcher;

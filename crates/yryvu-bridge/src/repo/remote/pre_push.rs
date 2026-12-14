@@ -44,12 +44,24 @@ pub(crate) fn run_pre_push(
 ) -> Result<(), BackendError> {
     let input = stdin_lines(updates);
     let args = [OsStr::new(remote_name), OsStr::new(remote_url)];
+    // Git LFS uploads from this hook: show its progress (#21).
+    let watch = crate::repo::lfs_progress::watch();
+    let progress_env = watch.as_ref().map(|w| w.env());
+    let env: Vec<(&str, &OsStr)> = progress_env
+        .iter()
+        .map(|(k, v)| (*k, v.as_os_str()))
+        .collect();
     let call = HookCall {
         args: &args,
         stdin: Some(input.as_bytes()),
+        env: &env,
         ..HookCall::new("pre-push")
     };
-    match run_hook(repo_path, &call).map_err(|e| BackendError::PushFailed(e.to_string()))? {
+    let outcome = run_hook(repo_path, &call);
+    if let Some(w) = watch {
+        w.finish();
+    }
+    match outcome.map_err(|e| BackendError::PushFailed(e.to_string()))? {
         HookOutcome::NotInstalled | HookOutcome::Passed => Ok(()),
         HookOutcome::Failed { output } => Err(BackendError::PushFailed(format!(
             "the pre-push hook stopped the push:\n{output}"

@@ -147,6 +147,8 @@ export interface FileBytes {
   mime: string;
   size: number;
   missing: boolean;
+  /// Still a Git LFS pointer (object not downloaded): the object's size.
+  lfsPointerSize: number | null;
 }
 
 export function readFileBytes(

@@ -28,6 +28,8 @@ export interface RowProps {
   /// the native event so the caller can compute the popup anchor +
   /// preventDefault. Optional: when omitted, native browser menu wins.
   onContextMenu?: (e: MouseEvent, path: string) => void;
+  /// The file is stored with Git LFS: show the LFS badge (#21).
+  lfs?: boolean;
 }
 
 export function Row(props: RowProps) {
@@ -63,6 +65,11 @@ function FileLine(props: RowProps) {
           <span class="changed-files__old">{file().old_path} →</span>
         </Show>
         <span class="changed-files__path">{label()}</span>
+        <Show when={props.lfs}>
+          <span class="file-list__lfs-badge" title="Stored with Git LFS">
+            LFS
+          </span>
+        </Show>
         <Show when={file().additions > 0 || file().deletions > 0}>
           <span class="changed-files__stats">
             <Show when={file().additions > 0}>

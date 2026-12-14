@@ -163,9 +163,9 @@ fn parent_bytes(
 }
 
 /// Resolve a `(path, source)` pair to its raw bytes, or `None` when the
-/// source has no entry for that path. Shared by the text reader
-/// (`read_file_content`) and the image-bytes reader (`read_file_bytes`).
-pub(super) fn source_bytes(
+/// source has no entry for that path. For an LFS file in a commit or the
+/// index that's the pointer; [`source_bytes`] swaps in the content.
+pub(super) fn raw_source_bytes(
     repo_path: &Path,
     path: &str,
     source: &FileContentSource,
@@ -193,20 +193,67 @@ pub(super) fn source_bytes(
     }
 }
 
+/// The repository for an LFS lookup: only committed and staged versions
+/// (#21). A pointer in the working tree stays a pointer, so the diff
+/// offers Download, which replaces the file itself.
+fn lfs_repo(repo_path: &Path, source: &FileContentSource) -> Option<git2::Repository> {
+    match source {
+        FileContentSource::WorkingTree => None,
+        _ => open_git2(repo_path).ok(),
+    }
+}
+
+/// [`raw_source_bytes`], with an LFS pointer replaced by its content when
+/// that is in the local LFS cache and within the diff size cap. Shared by
+/// the image-bytes reader (`read_file_bytes`).
+pub(super) fn source_bytes(
+    repo_path: &Path,
+    path: &str,
+    source: &FileContentSource,
+) -> Result<Option<Vec<u8>>, BackendError> {
+    let bytes = raw_source_bytes(repo_path, path, source)?;
+    Ok(bytes.map(|b| {
+        lfs_repo(repo_path, source)
+            .and_then(|repo| super::lfs_object::cached_content(&repo, &b, DIFF_MAX_FILE_BYTES))
+            .unwrap_or(b)
+    }))
+}
+
 pub fn read_file_content(
     repo_path: &Path,
     path: &str,
     source: &FileContentSource,
 ) -> Result<FileContent, BackendError> {
-    match source_bytes(repo_path, path, source)? {
-        Some(bytes) => {
-            let encoding = open_git2(repo_path)
-                .map(|repo| super::text_encoding::repo_encoding(&repo))
-                .unwrap_or(encoding_rs::UTF_8);
-            Ok(from_bytes(bytes, encoding))
+    let Some(bytes) = raw_source_bytes(repo_path, path, source)? else {
+        return Ok(missing());
+    };
+    let repo = open_git2(repo_path).ok();
+    let encoding = repo
+        .as_ref()
+        .map(super::text_encoding::repo_encoding)
+        .unwrap_or(encoding_rs::UTF_8);
+    let blob_repo = repo
+        .as_ref()
+        .filter(|_| !matches!(source, FileContentSource::WorkingTree));
+    if let Some(repo) = blob_repo {
+        if let Some(pointer) = super::lfs_object::parse_pointer(&bytes) {
+            if let Some(object) = super::lfs_object::local_object(repo, &pointer) {
+                if pointer.size > DIFF_MAX_FILE_BYTES {
+                    return Ok(FileContent {
+                        content: String::new(),
+                        is_binary: false,
+                        size: pointer.size,
+                        missing: false,
+                        truncated: true,
+                    });
+                }
+                if let Ok(content) = std::fs::read(object) {
+                    return Ok(from_bytes(content, encoding));
+                }
+            }
         }
-        None => Ok(missing()),
     }
+    Ok(from_bytes(bytes, encoding))
 }
 
 #[cfg(test)]

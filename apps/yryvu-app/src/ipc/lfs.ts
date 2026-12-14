@@ -2,6 +2,8 @@
 
 import { invoke } from "@tauri-apps/api/core";
 
+import type { FileContentSource } from "./diff";
+
 /// Mirrors `yryvu_bridge::repo::lfs::LfsStatus`.
 export interface LfsStatus {
   /// `git lfs version` output, or null when git-lfs isn't installed.
@@ -42,4 +44,19 @@ export type LfsAction = "fetch" | "checkout" | "pull" | "push" | "prune";
 
 export function lfsRun(repoPath: string, action: LfsAction): Promise<void> {
   return invoke<void>("lfs_run", { repoPath, action });
+}
+
+/// Download one LFS file shown in the diff. For the working tree its
+/// pointer file is replaced with the content.
+export function lfsDownload(
+  repoPath: string,
+  path: string,
+  source: FileContentSource,
+): Promise<void> {
+  return invoke<void>("lfs_download", { repoPath, path, source });
+}
+
+/// Which of `paths` `.gitattributes` stores with LFS.
+export function lfsTrackedPaths(repoPath: string, paths: string[]): Promise<string[]> {
+  return invoke<string[]>("lfs_tracked_paths", { repoPath, paths });
 }

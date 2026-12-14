@@ -48,3 +48,27 @@ pub async fn lfs_pull(repo_path: String) -> Result<(), String> {
 pub async fn lfs_run(repo_path: String, action: LfsAction) -> Result<(), String> {
     blocking(move || lfs::lfs_run(&PathBuf::from(repo_path), action)).await
 }
+
+/// The diff's Download button: fetch one LFS file's object (and, for the
+/// working tree, replace its pointer file).
+#[tauri::command]
+pub async fn lfs_download(
+    repo_path: String,
+    path: String,
+    source: crate::backend::FileContentSource,
+) -> Result<(), String> {
+    blocking(move || {
+        crate::repo::lfs_object::lfs_download(&PathBuf::from(repo_path), &path, &source)
+    })
+    .await
+}
+
+/// Which of `paths` are stored with LFS (the file list's LFS badge).
+#[tauri::command]
+pub async fn lfs_tracked_paths(
+    repo_path: String,
+    paths: Vec<String>,
+) -> Result<Vec<String>, String> {
+    blocking(move || crate::repo::lfs_object::lfs_tracked_paths(&PathBuf::from(repo_path), &paths))
+        .await
+}

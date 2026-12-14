@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { type JSX, Show } from "solid-js";
+import { createSignal, type JSX, Show } from "solid-js";
 
 import type { FileDiff } from "../../ipc";
 
@@ -32,21 +32,52 @@ export function BinaryDiffView(props: SpecialViewProps): JSX.Element {
 }
 
 /// Git LFS pointer placeholder (research doc 07 + #21). Shows the object
-/// size with a Download button that stays disabled until LFS transfer
-/// lands (#21, blocked on gix-lfs). Detection is a post-load check on the
-/// file content — see `parseLfsPointer`.
-export function LfsPointerView(props: { size: number }): JSX.Element {
+/// size and a Download button that fetches this one file through
+/// git-lfs; the parent refreshes the view when it's done. Detection is a
+/// post-load check on the file content — see `parseLfsPointer`.
+export function LfsPointerView(props: {
+  size: number;
+  onDownload?: () => Promise<void>;
+}): JSX.Element {
+  const [busy, setBusy] = createSignal(false);
+  async function download() {
+    if (!props.onDownload || busy()) return;
+    setBusy(true);
+    try {
+      await props.onDownload();
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <div class="diff-file__special diff-file__special--lfs">
       <span class="diff-file__special-title">LFS object ({formatBytes(props.size)})</span>
       <button
         type="button"
         class="diff-file__special-btn"
-        disabled
-        title="LFS transfer is not yet supported (#21)"
+        disabled={!props.onDownload || busy()}
+        onClick={download}
       >
-        Download
+        {busy() ? "Downloading…" : "Download"}
       </button>
+    </div>
+  );
+}
+
+/// Content mode for a file whose full content can't be shown as text:
+/// a downloaded LFS binary, or one over the size cap.
+export function ContentPlaceholder(props: {
+  isBinary: boolean;
+  size: number;
+}): JSX.Element {
+  return (
+    <div class="diff-file__special diff-file__special--binary">
+      <span class="diff-file__special-title">
+        {props.isBinary ? "Binary file" : "File too large to show"}
+      </span>
+      <Show when={props.size > 0}>
+        <span class="diff-file__special-meta">{formatBytes(props.size)}</span>
+      </Show>
     </div>
   );
 }

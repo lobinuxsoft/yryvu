@@ -54,7 +54,12 @@ non-obvious conventions.
   libgit2/gix, which ignore `filter=lfs`. #555 shipped the core, #556 the
   toolbar LFS button (Fetch/Checkout/Pull/Push/Prune, shown only when git-lfs
   is installed and the repo is initialized), the file menu's Track entries and
-  the post-clone "Pull all LFS files now?" toast.
+  the post-clone "Pull all LFS files now?" toast. The rest of #21: the diff's
+  Download button fetches one file (`repo/lfs_object.rs`; committed and staged
+  versions then show their content from the local LFS cache, the image viewer
+  too), file rows carry an LFS badge, and transfers report bytes through
+  `GIT_LFS_PROGRESS` (`repo/lfs_progress.rs`, the `lfs-progress` event and one
+  loading toast).
 - **Backlog hygiene owed:** 6 open issues sit in no wave (#231 Add Worktree,
   #38, #99, #101, #108, #233) and #27 (theme system) is likely already
   satisfied by Wave 8 — triage them into a wave or close them. (#437 closed via

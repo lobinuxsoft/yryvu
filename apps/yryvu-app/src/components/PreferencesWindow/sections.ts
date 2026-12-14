@@ -7,8 +7,8 @@
  * to a label, an icon, and a panel component that lazy-renders when the
  * section is active.
  *
- * Panels with a tracking issue have their `issue` field set so the
- * Placeholder panel can link back to it.
+ * Panels with a tracking issue have their `issue` field set, for
+ * reference.
  */
 
 import type { JSX } from "solid-js";
@@ -21,9 +21,9 @@ import {
   IconCode,
   IconCodeCommit,
   IconFilter,
-  IconFlask,
   IconGear,
   IconKey,
+  IconKeyboard,
   IconLayers,
   IconListOl,
   IconPalette,
@@ -34,16 +34,18 @@ import {
   IconTools,
   IconUsers,
 } from "../Icons";
-import { Placeholder } from "./panels/Placeholder";
 import { GeneralPanel } from "./panels/General";
 import { UiPanel } from "./panels/Ui";
-import { ExperimentalPanel } from "./panels/Experimental";
 import { IntegrationsPanel } from "./panels/Integrations";
 import { NotificationsPanel } from "./panels/Notifications";
 import { ToolsPanel } from "./panels/Tools";
 import { CommitPanel } from "./panels/Commit";
+import { ConflictDetectionPanel } from "./panels/ConflictDetection";
 import { EditorPanel } from "./panels/Editor";
+import { EncodingPanel } from "./panels/Encoding";
 import { IssueTrackerPanel } from "./panels/IssueTracker";
+import { KeyboardShortcutsPanel } from "./panels/KeyboardShortcuts";
+import { LfsPanel } from "./panels/Lfs";
 import { GitHooksPanel } from "./panels/GitHooks";
 import { GpgPanel } from "./panels/Gpg";
 import { GitflowPanel } from "./panels/Gitflow";
@@ -57,7 +59,7 @@ export interface SectionDef {
   label: string;
   icon: () => JSX.Element;
   panel: () => JSX.Element;
-  /** Tracking issue, surfaced by the Placeholder panel. */
+  /** Tracking issue for the section. */
   issue?: number;
 }
 
@@ -82,21 +84,14 @@ export const SECTIONS: readonly SectionDef[] = [
     id: "encoding",
     label: "Encoding",
     icon: IconText,
-    panel: () => Placeholder({ section: "Encoding" }),
+    panel: EncodingPanel,
   },
   {
     id: "conflict_detection",
     label: "Conflict detection",
     icon: IconAlertCircle,
-    panel: () => Placeholder({ section: "Conflict detection", issue: 106 }),
+    panel: ConflictDetectionPanel,
     issue: 106,
-  },
-  {
-    id: "experimental",
-    label: "Experimental",
-    icon: IconFlask,
-    panel: ExperimentalPanel,
-    issue: 107,
   },
   {
     id: "gpg",
@@ -134,10 +129,17 @@ export const SECTIONS: readonly SectionDef[] = [
     issue: 306,
   },
   {
+    id: "keybindings",
+    label: "Keyboard shortcuts",
+    icon: IconKeyboard,
+    panel: KeyboardShortcutsPanel,
+    issue: 108,
+  },
+  {
     id: "lfs",
     label: "Git LFS",
     icon: IconArchive,
-    panel: () => Placeholder({ section: "Git LFS", issue: 21 }),
+    panel: LfsPanel,
     issue: 21,
   },
   {

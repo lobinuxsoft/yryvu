@@ -44,7 +44,10 @@ use serde::{Deserialize, Serialize};
 pub struct EditorPreferences {
     #[serde(default)]
     pub eol_character: EolCharacter,
-    #[serde(default)]
+    /// Wrap long lines in the diff (GitKraken applies its editor word
+    /// wrap to the hunk diff too). On by default: the diff always
+    /// wrapped before this option was wired.
+    #[serde(default = "default_true")]
     pub word_wrap: bool,
     #[serde(default = "default_tab_size")]
     pub tab_size: u8,
@@ -58,7 +61,7 @@ impl Default for EditorPreferences {
     fn default() -> Self {
         Self {
             eol_character: EolCharacter::default(),
-            word_wrap: false,
+            word_wrap: true,
             tab_size: default_tab_size(),
             show_line_numbers: true,
             syntax_highlighting: true,

@@ -18,7 +18,10 @@ use serde::{Deserialize, Serialize};
 /// (Workspaces, Launchpad), telemetry-related (Analytics / BugReporting),
 /// terminal-specific (`GitkrakenTerminal`, `WindowsShPathLocation`)
 /// or owned by another cluster (`InitialCommitsToShowInGraph` →
-/// graph #155) are deliberately absent.
+/// graph #155) are deliberately absent. Squash on merge, delete `.orig`
+/// after merge and remember tabs were dropped: nothing read them, and an
+/// older preferences file that still has them loads fine (serde skips
+/// unknown keys).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct GeneralPreferences {
@@ -32,12 +35,15 @@ pub struct GeneralPreferences {
     pub auto_update_submodules: bool,
     #[serde(default = "default_true")]
     pub conflict_detection_enabled: bool,
+    /// Branch patterns to check the current branch against, first match
+    /// wins. Empty: the remote's default branch, then main, then master.
+    #[serde(default)]
+    pub conflict_detection_targets: Vec<String>,
+    /// Branch patterns never checked.
+    #[serde(default)]
+    pub conflict_detection_excluded: Vec<String>,
     #[serde(default = "default_branch_name")]
     pub default_branch_name: String,
-    #[serde(default)]
-    pub delete_orig_after_merge: bool,
-    #[serde(default)]
-    pub squash_on_merge: bool,
     #[serde(default = "default_true")]
     pub open_file_in_host: bool,
     #[serde(default = "default_true")]
@@ -46,10 +52,23 @@ pub struct GeneralPreferences {
     pub longpaths: bool,
     #[serde(default = "default_true")]
     pub git_config_default: bool,
-    #[serde(default = "default_true")]
-    pub remember_tabs: bool,
     #[serde(default)]
     pub use_extended_logging: bool,
+    /// Suppresses the force-push-with-lease confirmation once the user
+    /// ticks "Don't ask again" in it. Port of GK's app-level
+    /// `forcePushSkipSecondWarning` (bundle:10786343), which is the only
+    /// git-destructive confirmation GitKraken lets you skip — the lease
+    /// is what makes that safe, since a moved remote blocks the push
+    /// instead of overwriting it. Nothing that can actually lose work
+    /// (force pull, discard, reset, ref deletion) is suppressible, here
+    /// or there.
+    #[serde(default)]
+    pub force_push_skip_second_warning: bool,
+    /// Set once the first-run tutorial (#101) is finished or skipped, so
+    /// it doesn't open again on its own. Help → Show Tutorial still runs
+    /// it.
+    #[serde(default)]
+    pub tutorial_dismissed: bool,
 }
 
 impl Default for GeneralPreferences {
@@ -60,15 +79,16 @@ impl Default for GeneralPreferences {
             auto_prune: true,
             auto_update_submodules: false,
             conflict_detection_enabled: true,
+            conflict_detection_targets: Vec::new(),
+            conflict_detection_excluded: Vec::new(),
             default_branch_name: default_branch_name(),
-            delete_orig_after_merge: false,
-            squash_on_merge: false,
             open_file_in_host: true,
             open_url_in_host: true,
             longpaths: true,
             git_config_default: true,
-            remember_tabs: true,
             use_extended_logging: false,
+            force_push_skip_second_warning: false,
+            tutorial_dismissed: false,
         }
     }
 }

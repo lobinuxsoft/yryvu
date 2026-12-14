@@ -57,6 +57,18 @@ Yryvu handles several classes of sensitive data:
 3. Revoke OAuth grants you no longer use from your provider's settings page.
 4. Keep the application updated (release notes call out security fixes explicitly).
 
+## Known Limitations
+
+Checked on 2026-12-14 with `cargo audit`. Everything fixable inside the current version ranges is fixed. These findings remain, and each has its reason in [`.cargo/audit.toml`](.cargo/audit.toml):
+
+- **gix 0.68** pulls in gix-features without SHA-1 collision detection, plus smaller issues in gix-date, gix-worktree-state and faster-hex. The fix is a gix major upgrade, tracked as a follow-up. Yryvu checks out files through git2, not gix-worktree-state.
+- **git2 0.19** has three unsoundness advisories in APIs Yryvu doesn't call (`Remote::list()`, buffer-created blame hunks, `Buf`). The fix is git2 0.21, tracked as a follow-up.
+- **ssh-key 0.6** (key generation and SSH commit signing) depends on `rsa`, `crypto-bigint` and `curve25519-dalek` versions with timing or AVX-512 advisories. The fixed versions need ssh-key 0.7, which isn't a stable release yet. These affect local key operations only.
+- **Tauri 2's own dependencies** (quick-xml, glib 0.18, zbus/zvariant, proc-macro-error) move when Tauri moves.
+- **chrono** is marked unmaintained, with no replacement published.
+
+Release builds are made by GitHub Actions pinned to commit SHAs, and workflows run with read-only tokens except for the steps that publish a release.
+
 ## Recognition
 
 Contributors who responsibly report valid issues will be credited in release notes (unless they prefer anonymity).

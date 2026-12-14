@@ -7,7 +7,8 @@ export type MainView =
   | "diff"
   | "prDetail"
   | "issueDetail"
-  | "fileHistory";
+  | "fileHistory"
+  | "activity";
 export const [mainView, setMainView] = createSignal<MainView>("graph");
 
 export type SelectedDiffFile =

@@ -41,6 +41,7 @@ pub mod editor;
 pub mod general;
 pub mod gpg;
 pub mod issue_tracker;
+pub mod keybindings_file;
 pub mod layout;
 pub mod notifications;
 pub mod ssh;
@@ -54,7 +55,7 @@ pub use editor::{EditorPreferences, EolCharacter};
 pub use general::GeneralPreferences;
 pub use gpg::GpgPreferences;
 pub use issue_tracker::IssueTrackerPreferences;
-pub use layout::{DetailPanelLayout, LayoutPreferences, LeftSidebarLayout};
+pub use layout::{CommitRegionLayout, DetailPanelLayout, LayoutPreferences, LeftSidebarLayout};
 pub use notifications::NotificationsPreferences;
 pub use ssh::SshPreferences;
 pub use submodules::SubmodulesPreferences;
@@ -64,6 +65,7 @@ pub use tools::{
 };
 pub use ui::{AnimationMode, Density, ThemeId, UiPreferences};
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -125,6 +127,11 @@ pub struct Preferences {
     pub submodules: SubmodulesPreferences,
     #[serde(default)]
     pub layout: LayoutPreferences,
+    /// Keyboard shortcut overrides (#108): command id → its combos, in
+    /// Tauri accelerator syntax. An empty list removes the shortcut; ids
+    /// that aren't here keep their defaults.
+    #[serde(default)]
+    pub keybindings: BTreeMap<String, Vec<String>>,
 }
 
 impl Default for Preferences {
@@ -143,6 +150,7 @@ impl Default for Preferences {
             ssh: SshPreferences::default(),
             submodules: SubmodulesPreferences::default(),
             layout: LayoutPreferences::default(),
+            keybindings: BTreeMap::new(),
         }
     }
 }

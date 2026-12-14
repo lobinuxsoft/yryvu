@@ -33,6 +33,9 @@
 //! is exactly the step gix-index still owes us.
 
 mod commit;
+mod commit_hooks;
+#[cfg(test)]
+mod commit_hooks_tests;
 mod diff;
 mod partial;
 mod sign;
@@ -40,16 +43,15 @@ mod stage;
 mod status;
 mod types;
 
-pub use commit::{
-    amend_commit, commit_and_push, commit_staged, create_commit, head_commit_message,
-};
+pub use commit::{commit_and_push, create_commit, head_commit_message};
 pub use diff::{diff_staged, diff_unstaged};
 pub use partial::{
     discard_hunks, discard_lines, stage_hunks, stage_lines, unstage_hunks, unstage_lines, LineRange,
 };
 pub use sign::{
     export_gpg_public_key, generate_gpg_key, inspect_config as inspect_sign_config, list_gpg_keys,
-    set_signing_key, GenerateKeyRequest, GeneratedKey, GpgKeyInfo, SignConfig, SignFormat,
+    set_signing_key, sign_bytes, GenerateKeyRequest, GeneratedKey, GpgKeyInfo, SignConfig,
+    SignFormat,
 };
 pub use stage::{
     discard_all, discard_paths, stage_all, stage_filemode, stage_files, unstage_all,

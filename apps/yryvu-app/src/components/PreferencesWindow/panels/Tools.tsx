@@ -4,6 +4,8 @@ import { createEffect, createSignal, type JSX } from "solid-js";
 
 import type { ExternalTerminal } from "../../../ipc";
 import { preferences, updatePreferences } from "../../../state/preferences";
+import { repoPath } from "../../../state";
+import { openExternalTerminalForRepo } from "../../AppShell/externalTerminal";
 
 /// Empty or whitespace-only strings collapse to `null` so users can
 /// clear a field by selecting + deleting. The backend treats `null` as
@@ -25,12 +27,14 @@ function normalize(raw: string): string | null {
 export function ToolsPanel(): JSX.Element {
   const [pathLocal, setPathLocal] = createSignal("");
   const [argsLocal, setArgsLocal] = createSignal("");
+  const [shellLocal, setShellLocal] = createSignal("");
 
   createEffect(() => {
     const prefs = preferences();
     if (!prefs) return;
     setPathLocal(prefs.tools.externalTerminal.path ?? "");
     setArgsLocal(prefs.tools.externalTerminal.args ?? "");
+    setShellLocal(prefs.tools.embeddedShell ?? "");
   });
 
   const persist = (next: Partial<ExternalTerminal>) => {
@@ -52,9 +56,12 @@ export function ToolsPanel(): JSX.Element {
     <div class="preferences__section-body">
       <h3 class="preferences__section-title">External terminal</h3>
       <p class="ui-panel__helper">
-        Yryvu launches your terminal of choice from the toolbar and
-        context menus. Leave a field blank to clear it — launches with
-        no path configured surface an error toast instead of guessing.
+        View &gt; Open External Terminal opens this terminal in the current
+        repository. Examples: <code>/usr/bin/gnome-terminal</code> with{" "}
+        <code>--working-directory={"{cwd}"}</code> on Linux,{" "}
+        <code>/usr/bin/open</code> with <code>-a Terminal {"{cwd}"}</code>{" "}
+        on macOS, <code>wt.exe</code> with <code>-d {"{cwd}"}</code> on
+        Windows.
       </p>
 
       <div class="tools-panel__field">
@@ -97,6 +104,47 @@ export function ToolsPanel(): JSX.Element {
         <p class="ui-panel__helper">
           Shell-quoted arguments. <code>{"{cwd}"}</code> is replaced with
           the repository path at launch time.
+        </p>
+      </div>
+
+      <button
+        type="button"
+        class="ui-panel__btn ui-panel__btn--secondary"
+        disabled={!ready() || !repoPath() || !pathLocal().trim()}
+        onClick={() => void openExternalTerminalForRepo()}
+      >
+        Open in current repository
+      </button>
+
+      <h3 class="preferences__section-title">Integrated terminal</h3>
+      <p class="ui-panel__helper">
+        The Terminal panel (toolbar button or <code>Ctrl+`</code>) opens a
+        shell in the current repository. Leave this blank to use your
+        system shell: <code>$SHELL</code> on Linux and macOS, PowerShell
+        on Windows.
+      </p>
+
+      <div class="tools-panel__field">
+        <label class="ui-panel__label" for="tools-panel-shell">
+          Shell
+        </label>
+        <input
+          id="tools-panel-shell"
+          class="tools-panel__input"
+          type="text"
+          placeholder="/bin/zsh"
+          value={shellLocal()}
+          disabled={!ready()}
+          onInput={(e) => setShellLocal(e.currentTarget.value)}
+          onChange={(e) =>
+            void updatePreferences({
+              tools: { embeddedShell: normalize(e.currentTarget.value) },
+            })
+          }
+        />
+        <p class="ui-panel__helper">
+          Program name or absolute path. New terminals use it; restart an
+          open one to switch.
         </p>
       </div>
     </div>

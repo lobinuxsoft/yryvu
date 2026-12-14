@@ -11,7 +11,11 @@ import {
 
 import {
   exportGpgPublicKey,
+  globalGitSettings,
   listGpgKeys,
+  setGlobalGitSetting,
+  type GlobalGitKey,
+  type GlobalGitSettings,
   type GpgKeyInfo,
   type GpgPreferences,
 } from "../../../ipc";
@@ -27,37 +31,54 @@ function normalize(raw: string): string | null {
 
 type BoolField = Exclude<keyof GpgPreferences, "signingKeyId">;
 
+/// Each toggle is kept in Yryvu's preferences; the ones with a `git`
+/// entry are also written to the global `.gitconfig`, and their state
+/// is read back from there, so Git in the terminal behaves the same.
 const TOGGLES: ReadonlyArray<{
   field: BoolField;
   label: string;
   hint: string;
+  git?: {
+    key: GlobalGitKey;
+    on: string;
+    read: (g: GlobalGitSettings) => boolean;
+  };
 }> = [
   {
     field: "signCommitsByDefault",
     label: "Sign commits by default",
-    hint: "Adds the equivalent of -S / --gpg-sign to every commit.",
+    hint: "Starts every commit with Sign commit ticked in the commit panel.",
   },
   {
     field: "signTagsByDefault",
     label: "Sign tags by default",
-    hint: "Adds -s / --sign to every tag creation.",
+    hint: "Signs every annotated tag, from Yryvu or the terminal (tag.forceSignAnnotated).",
+    git: {
+      key: "tag.forceSignAnnotated",
+      on: "true",
+      read: (g) => g.forceSignAnnotated === true,
+    },
   },
   {
     field: "sshSigningEnabled",
-    label: "Use SSH signing (gpg.format=ssh)",
-    hint: "Requires Git 2.34+ and a configured SSH signing key.",
+    label: "Use SSH signing",
+    hint: "Sign with an SSH key instead of GPG (gpg.format=ssh). Put the path of your SSH public key in Key identifier. Needs Git 2.34 or newer.",
+    git: {
+      key: "gpg.format",
+      on: "ssh",
+      read: (g) => g.gpgFormat === "ssh",
+    },
   },
 ];
 
 /**
  * GPG signing preferences panel (issue #104, subset).
  *
- * Stores the free-form signing key identifier (fingerprint / email /
- * blank for Git default) plus three sign-by-default toggles. Out of
- * scope (locked at issue level): keyring enumeration via `gpg`,
- * passphrase caching, test-sign button, and per-profile bindings —
- * all need either shelling out to the `gpg` binary or the profile
- * system from #22, which has not landed.
+ * Like GitKraken, the signing key, the SSH format and tag signing are
+ * written to the global `.gitconfig` (`user.signingkey`, `gpg.format`,
+ * `tag.forceSignAnnotated`) and read back from it; "Sign commits by
+ * default" only presets the commit panel's Sign checkbox. Keys can be
+ * picked from the gpg keyring, generated, and exported.
  *
  * Toggle rows reuse `.notifications-panel__*` styling, key-id input
  * reuses `.tools-panel__input` — both shapes are identical to the
@@ -75,17 +96,40 @@ export function GpgPanel(): JSX.Element {
   const [keyring] = createResource<GpgKeyInfo[], number>(keyringNonce, () =>
     listGpgKeys().catch(() => [] as GpgKeyInfo[]),
   );
+  // The global `.gitconfig` is the source of truth for the key, the
+  // format and tag signing; Git and the terminal read the same file.
+  const [git, { refetch: refetchGit }] = createResource<GlobalGitSettings | null>(
+    () => globalGitSettings().catch(() => null),
+  );
 
   createEffect(() => {
     const prefs = preferences();
-    if (!prefs) return;
-    setKeyIdLocal(prefs.gpg.signingKeyId ?? "");
+    if (!prefs || git.loading) return;
+    setKeyIdLocal(git()?.signingKey ?? prefs.gpg.signingKeyId ?? "");
   });
 
   const persist = (patch: Partial<GpgPreferences>) => {
     if (!preferences()) return;
     void updatePreferences({ gpg: patch });
   };
+
+  async function writeGit(key: GlobalGitKey, value: string | null) {
+    try {
+      await setGlobalGitSetting(key, value);
+    } catch (e) {
+      notify.error("Could not update your Git config", {
+        message: String(e),
+        category: "commit",
+      });
+    }
+    await refetchGit();
+  }
+
+  async function saveKey(raw: string) {
+    const value = normalize(raw);
+    persist({ signingKeyId: value });
+    await writeGit("user.signingkey", value);
+  }
 
   const ready = () => preferences() !== undefined;
   const hasKey = () => keyIdLocal().trim().length > 0;
@@ -109,19 +153,27 @@ export function GpgPanel(): JSX.Element {
     }
   }
 
-  const boolValue = (field: BoolField): boolean => {
+  const boolValue = (row: (typeof TOGGLES)[number]): boolean => {
+    const g = git();
+    if (row.git && g) return row.git.read(g);
     const prefs = preferences();
-    return prefs ? prefs.gpg[field] : false;
+    return prefs ? prefs.gpg[row.field] : false;
+  };
+
+  const setToggle = (row: (typeof TOGGLES)[number], checked: boolean) => {
+    persist({ [row.field]: checked });
+    if (row.git) void writeGit(row.git.key, checked ? row.git.on : null);
   };
 
   return (
     <div class="preferences__section-body">
       <h3 class="preferences__section-title">Signing key</h3>
       <p class="ui-panel__helper">
-        Identifier for the key Git should use when signing — a GPG
-        fingerprint, a <code>name@example.com</code> address, or an SSH
-        public-key path. Leave empty to defer to Git's own{" "}
-        <code>user.signingkey</code> resolution.
+        The key Git signs with: a GPG fingerprint, a{" "}
+        <code>name@example.com</code> address, or the path of an SSH public
+        key. It's saved as <code>user.signingkey</code> in your global{" "}
+        <code>.gitconfig</code>, so Git in the terminal uses it too. A
+        repository's own setting still wins inside that repository.
       </p>
 
       <div class="tools-panel__field">
@@ -136,9 +188,7 @@ export function GpgPanel(): JSX.Element {
           value={keyIdLocal()}
           disabled={!ready()}
           onInput={(e) => setKeyIdLocal(e.currentTarget.value)}
-          onChange={(e) =>
-            persist({ signingKeyId: normalize(e.currentTarget.value) })
-          }
+          onChange={(e) => void saveKey(e.currentTarget.value)}
         />
       </div>
 
@@ -158,7 +208,14 @@ export function GpgPanel(): JSX.Element {
                 }
                 onClick={() => {
                   setKeyIdLocal(k.fingerprint);
-                  persist({ signingKeyId: k.fingerprint });
+                  void (async () => {
+                    await saveKey(k.fingerprint);
+                    // A key from the gpg keyring signs with GPG, not SSH.
+                    if (git()?.gpgFormat === "ssh") {
+                      persist({ sshSigningEnabled: false });
+                      await writeGit("gpg.format", null);
+                    }
+                  })();
                 }}
               >
                 <span class="gpg-panel__keyring-uid">{k.uid}</span>
@@ -215,11 +272,9 @@ export function GpgPanel(): JSX.Element {
               <input
                 type="checkbox"
                 class="notifications-panel__toggle"
-                checked={boolValue(row.field)}
-                disabled={!ready()}
-                onChange={(e) =>
-                  persist({ [row.field]: e.currentTarget.checked })
-                }
+                checked={boolValue(row)}
+                disabled={!ready() || git.loading}
+                onChange={(e) => setToggle(row, e.currentTarget.checked)}
               />
               <span class="notifications-panel__label">
                 <span class="notifications-panel__label-text">{row.label}</span>

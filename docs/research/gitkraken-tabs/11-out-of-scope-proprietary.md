@@ -6,7 +6,7 @@ These tab subsystem features surface in the bundle but **do not get ported** to 
 
 **Bundle**: `tabTypes.CLI = "CLI"` (bundle:228933), `tabTypesThatCanHaveATerminal = [REPO]` (bundle:228942 — REPO tabs can host an embedded terminal pane).
 
-**Why skip**: yryvu ships no terminal. The embedded-terminal feature is tracked separately in **#25** and is currently `priority:low`. Skipping CLI as a tab type doesn't block #25 — when/if a terminal lands, it'll be a pane inside the REPO tab (matches GK), not a top-level tab type.
+**Why skip**: yryvu's terminal (**#25**) is a panel docked inside the REPO tab (matches GK's `tabTypesThatCanHaveATerminal = [REPO]`), not a top-level tab type, so a CLI tab adds nothing.
 
 **Implication**: yryvu's `TabType` union omits `CLI`. The strip never renders a CLI pill. The dropdown menu's "New tab types" section omits CLI.
 
@@ -62,7 +62,7 @@ A yryvu-native version of this surface would be **#99** (per-repo PR review mode
 
 | Feature | Bundle ref | Skip reason | Yryvu replacement |
 |---|---|---|---|
-| `CLI` tab type | 228933 | no terminal | none (terminal is #25, separate scope) |
+| `CLI` tab type | 228933 | terminal is a REPO-tab panel | Terminal panel (#25) |
 | `FOCUS_VIEW` permanent tab | 228938 | proprietary Launchpad | none |
 | Cloud patches | various | proprietary | none |
 | Telemetry calls | 1570 | no telemetry | drop |

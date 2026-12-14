@@ -3,15 +3,24 @@
 import { createEffect, createMemo, createSignal, For, on, Show } from "solid-js";
 import { createVirtualizer } from "@tanstack/solid-virtual";
 
-import type { FileDiff } from "../../ipc/diff";
+import type { FileDiffMeta } from "../../ipc/diff";
+import { lfsTrack } from "../../ipc";
 import {
+  lfsReady,
   openDiffTab,
   openFileHistory,
   openStagingDiffTab,
+  refreshLfsStatus,
+  refreshWorkingTree,
+  repoPath,
+  repoState,
   setFileViewMode,
 } from "../../state";
+import { notify } from "../Notifications";
 import { ContextMenu, type ContextMenuItem } from "../ContextMenu";
 import { FileListToolbar } from "./FileListToolbar";
+import { createLfsPaths } from "./lfsBadge";
+import { lfsTrackEntries } from "./lfsTrack";
 import { LoadingSkeleton } from "./LoadingSkeleton";
 import { Row, ROW_HEIGHT } from "./Row";
 import {
@@ -24,6 +33,7 @@ import {
   isDirCollapsed,
   isFileForcedVisible,
   resetRevState,
+  sortDescending,
   toggleDirCollapsed,
 } from "./store";
 import {
@@ -56,7 +66,7 @@ export interface FileListProps {
   /// state (collapsed dirs, forced-visible files).
   revKey: string;
   listType: FileListType;
-  files: FileDiff[];
+  files: FileDiffMeta[];
   activeFilePath: string | undefined;
   onSelectFile: (path: string) => void;
   /// Optional per-file action buttons (Stage / Discard / Unstage). Working-
@@ -98,6 +108,7 @@ const OVERSCAN_ROWS = 10;
 ///     loading skeleton so the virtualizer never observes a dead ref.
 export function FileList(props: FileListProps) {
   const isTree = () => displayTree(props.repoId);
+  const isDescending = () => sortDescending(props.repoId);
   const filter = () => filterQuery(props.repoId);
 
   // Drop collapsed-dir / forced-visible state whenever the rev or display
@@ -146,14 +157,21 @@ export function FileList(props: FileListProps) {
     return !isDirCollapsed(props.repoId, props.revKey, isTree(), dirPath);
   };
 
-  // Tree is memoized on `props.files` — rebuilt once per diff response.
-  const tree = createMemo(() => buildTreeFromPaths(props.files));
+  // Tree is memoized on `props.files` — rebuilt once per diff response,
+  // plus once per sort flip (the direction is baked into sibling order).
+  const tree = createMemo(() => buildTreeFromPaths(props.files, isDescending()));
+  const isLfs = createLfsPaths(() => props.files);
   const allDirPaths = createMemo(() => collectDirPaths(tree()));
+
+  /// Drives the inline header's label the same way the toolbar's does:
+  /// derived live from the collapsed set, never a stored flag.
+  const sectionCollapsed = () =>
+    hasAnyCollapsed(props.repoId, props.revKey, isTree());
 
   // Flattened visible rows — 1:1 with GK's `makeGetFlattenedViewFromTreeView`.
   const rows = createMemo<FlatRow[]>(() => {
     if (isTree()) return flattenTree(tree(), isDirExpanded, isFileVisible);
-    return flattenFlat(props.files, isFileVisible);
+    return flattenFlat(props.files, isFileVisible, isDescending());
   });
 
   const onClick = (row: FlatRow) => {
@@ -202,6 +220,7 @@ export function FileList(props: FileListProps) {
         onClick={() => onClick(p.row)}
         actions={props.rowActions}
         onContextMenu={openMenuForFile}
+        lfs={p.row.kind === "file" && isLfs(p.row.path)}
       />
     </div>
   );
@@ -238,8 +257,43 @@ export function FileList(props: FileListProps) {
           setFileViewMode("blame");
         },
       },
+      ...lfsMenuItems(path),
     ];
     setMenu({ x: e.clientX, y: e.clientY, items });
+  }
+
+  /// GitKraken's LFS submenu on a changed file, as plain entries after a
+  /// separator (the menu has no submenus). Only for working-tree lists,
+  /// with LFS set up and no merge, rebase or conflict in progress.
+  function lfsMenuItems(path: string): ContextMenuItem[] {
+    const repo = repoPath();
+    if (props.listType === "committed" || !repo || !lfsReady()) return [];
+    if (repoState()?.kind !== "clean") return [];
+    const entries = lfsTrackEntries(path);
+    if (entries.length === 0) return [];
+    return [
+      { type: "separator" },
+      ...entries.map((entry) => ({
+        label: entry.label,
+        onSelect: () => {
+          lfsTrack(repo, entry.pattern)
+            .then(() => {
+              notify.success(`Tracking ${entry.pattern} with LFS`, {
+                message: "Commit .gitattributes so others use LFS too.",
+                category: "repoObject",
+              });
+              refreshLfsStatus();
+              refreshWorkingTree();
+            })
+            .catch((err) =>
+              notify.error("Could not track the file with LFS", {
+                message: String(err),
+                category: "repoObject",
+              }),
+            );
+        },
+      })),
+    ];
   }
 
   return (
@@ -247,14 +301,42 @@ export function FileList(props: FileListProps) {
       <Show when={!props.hideToolbar}>
         <FileListToolbar
           repoId={props.repoId}
-          allExpanded={
-            !hasAnyCollapsed(props.repoId, props.revKey, isTree())
-          }
+          allExpanded={!sectionCollapsed()}
           onExpandAll={() => expandAllDirs(props.repoId, props.revKey, isTree())}
           onCollapseAll={() =>
             collapseAllDirs(props.repoId, props.revKey, isTree(), allDirPaths())
           }
         />
+      </Show>
+      {/* GK's `FileNodeListHeader` (bundle 7270890): a single toggling
+          text button at the top of the tree region, gated on
+          `isTreeView && treeViewHasDirectories`. It is GK's ONLY
+          expand/collapse control — there is none in its toolbar.
+
+          yryvu keeps its toolbar variant, so rendering both would put two
+          identical controls in the committed view. The inline one appears
+          exactly where the toolbar one can't reach: the working-tree
+          sections, whose shared toolbar button fires for Unstaged and
+          Staged at once. `hideToolbar` is that condition. */}
+      <Show when={props.hideToolbar && isTree() && allDirPaths().length > 0}>
+        <div class="file-list__inline-header">
+          <button
+            type="button"
+            class="file-list__inline-expand"
+            onClick={() =>
+              sectionCollapsed()
+                ? expandAllDirs(props.repoId, props.revKey, isTree())
+                : collapseAllDirs(
+                    props.repoId,
+                    props.revKey,
+                    isTree(),
+                    allDirPaths(),
+                  )
+            }
+          >
+            {sectionCollapsed() ? "Expand All" : "Collapse All"}
+          </button>
+        </div>
       </Show>
       <Show when={props.loading && props.files.length === 0}>
         <LoadingSkeleton />

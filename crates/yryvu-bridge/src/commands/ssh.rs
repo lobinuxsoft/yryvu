@@ -74,3 +74,23 @@ pub async fn read_ssh_public_key(private_key_path: String) -> Result<String, Str
     .await
     .map_err(|e| e.to_string())?
 }
+
+/// Deliver the user's answer to a Trust-On-First-Use prompt (#508). A
+/// fetch/push blocked on an unknown SSH host is waiting on this; `accept`
+/// unblocks it (the key is then appended to `known_hosts`), `false`
+/// aborts the operation. Fire-and-forget — an unknown or stale session
+/// id is a no-op. Not spawn_blocking: it only signals a channel.
+#[tauri::command]
+pub fn ssh_tofu_resolve(session_id: String, accept: bool) {
+    crate::repo::remote::tofu::resolve(&session_id, accept);
+}
+
+/// Deliver the passphrase for an encrypted SSH key (#508). The fetch or
+/// push that asked is blocked on this; `None` (cancel) skips the key and
+/// lets the operation try the next credential. The passphrase is held in
+/// memory for that one operation and never stored. Not spawn_blocking: it
+/// only signals a channel.
+#[tauri::command]
+pub fn ssh_passphrase_resolve(session_id: String, passphrase: Option<String>) {
+    crate::repo::remote::passphrase::resolve(&session_id, passphrase);
+}

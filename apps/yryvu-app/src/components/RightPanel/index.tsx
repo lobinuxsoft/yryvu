@@ -27,18 +27,20 @@ import {
   selectedCommit,
   selectedShas,
   setAmendEnabled,
-  setCommitDescription,
-  setCommitMessage,
   setInspectorMode,
   setSelectedCommit,
   setSignCommitEnabled,
+  setSkipHooksEnabled,
   signCommitEnabled,
   skipHooksEnabled,
   stashByCommitSha,
   workdirSelected,
   workingTreeStatus,
 } from "../../state";
+import { preferences } from "../../state/preferences";
+import { resetCommitDraft } from "../../state/commit-draft";
 import { CommitDetails } from "./CommitDetails";
+import { cleanMessage, templateToApply } from "./commitMessagePrefs";
 import { CommitPanel } from "./CommitPanel";
 import { DiscardDialog } from "./DiscardDialog";
 import { StashDetails } from "./StashDetails";
@@ -207,10 +209,19 @@ export function RightPanel() {
     refreshWorkingTree();
   }
 
+  /// Preferences > Commit: "Push after commit". Amends never push on
+  /// their own (they would need a force push).
+  const pushAfterCommit = () =>
+    (preferences()?.commit.defaultPushAfterCommit ?? false) && !amendEnabled();
+
   function pendingCommitOptions(): CommitOptions {
+    const message = cleanMessage(
+      { summary: commitMessage(), description: commitDescription() },
+      preferences()?.commit.removeCommentsFromCommitMessages ?? false,
+    );
     return {
-      summary: commitMessage(),
-      description: commitDescription(),
+      summary: message.summary,
+      description: message.description,
       amend: amendEnabled(),
       skipHooks: skipHooksEnabled(),
       gpgSign: signCommitEnabled(),
@@ -218,10 +229,10 @@ export function RightPanel() {
   }
 
   function clearPendingMessage() {
-    setCommitMessage("");
-    setCommitDescription("");
     setAmendEnabled(false);
+    resetCommitDraft(templateToApply(preferences()?.commit));
     setSignCommitEnabled(false);
+    setSkipHooksEnabled(preferences()?.commit.defaultSkipGitHooks ?? false);
   }
 
   async function handleCommit() {
@@ -312,8 +323,11 @@ export function RightPanel() {
             onUnstageAll={handleUnstageAll}
             onDiscardAll={handleDiscardAll}
             onBack={() => setInspectorMode("details")}
-            onCommit={handleCommit}
-            onCommitAndPush={handleCommitAndPush}
+            pushAfterCommit={pushAfterCommit()}
+            onCommit={() => void (pushAfterCommit() ? handleCommitAndPush() : handleCommit())}
+            onAlternateCommit={() =>
+              void (pushAfterCommit() ? handleCommit() : handleCommitAndPush())
+            }
           />
         </Show>
 

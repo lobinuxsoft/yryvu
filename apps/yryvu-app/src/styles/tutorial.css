@@ -1,0 +1,84 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/* First-run tutorial overlay (#101). */
+
+.tutorial {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+}
+
+.tutorial__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 60%);
+}
+
+/* The huge shadow dims everything outside the highlighted box. */
+.tutorial__spotlight {
+  position: absolute;
+  border-radius: var(--radius-lg);
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 0 0 9999px rgb(0 0 0 / 60%);
+  transition:
+    left 0.2s ease,
+    top 0.2s ease,
+    width 0.2s ease,
+    height 0.2s ease;
+  pointer-events: none;
+}
+
+.tutorial__card {
+  position: absolute;
+  width: 340px;
+  max-width: calc(100vw - 16px);
+  padding: var(--gap-lg);
+  border: 1px solid var(--bg-4);
+  border-radius: var(--radius-lg);
+  background: var(--bg-2);
+  color: var(--fg-0);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
+}
+
+.tutorial__count {
+  color: var(--fg-2);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.tutorial__title {
+  margin: var(--gap-xs) 0 var(--gap-sm);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.tutorial__body,
+.tutorial__hint {
+  margin: 0 0 var(--gap-sm);
+  color: var(--fg-1);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.tutorial__hint {
+  color: var(--warning);
+}
+
+.tutorial__actions {
+  display: flex;
+  gap: var(--gap-sm);
+  justify-content: flex-end;
+  margin-top: var(--gap-md);
+}
+
+.tutorial__skip {
+  margin-right: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tutorial__spotlight {
+    transition: none;
+  }
+}

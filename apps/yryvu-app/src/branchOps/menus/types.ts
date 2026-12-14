@@ -1,10 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { BranchInfo, GitflowConfig, ResetMode, TagInfo } from "../../ipc";
+import type {
+  BranchInfo,
+  GitflowConfig,
+  RemoteInfo,
+  ResetMode,
+  TagInfo,
+} from "../../ipc";
 import type {
   GitflowFlow,
   MenuState,
 } from "../../components/LeftSidebar/types";
+import type { WorktreeAddPrefill } from "../dialogs";
 
 /**
  * Wide-but-explicit dependency surface every menu builder picks from.
@@ -52,7 +59,7 @@ export interface MenuDeps {
   gitflowConfigSource: () => GitflowConfig | null;
 
   // worktree-menu specific openers / handlers (#20)
-  openWorktreeAddDialog: () => void;
+  openWorktreeAddDialog: (prefill?: WorktreeAddPrefill) => void;
   openWorktreeRemoveDialog: (
     workdir: string,
     branch: string,
@@ -82,7 +89,7 @@ export interface MenuDeps {
 
   // remote-header-menu specific openers / handlers (#227)
   openAddRemoteDialog: () => void;
-  openEditRemoteDialog: (name: string, currentUrl: string) => void;
+  openEditRemoteDialog: (remote: RemoteInfo) => void;
   openRemoveRemoteDialog: (name: string) => void;
   fetchRemote: (remote: string) => Promise<void>;
   refreshRemote: () => Promise<void>;

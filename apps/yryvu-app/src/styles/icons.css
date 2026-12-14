@@ -46,5 +46,6 @@
 .icon[data-icon="tag"] { -webkit-mask-image: var(--icon-tag); mask-image: var(--icon-tag); }
 .icon[data-icon="tag-annotated"] { -webkit-mask-image: var(--icon-tag-annotated); mask-image: var(--icon-tag-annotated); }
 .icon[data-icon="terminal"] { -webkit-mask-image: var(--icon-terminal); mask-image: var(--icon-terminal); }
+.icon[data-icon="lfs"] { -webkit-mask-image: var(--icon-lfs); mask-image: var(--icon-lfs); }
 .icon[data-icon="undo"] { -webkit-mask-image: var(--icon-undo); mask-image: var(--icon-undo); }
 .icon[data-icon="users"] { -webkit-mask-image: var(--icon-users); mask-image: var(--icon-users); }

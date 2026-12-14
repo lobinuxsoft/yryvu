@@ -41,6 +41,7 @@ function makePrefs(overrides: Partial<NotificationsPreferences> = {}): Preferenc
     ssh: { keyPaths: {} },
     submodules: { autoUpdateDefault: true },
     layout: {} as Preferences["layout"],
+    keybindings: {},
   };
 }
 
@@ -138,6 +139,7 @@ describe("notify gating against NotificationsPreferences", () => {
       ssh: { keyPaths: {} },
       submodules: { autoUpdateDefault: true },
       layout: {} as Preferences["layout"],
+      keybindings: {},
     };
     const id = storeMod.notify("success", "Pulled", { category: "remoteSync" });
     expect(id).not.toBe("");

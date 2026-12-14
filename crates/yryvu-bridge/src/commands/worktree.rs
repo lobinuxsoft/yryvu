@@ -19,9 +19,8 @@ pub async fn is_working_tree_dirty(repo_path: String) -> Result<bool, String> {
 #[tauri::command]
 pub async fn checkout_branch(repo_path: String, name: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
-        GixBackend
-            .checkout_branch(&PathBuf::from(&repo_path), &name)
-            .map_err(|e| e.to_string())
+        let result = GixBackend.checkout_branch(&PathBuf::from(&repo_path), &name);
+        super::with_lfs_content(&repo_path, true, result)
     })
     .await
     .map_err(|e| e.to_string())?
@@ -33,9 +32,9 @@ pub async fn checkout_remote_tracking(
     full_remote_name: String,
 ) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
-        GixBackend
-            .checkout_remote_tracking(&PathBuf::from(&repo_path), &full_remote_name)
-            .map_err(|e| e.to_string())
+        let result =
+            GixBackend.checkout_remote_tracking(&PathBuf::from(&repo_path), &full_remote_name);
+        super::with_lfs_content(&repo_path, true, result)
     })
     .await
     .map_err(|e| e.to_string())?
@@ -65,9 +64,8 @@ pub async fn stash_push(
 #[tauri::command]
 pub async fn stash_pop(repo_path: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
-        GixBackend
-            .stash_pop(&PathBuf::from(&repo_path))
-            .map_err(|e| e.to_string())
+        let result = GixBackend.stash_pop(&PathBuf::from(&repo_path));
+        super::with_lfs_content(&repo_path, false, result)
     })
     .await
     .map_err(|e| e.to_string())?
@@ -76,9 +74,8 @@ pub async fn stash_pop(repo_path: String) -> Result<(), String> {
 #[tauri::command]
 pub async fn stash_pop_at(repo_path: String, index: usize) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
-        GixBackend
-            .stash_pop_at(&PathBuf::from(&repo_path), index)
-            .map_err(|e| e.to_string())
+        let result = GixBackend.stash_pop_at(&PathBuf::from(&repo_path), index);
+        super::with_lfs_content(&repo_path, false, result)
     })
     .await
     .map_err(|e| e.to_string())?
@@ -87,9 +84,8 @@ pub async fn stash_pop_at(repo_path: String, index: usize) -> Result<(), String>
 #[tauri::command]
 pub async fn stash_apply(repo_path: String, index: usize) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
-        GixBackend
-            .stash_apply(&PathBuf::from(&repo_path), index)
-            .map_err(|e| e.to_string())
+        let result = GixBackend.stash_apply(&PathBuf::from(&repo_path), index);
+        super::with_lfs_content(&repo_path, false, result)
     })
     .await
     .map_err(|e| e.to_string())?

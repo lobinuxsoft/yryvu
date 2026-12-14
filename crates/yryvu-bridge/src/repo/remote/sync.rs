@@ -2,6 +2,8 @@
 
 use std::path::Path;
 
+use serde::Serialize;
+
 use crate::backend::{BackendError, MergeResult, MergeStrategy};
 use crate::repo::common::{git2_err, open_git2};
 use crate::repo::merge;
@@ -73,7 +75,7 @@ pub fn pull(
     };
     drop(local_branch);
 
-    fetch_one(&repo, &remote_name)?;
+    fetch_remote(&repo, &remote_name, git2::FetchPrune::Unspecified)?;
 
     merge::merge_branch(repo_path, &upstream_short, strategy)
 }
@@ -126,7 +128,7 @@ pub fn force_pull(repo_path: &Path) -> Result<(), BackendError> {
     let remote_name = without_prefix[..slash].to_string();
     drop(local_branch);
 
-    fetch_one(&repo, &remote_name)?;
+    fetch_remote(&repo, &remote_name, git2::FetchPrune::Unspecified)?;
 
     let upstream_oid = repo
         .refname_to_id(&upstream_full)
@@ -143,7 +145,39 @@ pub fn force_pull(repo_path: &Path) -> Result<(), BackendError> {
     Ok(())
 }
 
-fn fetch_one(repo: &git2::Repository, remote_name: &str) -> Result<(), BackendError> {
+/// One remote that didn't fetch, and why.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct RemoteFetchFailure {
+    pub remote: String,
+    pub message: String,
+}
+
+/// Outcome of a fetch-all. The backend reports what happened and lets
+/// the UI pick the severity — a run where two of three remotes fetched
+/// is neither a success nor a failure, and collapsing it to either one
+/// lies to the user.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct FetchReport {
+    pub succeeded: Vec<String>,
+    pub failed: Vec<RemoteFetchFailure>,
+}
+
+impl FetchReport {
+    pub fn attempted(&self) -> usize {
+        self.succeeded.len() + self.failed.len()
+    }
+}
+
+/// Fetch a single remote. `prune` is the caller's call: fetch-all
+/// prunes, but the fetch inside a pull deliberately doesn't — an
+/// in-flight pull must not delete tracking refs the user is browsing.
+fn fetch_remote(
+    repo: &git2::Repository,
+    remote_name: &str,
+    prune: git2::FetchPrune,
+) -> Result<(), BackendError> {
     let mut remote_obj =
         repo.find_remote(remote_name)
             .map_err(|_| BackendError::RemoteNotFound {
@@ -151,47 +185,103 @@ fn fetch_one(repo: &git2::Repository, remote_name: &str) -> Result<(), BackendEr
             })?;
 
     let mut fetch_opts = git2::FetchOptions::new();
-    fetch_opts.prune(git2::FetchPrune::Unspecified);
+    fetch_opts.prune(prune);
     fetch_opts.download_tags(git2::AutotagOption::None);
     fetch_opts.remote_callbacks(build_credentials_callbacks());
 
+    // Empty refspec array → use the remote's configured fetch refspecs.
     remote_obj
         .fetch::<&str>(&[], Some(&mut fetch_opts), None)
-        .map_err(|e| BackendError::FetchFailed(e.to_string()))?;
-    Ok(())
+        .map_err(|e| BackendError::FetchRemoteFailed {
+            remote: remote_name.to_string(),
+            message: e.to_string(),
+        })
 }
 
-pub fn fetch_prune(repo_path: &Path, remote: Option<&str>) -> Result<(), BackendError> {
+/// Fetch one remote, or every remote when `remote` is `None`.
+///
+/// **A failing remote never stops the others.** The loop used to
+/// propagate with `?`, which meant an unreachable or unsupported remote
+/// aborted the whole run — and since `repo.remotes()` returns names
+/// sorted, whether your work got fetched depended on where the broken
+/// remote landed in the alphabet (#509).
+///
+/// Naming a single remote still fails hard: one remote, one result,
+/// nothing to aggregate.
+pub fn fetch_prune(repo_path: &Path, remote: Option<&str>) -> Result<FetchReport, BackendError> {
+    fetch(repo_path, remote, FetchMode::default())
+}
+
+/// How [`fetch`] behaves.
+#[derive(Debug, Clone, Copy)]
+pub struct FetchMode {
+    /// Remove remote-tracking branches gone from the remote
+    /// (Preferences > General > Prune on fetch).
+    pub prune: bool,
+    /// Auto-fetch: never raise an SSH prompt (unknown host, key
+    /// passphrase); a remote that needs one simply fails this time.
+    pub background: bool,
+}
+
+impl Default for FetchMode {
+    fn default() -> Self {
+        Self {
+            prune: true,
+            background: false,
+        }
+    }
+}
+
+/// [`fetch_prune`] with the prune and background choices spelled out.
+pub fn fetch(
+    repo_path: &Path,
+    remote: Option<&str>,
+    mode: FetchMode,
+) -> Result<FetchReport, BackendError> {
+    let _quiet = mode.background.then(super::tofu::QuietPrompts::new);
+    let prune = if mode.prune {
+        git2::FetchPrune::On
+    } else {
+        git2::FetchPrune::Off
+    };
     let repo = open_git2(repo_path)?;
 
-    let remotes_to_fetch: Vec<String> = match remote {
-        Some(r) => vec![r.to_string()],
-        None => repo
-            .remotes()
-            .map_err(git2_err)?
-            .iter()
-            .flatten()
-            .map(|s| s.to_string())
-            .collect(),
-    };
-
-    for remote_name in remotes_to_fetch {
-        let mut remote_obj =
-            repo.find_remote(&remote_name)
-                .map_err(|_| BackendError::RemoteNotFound {
-                    name: remote_name.clone(),
-                })?;
-
-        let mut fetch_opts = git2::FetchOptions::new();
-        fetch_opts.prune(git2::FetchPrune::On);
-        fetch_opts.download_tags(git2::AutotagOption::None);
-        fetch_opts.remote_callbacks(build_credentials_callbacks());
-
-        // Empty refspec array → use the remote's configured fetch refspecs.
-        remote_obj
-            .fetch::<&str>(&[], Some(&mut fetch_opts), None)
-            .map_err(|e| BackendError::FetchFailed(e.to_string()))?;
+    if let Some(name) = remote {
+        fetch_remote(&repo, name, prune)?;
+        return Ok(FetchReport {
+            succeeded: vec![name.to_string()],
+            failed: Vec::new(),
+        });
     }
 
-    Ok(())
+    let mut report = FetchReport::default();
+    let names: Vec<String> = repo
+        .remotes()
+        .map_err(git2_err)?
+        .iter()
+        .flatten()
+        .map(|s| s.to_string())
+        .collect();
+
+    for name in names {
+        match fetch_remote(&repo, &name, prune) {
+            Ok(()) => report.succeeded.push(name),
+            Err(e) => report.failed.push(RemoteFetchFailure {
+                remote: name,
+                // The typed error already names the remote; the report
+                // keeps them in separate fields so the caller can format
+                // without re-parsing a sentence.
+                message: match e {
+                    BackendError::FetchRemoteFailed { message, .. } => message,
+                    other => other.to_string(),
+                },
+            }),
+        }
+    }
+
+    Ok(report)
 }
+
+#[cfg(test)]
+#[path = "sync_tests.rs"]
+mod tests;

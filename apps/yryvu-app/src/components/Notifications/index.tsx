@@ -31,6 +31,7 @@ export {
   markRead,
   removeHistoryEntry,
   unreadCount,
+  updateToast,
 } from "./store";
 
 import { notify as notifyRaw } from "./store";

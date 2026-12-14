@@ -71,11 +71,9 @@ export function CommitOptionsBlock(props: CommitOptionsBlockProps) {
               checked={skipHooksEnabled()}
               onInput={(e) => setSkipHooksEnabled(e.currentTarget.checked)}
             />
-            <span>Skip pre-commit hooks</span>
-            <Tooltip text="libgit2 never runs hooks; this flag is plumbed for future gix migration">
-              <span class="commit-panel__option-hint">
-                (no-op on current backend)
-              </span>
+            <span>Skip Git hooks</span>
+            <Tooltip text="Commit without running the pre-commit and commit-msg hooks, like git commit --no-verify">
+              <span class="commit-panel__option-hint">(this commit only)</span>
             </Tooltip>
           </label>
           <label

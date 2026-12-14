@@ -3,8 +3,10 @@
 import { getVersion } from "@tauri-apps/api/app";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
-import { setShowLeftPanel, setShowTerminalPanel } from "../../state";
+import { openPreferences, setShowLeftPanel, setShowTerminalPanel } from "../../state";
 import { toggleDetailPanelOpen } from "../../state/detail-panel-layout";
+import { toggleActivity } from "../../state/activity";
+import { startTutorial } from "../../state/tutorial";
 import {
   handleCloseTabShortcut,
   openNewTab,
@@ -12,6 +14,7 @@ import {
   openRepoManagementTab,
 } from "../../tabs/ops";
 import { applyPatchFlow } from "./applyPatch";
+import { openExternalTerminalForRepo } from "./externalTerminal";
 import { openRepoPicker } from "./repoActions";
 
 /// Register every native-menu event listener the shell responds to and
@@ -35,6 +38,9 @@ export async function registerMenuListeners(): Promise<UnlistenFn[]> {
   unlisteners.push(
     await listen("menu:toggle-terminal", () => setShowTerminalPanel((v) => !v)),
   );
+  unlisteners.push(
+    await listen("menu:open-external-terminal", () => void openExternalTerminalForRepo()),
+  );
   unlisteners.push(await listen("menu:new-tab", () => void openNewTab()));
   unlisteners.push(
     await listen("menu:close-tab", () => void handleCloseTabShortcut()),
@@ -52,5 +58,13 @@ export async function registerMenuListeners(): Promise<UnlistenFn[]> {
   unlisteners.push(
     await listen("menu:repo-management", () => void openRepoManagementTab()),
   );
+  // Help → Keyboard Shortcuts (#108).
+  unlisteners.push(
+    await listen("menu:shortcuts", () => openPreferences("keybindings")),
+  );
+  // View → Activity Timeline (#23).
+  unlisteners.push(await listen("menu:activity", () => toggleActivity()));
+  // Help → Show Tutorial (#101) — always from the first step.
+  unlisteners.push(await listen("menu:tutorial", () => startTutorial()));
   return unlisteners;
 }

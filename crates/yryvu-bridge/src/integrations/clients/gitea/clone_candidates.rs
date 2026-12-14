@@ -89,6 +89,13 @@ impl From<GiteaRepo> for CloneRepoCandidate {
     }
 }
 
+#[cfg(feature = "fuzzing")]
+pub(super) fn fuzz(data: &[u8]) {
+    if let Ok(raw) = serde_json::from_slice::<GiteaRepo>(data) {
+        let _ = CloneRepoCandidate::from(raw);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

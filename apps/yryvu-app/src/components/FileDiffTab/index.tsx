@@ -15,6 +15,7 @@ import {
   getFileBlame,
   getStagedDiff,
   getUnstagedDiff,
+  lfsDownload,
   readFileContent,
   stageFilemode,
   stageHunks,
@@ -46,6 +47,7 @@ import {
   type ImageSources,
   type LineStagingApi,
 } from "../DiffView";
+import { createInlineBlame } from "./inlineBlameSource";
 import { DiffToolbar } from "../DiffToolbar";
 import { notify } from "../Notifications";
 import { Tooltip } from "../Tooltip";
@@ -147,6 +149,8 @@ export function FileDiffTab() {
     },
   );
 
+  const inlineBlame = createInlineBlame();
+
   let bodyRef: HTMLDivElement | undefined;
   const [activeHunk, setActiveHunk] = createSignal(0);
 
@@ -205,6 +209,25 @@ export function FileDiffTab() {
     if (!p || !sel) return undefined;
     return selectionImageSources(p, sel);
   });
+
+  /// The CONTENT view's LFS Download button (#21): fetch this file's
+  /// object, then reload the view (and the working tree, whose pointer
+  /// file it replaces).
+  async function downloadLfs() {
+    const p = repoPath();
+    const sel = selectedDiffFile();
+    if (!p || !sel) return;
+    try {
+      await lfsDownload(p, sel.path, selectionContentSource(sel));
+    } catch (err) {
+      notify.error("LFS download failed", {
+        message: String(err),
+        category: "remoteSync",
+      });
+      return;
+    }
+    refreshWorkingTree();
+  }
 
   async function handleHunkOp(
     op: (
@@ -374,7 +397,10 @@ export function FileDiffTab() {
               alwaysExpanded
               viewMode={fileViewMode()}
               fullContent={fullContent()?.content}
+              fullContentInfo={fullContent() ?? undefined}
+              onLfsDownload={downloadLfs}
               blameLines={blame()?.lines}
+              inlineBlame={inlineBlame()}
               onJumpToBlameCommit={(sha) => {
                 // Selecting the commit also closes the diff tab so the
                 // graph + inspector show that commit's full context.

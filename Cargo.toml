@@ -5,6 +5,9 @@ members = [
     "crates/yryvu-bridge",
     "apps/yryvu-app/src-tauri",
 ]
+# cargo-fuzz targets build on nightly with sanitizers, in their own
+# workspace (#525).
+exclude = ["crates/yryvu-bridge/fuzz"]
 
 [workspace.package]
 # x-release-please-version
@@ -17,7 +20,19 @@ rust-version = "1.85"
 
 [workspace.dependencies]
 gix = { version = "0.68", default-features = false, features = ["max-performance-safe", "serde", "revision", "worktree-mutation"] }
-git2 = { version = "0.19", default-features = false, features = ["https"] }
+# `ssh` pulls in libssh2 (SSH remotes); `ssh_key_from_memory` lets the
+# credential callback hand libgit2 a key without a temp file. libgit2's
+# built-in known_hosts check stays the security backstop — an unknown or
+# changed host key is rejected with GIT_ECERTIFICATE, and we never
+# register a certificate_check that accepts blindly (#508).
+# NOTE: this adds libssh2 + openssl to every target; the AppImage relies
+# on linuxdeploy to bundle them and MUST be smoke-tested on a clean box —
+# CI green does not prove the packaging works.
+git2 = { version = "0.19", default-features = false, features = [
+    "https",
+    "ssh",
+    "ssh_key_from_memory",
+] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
@@ -28,6 +43,8 @@ tauri = { version = "2", features = [] }
 tauri-build = { version = "2", features = [] }
 tauri-plugin-opener = "2"
 tauri-plugin-dialog = "2"
+tauri-plugin-deep-link = "2"
+tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "vendored"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "native-tls-vendored"] }
 tokio = { version = "1", features = ["rt-multi-thread", "sync", "macros"] }
@@ -42,17 +59,37 @@ toml = "0.8"
 notify = "8"
 notify-debouncer-full = "0.7"
 ignore = "0.4"
+rayon = "1"
 shlex = "1"
 nucleo-matcher = "0.3"
 ssh-key = { version = "0.6", features = ["ed25519", "rsa", "encryption", "getrandom"] }
 # Pinned to 0.21 to reuse the version already resolved in the tree (no
 # duplicate base64 build). Used to ship image blob bytes to the UI (#60).
 base64 = "0.21"
+# Embedded terminal (#25): one PTY API over Unix openpty and Windows ConPTY.
+portable-pty = "0.9"
+# known_hosts verification (#508). glob for hostname patterns, hmac+sha1
+# for OpenSSH's hashed `|1|` entries, sha2 for the SHA256 fingerprint.
+# Ported from Cargo's src/sources/git/known_hosts.rs (MIT/Apache).
+glob = "0.3"
+hmac = "0.12"
+sha1 = "0.10"
+sha2 = "0.10"
 
 criterion = { version = "0.5", features = ["html_reports"] }
 
 graph-core = { path = "crates/graph-core" }
 yryvu-bridge = { path = "crates/yryvu-bridge" }
+
+# Shared lints (#525). Each member opts in with `[lints] workspace = true`.
+# CI runs clippy with `-D warnings`, so `warn` here fails CI too; the
+# difference is only for local `cargo build`.
+[workspace.lints.clippy]
+cognitive_complexity = "deny"
+too_many_arguments = "deny"
+wildcard_imports = "deny"
+dbg_macro = "warn"
+todo = "warn"
 
 [profile.release]
 codegen-units = 1

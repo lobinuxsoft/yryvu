@@ -2,6 +2,8 @@
 
 import { AppShell } from "./components/AppShell";
 import { mountRepoLiveRefresh } from "./state/repo-live";
+import { mountSshPassphraseListener } from "./state/ssh-passphrase";
+import { mountSshTofuListener } from "./state/ssh-tofu";
 import { mountThemeProvider } from "./themes";
 import { mountZoomProvider } from "./zoom";
 import "./styles/index.css";
@@ -11,6 +13,8 @@ function App() {
   mountThemeProvider();
   mountZoomProvider();
   void mountRepoLiveRefresh();
+  void mountSshTofuListener();
+  void mountSshPassphraseListener();
   return <AppShell />;
 }
 

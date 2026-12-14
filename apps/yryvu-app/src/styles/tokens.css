@@ -111,6 +111,7 @@
   --icon-tag: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjEuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMiAyLjVoNWw2LjUgNi41YTEgMSAwIDAgMSAwIDEuNGwtMy4xIDMuMWExIDEgMCAwIDEtMS40IDBMMi41IDdWMi41eiIvPjxjaXJjbGUgY3g9IjUiIGN5PSI1IiByPSIwLjgiIGZpbGw9IiMwMDAiIHN0cm9rZT0ibm9uZSIvPjwvc3ZnPg==");
   --icon-tag-annotated: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjEuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMiAyLjVoNWw2LjUgNi41YTEgMSAwIDAgMSAwIDEuNGwtMy4xIDMuMWExIDEgMCAwIDEtMS40IDBMMi41IDdWMi41eiIvPjxjaXJjbGUgY3g9IjUiIGN5PSI1IiByPSIwLjgiIGZpbGw9IiMwMDAiIHN0cm9rZT0ibm9uZSIvPjxsaW5lIHgxPSI2LjUiIHkxPSI4LjIiIHgyPSI5LjgiIHkyPSI4LjIiIHN0cm9rZS13aWR0aD0iMSIvPjxsaW5lIHgxPSI3IiB5MT0iOS44IiB4Mj0iMTAuMyIgeTI9IjkuOCIgc3Ryb2tlLXdpZHRoPSIxIi8+PGxpbmUgeDE9IjcuNSIgeTE9IjExLjQiIHgyPSIxMC44IiB5Mj0iMTEuNCIgc3Ryb2tlLXdpZHRoPSIxIi8+PC9zdmc+");
   --icon-terminal: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjEuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cmVjdCB4PSIxLjUiIHk9IjIuNSIgd2lkdGg9IjEzIiBoZWlnaHQ9IjExIiByeD0iMS4yIi8+PHBhdGggZD0iTTQgNmwyLjUgMkw0IDEwIi8+PHBhdGggZD0iTTggMTAuNWg0Ii8+PC9zdmc+");
+  --icon-lfs: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjEuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48ZWxsaXBzZSBjeD0iOCIgY3k9IjMuNSIgcng9IjUuNSIgcnk9IjIiLz48cGF0aCBkPSJNMi41IDMuNXY5YzAgMS4xIDIuNSAyIDUuNSAyczUuNS0uOSA1LjUtMnYtOSIvPjxwYXRoIGQ9Ik0yLjUgOGMwIDEuMSAyLjUgMiA1LjUgMnM1LjUtLjkgNS41LTIiLz48L3N2Zz4=");
   --icon-undo: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjEuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCA2aDZhMy41IDMuNSAwIDAgMSAwIDdINiIvPjxwYXRoIGQ9Ik00IDZsMi41LTIuNSIvPjxwYXRoIGQ9Ik00IDZsMi41IDIuNSIvPjwvc3ZnPg==");
   --icon-users: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjEuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48Y2lyY2xlIGN4PSI1LjUiIGN5PSI1LjUiIHI9IjIuMiIvPjxwYXRoIGQ9Ik0xLjUgMTNjMC0yLjMgMS44LTQgNC00czQgMS43IDQgNCIvPjxwYXRoIGQ9Ik0xMC41IDcuNWEyIDIgMCAwIDAgMC0zLjgiLz48cGF0aCBkPSJNMTQuNSAxMi41YzAtMS43LTEtMy4xLTIuNS0zLjciLz48L3N2Zz4=");
 
@@ -159,6 +160,20 @@
   --border: var(--bg-3);
   --selected-row: color-mix(in srgb, var(--accent) 18%, transparent);
 
+  /* Aliases for names components already use. A theme that redefines the
+     real token carries them along. */
+  --bg-primary: var(--bg-0);
+  --bg-secondary: var(--bg-1);
+  --bg-tertiary: var(--bg-2);
+  --text-primary: var(--fg-0);
+  --text-secondary: var(--fg-1);
+  --text-tertiary: var(--fg-2);
+  --border-1: var(--border);
+  --accent-1: var(--accent);
+  --accent-bg: color-mix(in srgb, var(--accent) 22%, var(--bg-1));
+  --danger-bg: color-mix(in srgb, var(--danger) 22%, var(--bg-1));
+  --danger-fg: var(--danger);
+
   font-family: var(--font-ui);
   font-size: 13px;
 }
@@ -183,4 +198,43 @@ button {
   font: inherit;
   color: inherit;
   cursor: pointer;
+}
+
+/* Native controls follow the theme by default. `:where` keeps specificity
+   at zero so component classes only need to override spacing. */
+:where(input[type="checkbox"], input[type="radio"], input[type="range"], progress) {
+  accent-color: var(--accent);
+}
+
+/* WebKitGTK paints a native <select> as system chrome unless `appearance`
+   is reset, so the chevron is drawn here. */
+:where(select) {
+  appearance: none;
+  padding: 5px 28px 5px 10px;
+  background-color: var(--bg-1);
+  background-image: linear-gradient(45deg, transparent 50%, var(--fg-2) 50%),
+    linear-gradient(135deg, var(--fg-2) 50%, transparent 50%);
+  background-position: calc(100% - 14px) 50%, calc(100% - 9px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--fg-0);
+  font: inherit;
+  cursor: pointer;
+}
+
+:where(select:focus-visible) {
+  outline: none;
+  border-color: var(--accent);
+}
+
+:where(select:disabled) {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+:where(option, optgroup) {
+  background-color: var(--bg-1);
+  color: var(--fg-0);
 }

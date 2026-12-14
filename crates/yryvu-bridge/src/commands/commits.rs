@@ -7,16 +7,19 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
 use crate::backend::{
-    ApplyPatchOutcome, AuthorInfo, CombinedDiff, CommitDetail, CommitDiff, GitBackend, ResetMode,
-    RECENT_AUTHORS_DEFAULT_LIMIT,
+    ApplyPatchOutcome, AuthorInfo, CombinedDiffSummary, CommitDetail, CommitDiff, GitBackend,
+    ResetMode, RECENT_AUTHORS_DEFAULT_LIMIT,
 };
-use crate::repo::commits::{commit_details as commit_details_impl, pick_pinned_head_for_path};
+use crate::repo::commits::{
+    combined_commit_diff_summary as combined_commit_diff_summary_impl,
+    commit_details as commit_details_impl, pick_pinned_tip,
+};
 use crate::repo::hosting::{detect_hosting_service, parse_repo_identifiers};
 use crate::repo::GixBackend;
 
 /// Streamed batch payload for `graph:batch` events.
 ///
-/// `pinned_sha` carries the trunk pin selected by `pick_pinned_head_for_path`
+/// `pinned_sha` carries the trunk pin selected by `pick_pinned_tip`
 /// so the frontend can mark the pinned ref group with a pin annotation
 /// (issue #145, doc 06 stage-2 ordering). Same value across every batch in
 /// a single stream — frontend reads it from the first batch and ignores
@@ -38,6 +41,7 @@ pub async fn stream_graph(
     repo_path: String,
     batch_size: Option<usize>,
     limit: Option<usize>,
+    pinned_ref: Option<String>,
 ) -> Result<(), String> {
     let batch_size = batch_size.unwrap_or(100).max(1);
     let path = PathBuf::from(&repo_path);
@@ -51,7 +55,9 @@ pub async fn stream_graph(
             .collect::<Result<Vec<_>, _>>()
             .map_err(|e| e.to_string())?;
 
-        let pinned_tip = pick_pinned_head_for_path(&path);
+        // A branch the user pinned to the left (#233) replaces the
+        // automatic trunk pin.
+        let pinned_tip = pick_pinned_tip(&path, pinned_ref.as_deref());
         let pinned_shas = build_pinned_set(&commits, pinned_tip.as_deref());
 
         let rows = layout_commits(commits, 32, pinned_shas).map_err(|e| e.to_string())?;
@@ -104,15 +110,20 @@ pub async fn commit_diff(repo_path: String, sha: String) -> Result<CommitDiff, S
 /// Multi-revision / WIP-aware diff for the right-panel inspector. Drives the
 /// chip stats, file list, and header copy in one round-trip — see
 /// [`crate::backend::CombinedDiff`] for the shape.
+/// Metadata-only combined diff for the inspector's file list + stat chips
+/// (#178). Same selection semantics as [`combined_commit_diff`] but the
+/// rows carry no hunk bodies, so a huge WIP diff no longer serialises
+/// every line across the IPC boundary for a view that never reads them.
+/// The diff view fetches a file's hunks on demand (`commit_diff`) when the
+/// user opens it.
 #[tauri::command]
-pub async fn combined_commit_diff(
+pub async fn combined_commit_diff_summary(
     repo_path: String,
     shas: Vec<String>,
     include_workdir: bool,
-) -> Result<CombinedDiff, String> {
+) -> Result<CombinedDiffSummary, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        GixBackend
-            .combined_commit_diff(&PathBuf::from(&repo_path), &shas, include_workdir)
+        combined_commit_diff_summary_impl(&PathBuf::from(&repo_path), &shas, include_workdir)
             .map_err(|e| e.to_string())
     })
     .await
@@ -135,9 +146,8 @@ pub async fn commit_details(repo_path: String, sha: String) -> Result<CommitDeta
 #[tauri::command]
 pub async fn checkout_commit(repo_path: String, sha: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
-        GixBackend
-            .checkout_commit(&PathBuf::from(&repo_path), &sha)
-            .map_err(|e| e.to_string())
+        let result = GixBackend.checkout_commit(&PathBuf::from(&repo_path), &sha);
+        super::with_lfs_content(&repo_path, true, result)
     })
     .await
     .map_err(|e| e.to_string())?
@@ -150,9 +160,8 @@ pub async fn reset_to_commit(
     mode: ResetMode,
 ) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
-        GixBackend
-            .reset_to_commit(&PathBuf::from(&repo_path), &sha, mode)
-            .map_err(|e| e.to_string())
+        let result = GixBackend.reset_to_commit(&PathBuf::from(&repo_path), &sha, mode);
+        super::with_lfs_content(&repo_path, false, result)
     })
     .await
     .map_err(|e| e.to_string())?

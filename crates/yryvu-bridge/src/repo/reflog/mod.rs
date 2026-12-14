@@ -126,3 +126,12 @@ fn branch_reflog_path(git_dir: &Path, head_full_name: &str) -> PathBuf {
 fn mtime_of(path: &Path) -> Option<SystemTime> {
     fs::metadata(path).ok().and_then(|m| m.modified().ok())
 }
+
+/// Fuzz entry (#525): run the reflog parsers on arbitrary text.
+#[cfg(feature = "fuzzing")]
+pub(crate) fn fuzz(reflog: &str) {
+    let head = reflog.lines().next().unwrap_or("");
+    let _ = parse_pass_a(reflog);
+    let _ = parse_pass_b(reflog, head);
+    let _ = shorthand_for_local_branch(head);
+}

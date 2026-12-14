@@ -95,7 +95,7 @@ export {
   dirtyFileCount,
 } from "./refresh";
 export { maybeAutoUpdateSubmodules } from "./submoduleAutoUpdate";
-export { hiddenRefs, setHiddenRef, clearHiddenRefs } from "./refs";
+export { hiddenRefs, setHiddenRef } from "./refs";
 export {
   ALL_SECTION_KEYS,
   ALWAYS_VISIBLE_SECTION_KEYS,
@@ -117,15 +117,16 @@ export {
   activeColumnSettings,
   activeOrderedZones,
   setGraphZoneWidth,
-  setGraphZoneWidthInteractive,
   setGraphZonePairInteractive,
   commitGraphColumnLayout,
   setGraphZoneVisible,
+  moveGraphZone,
   setCommitZoneMode,
   toggleCommitZoneMode,
   resetColumnsToDefaultLayout,
   resetColumnsToCompactLayout,
   ensureColumnWidthsFitContainer,
+  applyGraphContentWidth,
 } from "./columns";
 export { pullType, setPullType, type PullType } from "./pull";
 export {
@@ -195,6 +196,7 @@ export {
   flashCommitHighlight,
 } from "./commit-animations";
 export { repoState, hasConflicts } from "./repo-state";
+export { lfsInfo, lfsReady, refreshLfsStatus } from "./lfs";
 export {
   profilesStore,
   activeProfile,
@@ -205,6 +207,7 @@ export {
   setDefaultProfile,
   setActiveRepoOverride,
 } from "./profiles";
+export { headBranch, headBranchName } from "./head-branch";
 export { prsByHeadSha } from "./prs-by-head-sha";
 export { stashes, stashByCommitSha } from "./stashes";
 export {

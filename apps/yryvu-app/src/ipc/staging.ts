@@ -53,20 +53,6 @@ export function getStagedDiff(
   return invoke<FileDiff>("diff_staged", { repoPath, path });
 }
 
-export function commitStaged(
-  repoPath: string,
-  message: string
-): Promise<string> {
-  return invoke<string>("commit_staged", { repoPath, message });
-}
-
-export function amendCommit(
-  repoPath: string,
-  message: string
-): Promise<string> {
-  return invoke<string>("amend_commit", { repoPath, message });
-}
-
 export function getHeadCommitMessage(repoPath: string): Promise<string> {
   return invoke<string>("head_commit_message", { repoPath });
 }
@@ -97,7 +83,7 @@ export function discardAll(repoPath: string): Promise<void> {
 }
 
 /// Options bundle mirroring the backend `CommitOptions` (serde camelCase).
-/// `skipHooks` is a no-op on the git2 backend — kept for API parity.
+/// `skipHooks` skips pre-commit and commit-msg, like `git commit --no-verify`.
 /// `gpgSign=true` currently errors with `NotImplemented`.
 export interface CommitOptions {
   summary: string;

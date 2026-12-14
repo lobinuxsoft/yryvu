@@ -4,6 +4,7 @@ import { createSignal, Show, type JSX } from "solid-js";
 import { notify } from "../../../Notifications";
 import { Tooltip } from "../../../Tooltip";
 import { ConnectButton } from "./ConnectButton";
+import { CustomOAuthApp } from "./CustomOAuthApp";
 import { DisconnectButton } from "./DisconnectButton";
 import { PatEntryDialog } from "./PatEntryDialog";
 import { SelfHostedConfigurationDialog } from "./SelfHostedConfigurationDialog";
@@ -15,7 +16,7 @@ import {
   setIntegrationState,
 } from "./state";
 import { selfHostedHostname } from "./selfHostedHostnames";
-import { cancelOAuthFlow, startOAuthFlow } from "./tokenStorage";
+import { cancelOAuthFlow, removeToken, startOAuthFlow } from "./tokenStorage";
 
 /**
  * Reusable account-row form. Mirror of `bundle:165616` —
@@ -36,7 +37,8 @@ import { cancelOAuthFlow, startOAuthFlow } from "./tokenStorage";
  * - Connect (self-hosted, no URL): opens SelfHostedConfigurationDialog;
  *   on submit, runs the same mocked flow.
  * - Connect (self-hosted, URL set): same as `.com` provider.
- * - Disconnect: connected → disconnecting (300ms) → disconnected.
+ * - Disconnect: connected → disconnecting → removes the stored token
+ *   → disconnected (back to connected with an error toast on failure).
  */
 export function ConnectionForm(props: { provider: ProviderInfo }): JSX.Element {
   const state = () => integrationState(props.provider.type)();
@@ -153,15 +155,25 @@ export function ConnectionForm(props: { provider: ProviderInfo }): JSX.Element {
     });
   };
 
-  const handleDisconnect = () => {
-    if (state().tag !== "connected") return;
+  // Deletes the stored token (keychain + sidecar flag) for the active
+  // profile; the self-hosted URL is kept for a later reconnect. On
+  // failure the row goes back to connected so it never lies.
+  const handleDisconnect = async () => {
+    const previous = state();
+    if (previous.tag !== "connected") return;
     setIntegrationState(props.provider.type, { tag: "disconnecting" });
-    setTimeout(() => {
+    try {
+      await removeToken(props.provider.type);
       setIntegrationState(props.provider.type, {
         tag: "disconnected",
         reason: "user_initiated",
       });
-    }, 300);
+    } catch (err) {
+      setIntegrationState(props.provider.type, previous);
+      notify.error("Disconnect failed", {
+        message: err instanceof Error ? err.message : String(err),
+      });
+    }
   };
 
   const onDialogSubmit = () => {
@@ -229,7 +241,7 @@ export function ConnectionForm(props: { provider: ProviderInfo }): JSX.Element {
               provider={props.provider}
               onConnect={handleConnect}
             />
-            <DisconnectButton state={state()} onDisconnect={handleDisconnect} />
+            <DisconnectButton state={state()} onDisconnect={() => void handleDisconnect()} />
           </div>
         </div>
 
@@ -246,6 +258,16 @@ export function ConnectionForm(props: { provider: ProviderInfo }): JSX.Element {
               Use {props.provider.tokenIsAppPassword ? "an" : "a"} {tokenLabel()} instead
             </button>
           </Tooltip>
+        </Show>
+
+        <Show
+          when={
+            props.provider.authType === "OAUTH" &&
+            props.provider.cohort === "v1" &&
+            state().tag === "disconnected"
+          }
+        >
+          <CustomOAuthApp provider={props.provider} />
         </Show>
 
         <p class="integrations-form__hint">

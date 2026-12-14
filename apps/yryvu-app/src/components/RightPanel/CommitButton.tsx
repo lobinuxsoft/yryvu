@@ -7,20 +7,25 @@ import { Tooltip } from "../Tooltip";
 export type CommitAction = "commit" | "commit-and-push";
 
 export interface CommitButtonProps {
-  /// Primary button label ("Commit Changes to N Files" / "Amend HEAD …").
+  /// Primary button label, GitKraken's verbatim strings — see
+  /// `commitLabels.ts`. It doubles as the tooltip: when the action is
+  /// unavailable the label itself is the explanation
+  /// ("Stage Changes to Commit", "Type a Message to Commit").
   label: string;
   /// Button disabled when no staged changes or empty summary.
   disabled: boolean;
-  /// Title / hover tooltip — explains why the button is disabled when it is.
-  title: string;
   /// "commit" vs "amend" colour theme.
   mode: "commit" | "amend";
+  /// The menu's other action: "Commit and Push", or "Commit Only" when
+  /// push-after-commit makes pushing the main action.
+  alternateLabel: string;
   onCommit: () => void;
-  onCommitAndPush: () => void;
+  onAlternate: () => void;
 }
 
 /// Split button: primary action `Commit` on the left, caret on the right
-/// that opens a menu with `Commit and Push`. Matches GitKraken's commit
+/// that opens a menu with the other action (`Commit and Push`, or
+/// `Commit Only` when push-after-commit is on). Matches GitKraken's commit
 /// zone bottom-button shape.
 export function CommitButton(props: CommitButtonProps) {
   const [menuOpen, setMenuOpen] = createSignal(false);
@@ -44,7 +49,7 @@ export function CommitButton(props: CommitButtonProps) {
       ref={(el) => (rootEl = el)}
       data-mode={props.mode}
     >
-      <Tooltip text={props.title}>
+      <Tooltip text={props.label}>
         <button
           class="commit-panel__submit"
           type="button"
@@ -74,10 +79,10 @@ export function CommitButton(props: CommitButtonProps) {
               role="menuitem"
               onClick={() => {
                 setMenuOpen(false);
-                props.onCommitAndPush();
+                props.onAlternate();
               }}
             >
-              Commit and Push
+              {props.alternateLabel}
             </button>
           </li>
         </ul>

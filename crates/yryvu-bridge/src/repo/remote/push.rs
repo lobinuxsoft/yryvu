@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use std::path::Path;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use crate::backend::{BackendError, PushOptions};
 use crate::repo::common::{git2_err, open_git2};
@@ -26,7 +26,7 @@ fn track_ref_rejections(
     callbacks.push_update_reference(move |refname, status| {
         if let Some(msg) = status {
             sink.lock()
-                .unwrap()
+                .unwrap_or_else(PoisonError::into_inner)
                 .push((refname.to_string(), msg.to_string()));
         }
         Ok(())
@@ -37,7 +37,7 @@ fn track_ref_rejections(
 /// Fold any accumulated per-ref rejection into a typed [`BackendError`].
 /// Returns `None` when every ref landed.
 fn rejection_error(rejections: &Arc<Mutex<Vec<(String, String)>>>) -> Option<BackendError> {
-    let rejected = rejections.lock().unwrap();
+    let rejected = rejections.lock().unwrap_or_else(PoisonError::into_inner);
     if rejected.is_empty() {
         return None;
     }
@@ -150,6 +150,32 @@ pub fn push_current_branch(repo_path: &Path, opts: PushOptions) -> Result<(), Ba
     let refspec_prefix = if opts.force_with_lease { "+" } else { "" };
     let refspec = format!("{refspec_prefix}{branch_full}:{remote_ref}");
 
+    // libgit2 runs no hooks; run the pre-push `git push` would (Git LFS
+    // uploads its objects from it, test gates stop the push from it).
+    let local_oid = head
+        .target()
+        .ok_or_else(|| BackendError::Git(anyhow::anyhow!("HEAD has no commit to push")))?;
+    let remote_oid = tracking_ref_full
+        .as_deref()
+        .and_then(|n| repo.find_reference(n).ok())
+        .and_then(|r| r.target());
+    let remote_url = remote_obj
+        .pushurl()
+        .or_else(|| remote_obj.url())
+        .unwrap_or(&remote_name)
+        .to_string();
+    super::pre_push::run_pre_push(
+        repo_path,
+        &remote_name,
+        &remote_url,
+        &[super::pre_push::RefUpdate {
+            local_ref: &branch_full,
+            local_oid,
+            remote_ref: &remote_ref,
+            remote_oid,
+        }],
+    )?;
+
     // Lease violations surface as a typed error, but they fire from inside
     // git2's negotiation callback — capture the offending ref name there
     // and read it back after `push()` returns.
@@ -176,7 +202,9 @@ pub fn push_current_branch(repo_path: &Path, opts: PushOptions) -> Result<(), Ba
                     // replaced behind our back. That is a stale lease, not a
                     // free pass.
                     Some(_) => {
-                        *lease_violation.lock().unwrap() = Some(dst_name.clone());
+                        *lease_violation
+                            .lock()
+                            .unwrap_or_else(PoisonError::into_inner) = Some(dst_name.clone());
                         return Err(git2::Error::from_str(&format!(
                             "force-with-lease: {dst_name} moved on the remote"
                         )));
@@ -194,7 +222,11 @@ pub fn push_current_branch(repo_path: &Path, opts: PushOptions) -> Result<(), Ba
     push_opts.remote_callbacks(callbacks);
 
     if let Err(e) = remote_obj.push(&[&refspec], Some(&mut push_opts)) {
-        if let Some(ref_name) = lease_violation.lock().unwrap().clone() {
+        if let Some(ref_name) = lease_violation
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+        {
             return Err(BackendError::LeaseStale { ref_name });
         }
         return Err(BackendError::PushFailed(e.to_string()));

@@ -97,15 +97,13 @@ pub fn await_callback(
         .ok_or(BackendError::OAuthTimeout)?;
 
     let path_with_query = request.url().to_string();
-    request
-        .respond(
-            Response::from_string(SUCCESS_HTML).with_header(
-                "Content-Type: text/html; charset=utf-8"
-                    .parse::<tiny_http::Header>()
-                    .unwrap(),
-            ),
-        )
-        .ok();
+    let mut response = Response::from_string(SUCCESS_HTML);
+    if let Ok(header) =
+        tiny_http::Header::from_bytes(&b"Content-Type"[..], &b"text/html; charset=utf-8"[..])
+    {
+        response = response.with_header(header);
+    }
+    request.respond(response).ok();
 
     parse_callback(&path_with_query)
 }
@@ -220,6 +218,33 @@ mod tests {
         // user closes the consent page; treat as cancellation.
         let err = parse_callback("/callback?state=xyz").unwrap_err();
         assert!(matches!(err, BackendError::OAuthCancelled));
+    }
+
+    #[test]
+    fn await_callback_answers_the_browser_with_html() {
+        use std::io::{Read, Write};
+        let server = bind().expect("bind");
+        let port = server.port();
+        let client = std::thread::spawn(move || {
+            let mut stream = std::net::TcpStream::connect(("127.0.0.1", port)).expect("connect");
+            stream
+                .write_all(b"GET /callback?code=abc&state=xyz HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n")
+                .expect("write");
+            let mut reply = String::new();
+            stream.read_to_string(&mut reply).expect("read");
+            reply
+        });
+        let params = await_callback(server, Duration::from_secs(5)).expect("callback");
+        assert_eq!(params.code, "abc");
+        assert_eq!(params.state, "xyz");
+        let reply = client.join().expect("client thread");
+        assert!(reply.starts_with("HTTP/1.1 200"), "{reply}");
+        assert!(
+            reply
+                .to_ascii_lowercase()
+                .contains("content-type: text/html; charset=utf-8"),
+            "{reply}"
+        );
     }
 
     #[test]

@@ -5,6 +5,7 @@ use std::path::Path;
 use crate::backend::BackendError;
 
 use super::super::common::{git2_err, open_git2};
+use super::commit_hooks;
 use super::sign;
 use super::types::CommitOptions;
 
@@ -42,9 +43,7 @@ fn merge_heads(repo: &git2::Repository) -> Result<Vec<git2::Oid>, BackendError> 
         .collect()
 }
 
-/// Write a new commit (or amend HEAD) with the bundled options. Replaces
-/// the pair `commit_staged` / `amend_commit` — both kept as thin wrappers
-/// below for call sites that don't care about description / flags.
+/// Write a new commit (or amend HEAD) with the bundled options.
 ///
 /// When a merge is in progress, the other parent is read from `MERGE_HEAD`
 /// and the merge state is cleared afterwards. Without that, resolving
@@ -73,6 +72,12 @@ pub fn create_commit(repo_path: &Path, opts: &CommitOptions) -> Result<String, B
              them, or abort the operation"
         )));
     }
+    // libgit2 runs no hooks, so run the ones `git commit` would. The
+    // index is re-read after pre-commit because hooks re-stage files.
+    commit_hooks::pre_commit(repo_path, opts.skip_hooks)?;
+    index.read(true).map_err(git2_err)?;
+    let message = commit_hooks::message_hooks(repo_path, repo.path(), &message, opts.skip_hooks)?;
+
     let tree_oid = index.write_tree().map_err(git2_err)?;
     let tree = repo.find_tree(tree_oid).map_err(git2_err)?;
 
@@ -108,10 +113,11 @@ pub fn create_commit(repo_path: &Path, opts: &CommitOptions) -> Result<String, B
         crate::undo_log::record_op_best_effort(
             repo_path,
             crate::undo_log::OpKind::Amend {
-                old_sha,
+                old_sha: old_sha.clone(),
                 new_sha: new_sha.clone(),
             },
         );
+        commit_hooks::after_commit(repo_path, Some((&old_sha, &new_sha)));
         return Ok(new_sha);
     }
 
@@ -166,6 +172,7 @@ pub fn create_commit(repo_path: &Path, opts: &CommitOptions) -> Result<String, B
             parent_sha,
         },
     );
+    commit_hooks::after_commit(repo_path, None);
 
     Ok(new_sha)
 }
@@ -235,27 +242,6 @@ fn move_head_to(
         }
     }
     Ok(())
-}
-
-pub fn commit_staged(repo_path: &Path, message: &str) -> Result<String, BackendError> {
-    create_commit(
-        repo_path,
-        &CommitOptions {
-            summary: message.to_string(),
-            ..CommitOptions::default()
-        },
-    )
-}
-
-pub fn amend_commit(repo_path: &Path, message: &str) -> Result<String, BackendError> {
-    create_commit(
-        repo_path,
-        &CommitOptions {
-            summary: message.to_string(),
-            amend: true,
-            ..CommitOptions::default()
-        },
-    )
 }
 
 /// GitKraken's one-shot `Commit and Push`: write the commit, then push

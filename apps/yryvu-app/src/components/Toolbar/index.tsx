@@ -7,6 +7,8 @@ import {
   pullType,
   repoPath,
   setPullType,
+  setShowTerminalPanel,
+  showTerminalPanel,
   undoRedoState,
   type PullType,
 } from "../../state";
@@ -14,6 +16,7 @@ import { openAbout } from "../About";
 import { Bell } from "../Notifications";
 import { BranchSwitcher } from "./BranchSwitcher";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { LfsButton } from "./LfsButton";
 import { ProfilePicker } from "./ProfilePicker";
 import { RepoSwitcher } from "./RepoSwitcher";
 import { SplitButton } from "./SplitButton";
@@ -115,6 +118,7 @@ export function Toolbar(props: ToolbarProps) {
           onMainClick={handlers.runPullDefault}
           onSelect={handlers.handlePullSelect}
           onSetDefault={(id) => setPullType(id as PullType)}
+          tourId="pull"
         />
         <SplitButton
           icon={<Icon name="arrow-up" />}
@@ -126,6 +130,7 @@ export function Toolbar(props: ToolbarProps) {
           dropdownDisabled={pushDisabled()}
           onMainClick={() => void handlers.runPush()}
           onSelect={handlers.handlePushSelect}
+          tourId="push"
         />
         <ToolbarBtn
           icon={<Icon name="branch" />}
@@ -150,7 +155,14 @@ export function Toolbar(props: ToolbarProps) {
           }
           onClick={handlers.onPop}
         />
-        <ToolbarBtn icon={<Icon name="terminal" />} label="Terminal" disabled />
+        <ToolbarBtn
+          icon={<Icon name="terminal" />}
+          label="Terminal"
+          disabled={!hasRepo()}
+          title={showTerminalPanel() ? "Hide terminal" : "Open a terminal in this repository"}
+          onClick={() => setShowTerminalPanel((v) => !v)}
+        />
+        <LfsButton />
       </div>
 
       <div class="toolbar__spacer" />
@@ -188,6 +200,7 @@ export function Toolbar(props: ToolbarProps) {
         body={`This rewrites ${data.upstreamShort() ?? "the upstream"} but only if the remote tip still matches your local tracking ref. Coworkers' new commits will block the push.`}
         confirmLabel="Force push"
         destructive
+        suppressible
         onConfirm={handlers.runForcePushWithLease}
         onCancel={() => handlers.setConfirm(null)}
       />

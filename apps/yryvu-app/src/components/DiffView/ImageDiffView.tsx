@@ -9,7 +9,14 @@ import {
   type JSX,
 } from "solid-js";
 
-import { readFileBytes, type FileBytes, type FileContentSource } from "../../ipc";
+import {
+  lfsDownload,
+  readFileBytes,
+  type FileBytes,
+  type FileContentSource,
+} from "../../ipc";
+import { notify } from "../Notifications";
+import { LfsPointerView } from "./SpecialViews";
 
 export interface ImageSources {
   repoPath: string;
@@ -64,20 +71,44 @@ function NoImage(): JSX.Element {
 /// No onion-skin / slider / difference mode — GitKraken ships exactly
 /// these two controls.
 export function ImageDiffView(props: ImageDiffViewProps): JSX.Element {
-  const [oldBytes] = createResource(
+  const [oldBytes, { refetch: refetchOld }] = createResource(
     () => props.sources,
     (s) => readFileBytes(s.repoPath, s.path, s.old),
   );
-  const [newBytes] = createResource(
+  const [newBytes, { refetch: refetchNew }] = createResource(
     () => props.sources,
     (s) => readFileBytes(s.repoPath, s.path, s.new),
   );
+
+  /// Download one side's LFS object (#21), then reload both sides (they
+  /// often share the object).
+  async function download(side: FileContentSource) {
+    const s = props.sources;
+    try {
+      await lfsDownload(s.repoPath, s.path, side);
+    } catch (err) {
+      notify.error("LFS download failed", {
+        message: String(err),
+        category: "remoteSync",
+      });
+      return;
+    }
+    void refetchOld();
+    void refetchNew();
+  }
+
+  /// The LFS object's size while a side is still a pointer, else null.
+  const lfsSize = (bytes: FileBytes | undefined) => bytes?.lfsPointerSize ?? null;
   const oldUrl = useBlobUrl(() => oldBytes());
   const newUrl = useBlobUrl(() => newBytes());
 
   const [overlay, setOverlay] = createSignal(false);
   const loading = () => oldBytes.loading || newBytes.loading;
-  const canOverlay = () => oldUrl() !== null && newUrl() !== null;
+  const canOverlay = () =>
+    oldUrl() !== null &&
+    newUrl() !== null &&
+    lfsSize(oldBytes()) === null &&
+    lfsSize(newBytes()) === null;
 
   return (
     <div class="image-diff">
@@ -102,34 +133,54 @@ export function ImageDiffView(props: ImageDiffViewProps): JSX.Element {
         <div class="image-diff__panes">
           <figure class="image-diff__pane">
             <figcaption class="image-diff__label">Old image</figcaption>
-            <Show when={oldUrl()} fallback={<NoImage />}>
-              <img
-                class="image-diff__img"
-                data-testid="DiffImage-OldImage"
-                src={oldUrl()!}
-                alt="Old version"
-              />
+            <Show
+              when={lfsSize(oldBytes()) === null}
+              fallback={
+                <LfsPointerView
+                  size={lfsSize(oldBytes()) ?? 0}
+                  onDownload={() => download(props.sources.old)}
+                />
+              }
+            >
+              <Show when={oldUrl()} fallback={<NoImage />}>
+                <img
+                  class="image-diff__img"
+                  data-testid="DiffImage-OldImage"
+                  src={oldUrl()!}
+                  alt="Old version"
+                />
+              </Show>
             </Show>
           </figure>
           <figure class="image-diff__pane">
             <figcaption class="image-diff__label">New image</figcaption>
-            <Show when={newUrl()} fallback={<NoImage />}>
-              <div class="image-diff__overlay-wrap">
-                <img
-                  class="image-diff__img"
-                  data-testid="DiffImage-NewImage"
-                  src={newUrl()!}
-                  alt="New version"
+            <Show
+              when={lfsSize(newBytes()) === null}
+              fallback={
+                <LfsPointerView
+                  size={lfsSize(newBytes()) ?? 0}
+                  onDownload={() => download(props.sources.new)}
                 />
-                <Show when={overlay() && oldUrl()}>
+              }
+            >
+              <Show when={newUrl()} fallback={<NoImage />}>
+                <div class="image-diff__overlay-wrap">
                   <img
-                    class="image-diff__img image-diff__overlay"
-                    src={oldUrl()!}
-                    alt=""
-                    aria-hidden="true"
+                    class="image-diff__img"
+                    data-testid="DiffImage-NewImage"
+                    src={newUrl()!}
+                    alt="New version"
                   />
-                </Show>
-              </div>
+                  <Show when={overlay() && oldUrl()}>
+                    <img
+                      class="image-diff__img image-diff__overlay"
+                      src={oldUrl()!}
+                      alt=""
+                      aria-hidden="true"
+                    />
+                  </Show>
+                </div>
+              </Show>
             </Show>
           </figure>
         </div>

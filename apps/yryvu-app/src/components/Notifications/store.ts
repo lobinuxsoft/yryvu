@@ -124,6 +124,22 @@ export function notify(
   return id;
 }
 
+/**
+ * Change a shown notification's title or message in place, for a
+ * `loading` toast that reports progress. A gated or unknown id is a
+ * no-op.
+ */
+export function updateToast(
+  id: string,
+  patch: { title?: string; message?: string },
+): void {
+  if (!id) return;
+  const apply = (items: NotificationItem[]) =>
+    items.map((t) => (t.id === id ? { ...t, ...patch } : t));
+  setActiveInternal(apply);
+  setHistoryInternal(apply);
+}
+
 /** Dismiss a toast (history entry stays). */
 export function dismissToast(id: string): void {
   setActiveInternal((prev) => prev.filter((t) => t.id !== id));

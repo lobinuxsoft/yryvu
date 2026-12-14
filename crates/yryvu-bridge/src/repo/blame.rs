@@ -94,7 +94,8 @@ pub fn file_blame(
         .blame_file(Path::new(path), Some(&mut opts))
         .map_err(git2_err)?;
 
-    let content = String::from_utf8_lossy(blob.content());
+    let content =
+        super::text_encoding::decode(super::text_encoding::repo_encoding(&repo), blob.content());
     let mut file_lines: Vec<&str> = content.lines().collect();
     // `content.lines()` drops trailing-empty so a final newline is not
     // a phantom blank — matches `git blame` line-count behavior.

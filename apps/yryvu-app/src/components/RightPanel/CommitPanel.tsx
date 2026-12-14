@@ -16,12 +16,13 @@ import {
   type WorkingTreeStatus,
 } from "../../ipc";
 import type { FileDiff } from "../../ipc/diff";
-import type { WorkingTreeChange } from "../../ipc/staging";
 import {
   amendEnabled,
   commitDescription,
   commitMessage,
+  headBranchName,
   openStagingDiffTab,
+  pendingCommitOptionsExpanded,
   preferences,
   repoPath,
   selectedDiffFile,
@@ -29,13 +30,21 @@ import {
   setCommitDescription,
   setCommitMessage,
   setSignCommitEnabled,
+  setSkipHooksEnabled,
   setStagedFilesCollapsed,
   setUnstagedFilesCollapsed,
   stagedFilesCollapsed,
   unstagedFilesCollapsed,
 } from "../../state";
+import {
+  clampCommitRegionHeight,
+  commitDetailPanelLayout,
+  setCommitRegionHeight,
+} from "../../state/detail-panel-layout";
 import { type RowAction } from "../FileList";
 import { FileListToolbar } from "../FileList/FileListToolbar";
+import { IconTrash } from "../Icons";
+import { ResizableEdge } from "../ResizableEdge";
 import { Tooltip } from "../Tooltip";
 import {
   collapseAllDirs,
@@ -51,7 +60,12 @@ import { CommitFileSection } from "./CommitFileSection";
 import { CoAuthorPicker } from "./CoAuthorPicker";
 import { CommitButton } from "./CommitButton";
 import { CommitMessage } from "./CommitMessage";
+import { commitButtonLabel } from "./commitLabels";
+import { templateToApply, withPushSuffix } from "./commitMessagePrefs";
+import { resetCommitDraft } from "../../state/commit-draft";
 import { CommitOptionsBlock } from "./CommitOptionsBlock";
+import { useCommitRegionHeight } from "./useCommitRegionHeight";
+import { toFileDiff } from "./workingTreeRows";
 
 export interface CommitPanelProps {
   status: WorkingTreeStatus | undefined;
@@ -62,40 +76,15 @@ export interface CommitPanelProps {
   onUnstageAll: () => void;
   onDiscardAll: () => void;
   onBack: () => void;
+  /// Preferences > Commit "Push after commit" is on (and not amending):
+  /// the main button commits and pushes, the menu offers commit only.
+  pushAfterCommit: boolean;
   onCommit: () => void;
-  onCommitAndPush: () => void;
+  onAlternateCommit: () => void;
 }
 
 const UNSTAGED_REV: string = "unstaged";
 const STAGED_REV: string = "staged";
-
-/// Working-tree changes carry no diffstat (the backend doesn't compute one
-/// for the WorkingTreeChange shape). Synthesizing a zero-stat FileDiff lets
-/// the FileList widget consume the same row contract as the committed view —
-/// the Row's `<Show when={additions>0 || deletions>0}>` guard already hides
-/// stats when zero, so the visual matches GitKraken's working-tree rows.
-function toFileDiff(change: WorkingTreeChange): FileDiff {
-  return {
-    path: change.path,
-    old_path: change.old_path,
-    status: change.status,
-    // The working-tree change shape carries no type classification; the
-    // FileList row only consumes path/status/stats, so `text` is a safe
-    // default that never reaches the diff-pane dispatcher.
-    file_data_type: "text",
-    is_binary: false,
-    truncated: false,
-    old_size: 0,
-    new_size: 0,
-    additions: 0,
-    deletions: 0,
-    hunks: [],
-    submodule_old_sha: null,
-    submodule_new_sha: null,
-    old_mode: null,
-    new_mode: null,
-  };
-}
 
 export function CommitPanel(props: CommitPanelProps) {
   const unstaged = () => props.status?.unstaged ?? [];
@@ -127,6 +116,13 @@ export function CommitPanel(props: CommitPanelProps) {
     if (cfg && cfg.key && pref) setSignCommitEnabled(true);
   });
 
+  // Skip Git hooks starts from Preferences > Commit; the checkbox below
+  // overrides it for the next commit only.
+  createEffect(() => {
+    const pref = preferences()?.commit.defaultSkipGitHooks;
+    if (pref !== undefined) setSkipHooksEnabled(pref);
+  });
+
   const stagedCount = () => staged().length;
   const canCommit = () =>
     (stagedCount() > 0 || amendEnabled()) &&
@@ -154,6 +150,13 @@ export function CommitPanel(props: CommitPanelProps) {
 
   const isTree = () => displayTree(repoId());
 
+  const {
+    observePanel,
+    height: regionHeight,
+    minHeight: regionMin,
+    maxHeight: regionMax,
+  } = useCommitRegionHeight(pendingCommitOptionsExpanded);
+
   // Toggling Amend on pre-fills summary/description from HEAD; off clears
   // both. User edits in between are preserved — we only fire on the
   // toggle transition.
@@ -174,30 +177,35 @@ export function CommitPanel(props: CommitPanelProps) {
             console.error("head_commit_message failed", err);
           }
         } else {
-          setCommitMessage("");
-          setCommitDescription("");
+          resetCommitDraft(templateToApply(preferences()?.commit));
         }
       },
       { defer: true },
     ),
   );
 
-  const submitLabel = () => {
-    if (amendEnabled()) {
-      return stagedCount() > 0
-        ? `Amend HEAD with ${stagedCount()} File${stagedCount() === 1 ? "" : "s"}`
-        : "Amend HEAD Message";
-    }
-    return `Commit Changes to ${stagedCount()} File${stagedCount() === 1 ? "" : "s"}`;
-  };
+  const submitLabel = () =>
+    withPushSuffix(
+      commitButtonLabel({
+        stagedCount: stagedCount(),
+        amending: amendEnabled(),
+        hasMessage: commitMessage().trim().length > 0,
+      }),
+      props.pushAfterCommit,
+    );
 
-  const submitTitle = () => {
-    if (!commitMessage().trim()) return "Enter a commit summary";
-    if (!amendEnabled() && stagedCount() === 0) {
-      return "Stage at least one file before committing";
-    }
-    return submitLabel();
-  };
+  // Preferences > Commit template: fill an empty draft once, when the
+  // preferences first arrive. After that the draft is only reset to the
+  // template when a commit lands or Amend is turned off, so the user
+  // can still clear it by hand.
+  let templateApplied = false;
+  createEffect(() => {
+    const prefs = preferences();
+    if (!prefs || templateApplied) return;
+    templateApplied = true;
+    if (amendEnabled() || commitMessage() || commitDescription()) return;
+    resetCommitDraft(templateToApply(prefs.commit));
+  });
 
   const activeFor = (
     side: "unstaged" | "staged",
@@ -241,7 +249,7 @@ export function CommitPanel(props: CommitPanelProps) {
   };
 
   return (
-    <div class="commit-panel">
+    <div class="commit-panel" ref={observePanel}>
       <div class="commit-panel__header">
         <Tooltip text="Back to commit details">
           <button
@@ -252,9 +260,35 @@ export function CommitPanel(props: CommitPanelProps) {
             ← Back
           </button>
         </Tooltip>
+        {/* GK gates its discard-all on `numberOfChanges === 0` (bundle
+            3475350) — a clean tree offers nothing to discard. The
+            per-section "Discard All Changes" text button stays; this is
+            the panel-wide affordance GK puts in the header. */}
+        <Show when={totalChanges() > 0}>
+          <Tooltip text="Discard all changes">
+            <button
+              class="commit-panel__discard-all"
+              type="button"
+              aria-label="Discard all changes"
+              onClick={() => props.onDiscardAll()}
+            >
+              <IconTrash width={13} height={13} />
+            </button>
+          </Tooltip>
+        </Show>
         <span class="commit-panel__heading">
-          {totalChanges()} file change{totalChanges() === 1 ? "" : "s"} in
-          working directory
+          {totalChanges()} file change{totalChanges() === 1 ? "" : "s"}{" "}
+          <Show when={headBranchName()} fallback="in working directory">
+            {/* GK tints this pill with the head ref's graph-column colour
+                (`getClassesForBranchLabels`, bundle 3478440). yryvu already
+                discarded lane tinting for ref pills as a deliberate
+                deviation (see ref-pills.css) — the pill reuses the same
+                HEAD variant the graph uses so the two agree. */}
+            on{" "}
+            <span class="ref-pill ref-pill--head commit-panel__heading-branch">
+              {headBranchName()}
+            </span>
+          </Show>
         </span>
       </div>
 
@@ -310,7 +344,22 @@ export function CommitPanel(props: CommitPanelProps) {
         />
       </div>
 
-      <section class="commit-panel__commit-form">
+      <section
+        class="commit-panel__commit-form"
+        style={{ height: `${regionHeight()}px` }}
+      >
+        {/* GK's `<Resizable resizeEdge="top">` on the commit region
+            (bundle 270020) — the one draggable boundary in this panel.
+            The Unstaged/Staged split above stays fixed at 50/50 (#430). */}
+        <ResizableEdge
+          edge="top"
+          size={regionHeight}
+          setSize={setCommitRegionHeight}
+          clamp={(h, max) => clampCommitRegionHeight(h, max, regionMin())}
+          viewportMaxSize={regionMax}
+          commit={commitDetailPanelLayout}
+          ariaLabel="Resize commit region"
+        />
         <header class="commit-panel__commit-form__header">
           <span>Commit</span>
           <label class="commit-panel__amend">
@@ -351,10 +400,10 @@ export function CommitPanel(props: CommitPanelProps) {
         <CommitButton
           label={submitLabel()}
           disabled={!canCommit()}
-          title={submitTitle()}
           mode={amendEnabled() ? "amend" : "commit"}
+          alternateLabel={props.pushAfterCommit ? "Commit Only" : "Commit and Push"}
           onCommit={() => props.onCommit()}
-          onCommitAndPush={() => props.onCommitAndPush()}
+          onAlternate={() => props.onAlternateCommit()}
         />
       </section>
     </div>

@@ -24,6 +24,8 @@ reqwest.workspace = true
 oauth2.workspace = true
 tiny_http.workspace = true
 url.workspace = true
+percent-encoding = "2"
+encoding_rs = "0.8"
 tokio.workspace = true
 tracing.workspace = true
 include_dir.workspace = true
@@ -31,13 +33,27 @@ toml.workspace = true
 notify.workspace = true
 notify-debouncer-full.workspace = true
 ignore.workspace = true
+rayon.workspace = true
 shlex.workspace = true
 nucleo-matcher.workspace = true
 ssh-key.workspace = true
 base64.workspace = true
+portable-pty.workspace = true
+glob.workspace = true
+hmac.workspace = true
+sha1.workspace = true
+sha2.workspace = true
+
+[features]
+# Exposes `yryvu_bridge::fuzzing` for the cargo-fuzz targets in `fuzz/`
+# (#525). Never enabled by the app.
+fuzzing = []
 
 [build-dependencies]
 dotenvy.workspace = true
 
 [dev-dependencies]
 tempfile = "3"
+
+[lints]
+workspace = true

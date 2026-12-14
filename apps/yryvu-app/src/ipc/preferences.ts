@@ -2,10 +2,32 @@
 
 import { invoke } from "@tauri-apps/api/core";
 
-/// Mirrors `yryvu_bridge::preferences::GeneralPreferences`. Empty for
-/// now — extended by #102 (see #195 for why the previous toggle was rip'd).
-// eslint-disable-next-line @typescript-eslint/no-empty-interface
-export interface GeneralPreferences {}
+/// Mirrors `yryvu_bridge::preferences::GeneralPreferences`. Only the
+/// fields the frontend actually reads are declared; the backend struct
+/// carries the rest of #102's panel state.
+export interface GeneralPreferences {
+  /// Fetch every remote in the background (Preferences > General).
+  autoFetchEnabled: boolean;
+  /// Seconds between background fetches.
+  autoFetchIntervalSecs: number;
+  /// Remove remote-tracking branches gone from the remote on every fetch.
+  autoPrune: boolean;
+  /// Warn in the status bar when the current branch would conflict with
+  /// its target branch (Preferences > Conflict detection).
+  conflictDetectionEnabled: boolean;
+  /// Target branch patterns, first existing match wins. Empty: the
+  /// remote's default branch, then main, then master.
+  conflictDetectionTargets: string[];
+  /// Branch patterns never checked.
+  conflictDetectionExcluded: string[];
+  /// Branch name new repositories start on (Init dialog default).
+  defaultBranchName: string;
+  /// Set once the user ticks "Don't ask again" in the force-push
+  /// confirmation. Port of GK's `forcePushSkipSecondWarning` (#196).
+  forcePushSkipSecondWarning: boolean;
+  /// Set once the first-run tutorial (#101) is finished or skipped.
+  tutorialDismissed: boolean;
+}
 
 /// Theme identifier — accepts any built-in id (`a-yryvu`,
 /// `b-tokyo-night`, …, `k-default`), a custom theme id from
@@ -95,6 +117,9 @@ export interface ExternalTerminal {
 /// are out of scope (see #105 body for rationale).
 export interface ToolPreferences {
   externalTerminal: ExternalTerminal;
+  /// Shell for the embedded terminal panel (#25). Empty or missing
+  /// follows the system default.
+  embeddedShell?: string | null;
 }
 
 /// Mirrors `yryvu_bridge::preferences::EolCharacter` (#190). Wire
@@ -188,12 +213,20 @@ export interface LeftSidebarLayout {
   open: boolean;
 }
 
+/// Mirrors `yryvu_bridge::preferences::CommitRegionLayout`. Height in
+/// CSS pixels of the WIP panel's commit region — the area below the
+/// splitter holding the message fields and the commit button.
+export interface CommitRegionLayout {
+  height: number;
+}
+
 /// Mirrors `yryvu_bridge::preferences::LayoutPreferences`. Envelope for
-/// resizable-panel state — currently the right-side inspector and the
-/// left sidebar.
+/// resizable-panel state — the right-side inspector, the left sidebar,
+/// and the commit region inside the WIP panel.
 export interface LayoutPreferences {
   detailPanel: DetailPanelLayout;
   leftSidebar: LeftSidebarLayout;
+  commitRegion: CommitRegionLayout;
 }
 
 /// Mirrors `yryvu_bridge::preferences::Preferences`. The `version`
@@ -212,6 +245,9 @@ export interface Preferences {
   ssh: SshPreferences;
   submodules: SubmodulesPreferences;
   layout: LayoutPreferences;
+  /// Keyboard shortcut overrides (#108): command id → combos. Missing
+  /// ids keep their defaults; an empty list removes the shortcut.
+  keybindings: Record<string, string[]>;
 }
 
 export function getPreferences(): Promise<Preferences> {
@@ -232,4 +268,34 @@ export function resetPreferences(): Promise<Preferences> {
 /// configured" on first use, before the user picks one).
 export function openExternalTerminal(repoPath: string): Promise<void> {
   return invoke<void>("open_external_terminal", { repoPath });
+}
+
+/// Mirrors `yryvu_bridge::repo::global_git_config::GlobalGitSettings`:
+/// the global `.gitconfig` values Preferences > General and GPG edit.
+export interface GlobalGitSettings {
+  autocrlf: "true" | "false" | "input" | null;
+  longpaths: boolean | null;
+  signingKey: string | null;
+  gpgFormat: string | null;
+  forceSignAnnotated: boolean | null;
+}
+
+export type GlobalGitKey =
+  | "core.autocrlf"
+  | "core.longpaths"
+  | "user.signingkey"
+  | "gpg.format"
+  | "tag.forceSignAnnotated";
+
+export function globalGitSettings(): Promise<GlobalGitSettings> {
+  return invoke<GlobalGitSettings>("global_git_settings");
+}
+
+/// Set (`value`) or remove (`null`) one of the `GlobalGitKey`s in the
+/// global `.gitconfig`. Other keys are refused by the backend.
+export function setGlobalGitSetting(
+  key: GlobalGitKey,
+  value: string | null,
+): Promise<void> {
+  return invoke<void>("set_global_git_setting", { key, value });
 }

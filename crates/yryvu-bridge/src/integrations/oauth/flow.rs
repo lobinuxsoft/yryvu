@@ -59,13 +59,6 @@ pub struct OAuthSession {
 }
 
 impl OAuthSession {
-    /// Loopback port the provider should redirect to. Useful for
-    /// surfaces that need to display the redirect URL the user
-    /// registered (self-hosted setups, debug overlays).
-    pub fn redirect_port(&self) -> u16 {
-        self.server.port()
-    }
-
     /// Constructor for tests in sibling modules (e.g. the registry
     /// in `state.rs`). Not part of the public API — gated to `cfg(test)`
     /// callers via a `pub(super)` cousin would have been ideal but
@@ -94,7 +87,14 @@ impl OAuthSession {
 /// `client_id` is empty (i.e. the maintainer hasn't registered the
 /// OAuth app yet — true for every provider in this scaffold).
 pub fn begin(provider: &str) -> Result<(OAuthSession, String), BackendError> {
-    let config = config::for_provider(provider).ok_or(BackendError::OAuthNotConfigured)?;
+    // An unreadable keyring must not block the baked app.
+    let config = match crate::integrations::get_oauth_app(provider).ok().flatten() {
+        Some(app) => {
+            config::for_provider_with_user_creds(provider, &app.client_id, &app.client_secret)
+        }
+        None => config::for_provider(provider),
+    }
+    .ok_or(BackendError::OAuthNotConfigured)?;
     if !config.is_configured() {
         return Err(BackendError::OAuthNotConfigured);
     }

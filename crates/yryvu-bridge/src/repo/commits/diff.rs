@@ -4,9 +4,10 @@ use std::path::Path;
 
 use anyhow::anyhow;
 
-use crate::backend::{BackendError, CombinedDiff, CombinedDiffKind, CommitDiff};
+use crate::backend::{BackendError, CombinedDiffKind, CombinedDiffSummary, CommitDiff};
 
-use super::super::common::{diff_to_file_diffs, git2_err, open_git2};
+use super::super::common::{diff_to_file_diffs, diff_to_file_metas, git2_err, open_git2};
+use super::super::text_encoding::{repo_encoding, LineText};
 
 /// Skip `find_similar` rename/copy detection on diffs exceeding this many
 /// deltas. libgit2's similarity scan is O(N²) on file pairs, so on repos like
@@ -62,7 +63,7 @@ pub fn commit_diff(repo_path: &Path, sha: &str) -> Result<CommitDiff, BackendErr
 
     apply_rename_detection(&mut diff)?;
 
-    let files = diff_to_file_diffs(&diff)?;
+    let files = diff_to_file_diffs(&diff, LineText::Display(repo_encoding(&repo)))?;
 
     let parent_sha = if commit.parent_count() > 0 {
         commit.parent_id(0).ok().map(|id| id.to_string())
@@ -77,12 +78,12 @@ pub fn commit_diff(repo_path: &Path, sha: &str) -> Result<CommitDiff, BackendErr
     })
 }
 
-/// Multi-revision / WIP-aware diff for the inspector. `shas` is youngest-first
-/// (graph-row order, matching the frontend's selection order). The kind tag in
-/// the result lets the right panel pick its header copy without re-deriving the
-/// state.
+/// The built `git2::Diff` plus the derived kind / counts, consumed by the
+/// metadata-only [`combined_commit_diff_summary`]. The diff borrows `repo`,
+/// so the caller owns the `Repository` and this stays a borrow.
 ///
-/// Tree pairing follows GitKraken's `getCommitDiffSelectionTrees` convention:
+/// Tree pairing follows GitKraken's `getCommitDiffSelectionTrees` convention
+/// (`shas` youngest-first, matching the frontend's selection order):
 ///
 /// | Selection                        | Old tree                 | New tree                  |
 /// |----------------------------------|--------------------------|---------------------------|
@@ -94,23 +95,27 @@ pub fn commit_diff(repo_path: &Path, sha: &str) -> Result<CommitDiff, BackendErr
 ///
 /// "Working tree" means **index merged with worktree** — anything the user
 /// would commit if they staged everything. Matches GK's `WIP` semantics.
-///
-/// Empty `shas` + `!include_workdir` is a programming error and returns an
-/// `InvalidArgument`-flavoured `Revwalk` error rather than panicking — the
-/// frontend should never construct that combination, but a safe rejection is
-/// cheaper to debug than a backend crash.
-pub fn combined_commit_diff(
-    repo_path: &Path,
+struct CombinedDiffPlan<'r> {
+    diff: git2::Diff<'r>,
+    kind: CombinedDiffKind,
+    n_commits: u32,
+    rename_detection_skipped: bool,
+}
+
+/// Resolve the tree pairing, build the diff, and run rename detection —
+/// everything up to (but not including) turning deltas into UI rows. The
+/// two public entry points differ only in whether they materialise hunks.
+fn build_combined_diff<'r>(
+    repo: &'r git2::Repository,
     shas: &[String],
     include_workdir: bool,
-) -> Result<CombinedDiff, BackendError> {
+) -> Result<CombinedDiffPlan<'r>, BackendError> {
     if shas.is_empty() && !include_workdir {
         return Err(BackendError::Revwalk(anyhow!(
-            "combined_commit_diff requires at least one sha or include_workdir=true",
+            "combined diff requires at least one sha or include_workdir=true",
         )));
     }
 
-    let repo = open_git2(repo_path)?;
     let mut diff_opts = git2::DiffOptions::new();
     diff_opts.include_typechange(true).context_lines(3);
 
@@ -172,8 +177,6 @@ pub fn combined_commit_diff(
     // matches the Single-commit branch's behaviour.
     let rename_detection_skipped = apply_rename_detection(&mut diff)?;
 
-    let files = diff_to_file_diffs(&diff)?;
-
     let n_commits = u32::try_from(shas.len()).unwrap_or(u32::MAX);
     let kind = match (n_commits, include_workdir) {
         (0, true) => CombinedDiffKind::WipOnly,
@@ -184,13 +187,34 @@ pub fn combined_commit_diff(
         (_, true) => CombinedDiffKind::MultiVsWip,
     };
 
-    Ok(CombinedDiff {
+    Ok(CombinedDiffPlan {
+        diff,
         kind,
         n_commits,
+        rename_detection_skipped,
+    })
+}
+
+/// Metadata-only variant of the combined diff (#178): identical
+/// selection semantics, but the file rows carry no hunk bodies. The
+/// inspector's file list + stat chips read only path / status / counts,
+/// so this stops a 15K-file WIP diff from serialising every line across
+/// the IPC boundary for a view that never displays them.
+pub fn combined_commit_diff_summary(
+    repo_path: &Path,
+    shas: &[String],
+    include_workdir: bool,
+) -> Result<CombinedDiffSummary, BackendError> {
+    let repo = open_git2(repo_path)?;
+    let plan = build_combined_diff(&repo, shas, include_workdir)?;
+    let files = diff_to_file_metas(&plan.diff)?;
+    Ok(CombinedDiffSummary {
+        kind: plan.kind,
+        n_commits: plan.n_commits,
         include_workdir,
         shas: shas.to_vec(),
         files,
-        rename_detection_skipped,
+        rename_detection_skipped: plan.rename_detection_skipped,
     })
 }
 
@@ -258,12 +282,22 @@ mod tests {
             FileStatus::Renamed | FileStatus::Copied
         ));
 
-        let combined = combined_commit_diff(dir.path(), &[second.to_string()], false).unwrap();
+        let combined =
+            combined_commit_diff_summary(dir.path(), &[second.to_string()], false).unwrap();
         assert!(!combined.rename_detection_skipped);
         assert_eq!(combined.files.len(), 1);
         assert!(matches!(
             combined.files[0].status,
             FileStatus::Renamed | FileStatus::Copied
         ));
+    }
+
+    /// Empty selection with no workdir is a programming error on both
+    /// entry points — the guard lives in the shared builder.
+    #[test]
+    fn summary_rejects_empty_selection() {
+        let dir = TempDir::new().unwrap();
+        Repository::init(dir.path()).unwrap();
+        assert!(combined_commit_diff_summary(dir.path(), &[], false).is_err());
     }
 }

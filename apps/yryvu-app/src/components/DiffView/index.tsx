@@ -5,7 +5,7 @@ import { createSignal, For, type JSX, Show } from "solid-js";
 import type { BlameLine, CommitDiff, DiffLine, FileDiff, FileStatus } from "../../ipc";
 import { BlameView } from "./BlameView";
 import { InlineBlame } from "./InlineBlame";
-import type { InlineBlameSource } from "./inlineBlame";
+import type { InlineBlameSource } from "./inlineBlameIndex";
 import {
   FileContentView,
   FullFileMissing,

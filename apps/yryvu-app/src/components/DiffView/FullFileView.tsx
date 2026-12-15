@@ -5,7 +5,7 @@ import { For, type JSX, Show } from "solid-js";
 import type { DiffHunk } from "../../ipc";
 import { highlightLine } from "./highlight";
 import { InlineBlame } from "./InlineBlame";
-import type { InlineBlameSource } from "./inlineBlame";
+import type { InlineBlameSource } from "./inlineBlameIndex";
 import { buildInlineMarkedLines, type LineMarker } from "./inlineProjection";
 
 interface MarkerSigil {

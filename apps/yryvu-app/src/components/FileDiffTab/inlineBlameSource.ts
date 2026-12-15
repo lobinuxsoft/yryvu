@@ -10,7 +10,7 @@ import {
   workingTreeNonce,
 } from "../../state";
 import { inlineBlameOn } from "../../state/inline-blame";
-import { indexBlame, type InlineBlameSource } from "../DiffView/inlineBlame";
+import { indexBlame, type InlineBlameSource } from "../DiffView/inlineBlameIndex";
 
 type DiffSource = [string, NonNullable<ReturnType<typeof selectedDiffFile>>, number];
 

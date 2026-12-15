@@ -9,7 +9,7 @@ import {
   annotationTitle,
   indexBlame,
   type InlineBlameSource,
-} from "../inlineBlame";
+} from "../inlineBlameIndex";
 
 function blame(lineNo: number, sha: string): BlameLine {
   return {

@@ -13,6 +13,7 @@ import {
   type PullType,
 } from "../../state";
 import { openAbout } from "../About";
+import { found, updateAvailable } from "../../state/updater";
 import { Bell } from "../Notifications";
 import { BranchSwitcher } from "./BranchSwitcher";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -171,7 +172,12 @@ export function Toolbar(props: ToolbarProps) {
         <ToolbarBtn
           icon={<Icon name="info" />}
           label="About"
-          title="About Yryvu"
+          title={
+            updateAvailable()
+              ? `About Yryvu — version ${found()?.version} is available`
+              : "About Yryvu"
+          }
+          dot={updateAvailable()}
           onClick={openAbout}
         />
         <ToolbarBtn

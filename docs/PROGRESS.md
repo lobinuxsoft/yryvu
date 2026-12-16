@@ -333,6 +333,12 @@ everything fallible (parent, author, committer) and refuse a dirty index
   releases: rotate it by shipping a build with the new public key first.
 - Builds before the first release with the updater have no plugin, so they
   update by hand once.
+- After **Later** the update stays visible (#577): a dot on the About button
+  and an "Update vX.Y.Z available" segment in the status bar, which reopens
+  the dialog. About shows "Update to vX.Y.Z" instead of the check button.
+  While the app stays open it re-checks every 6 h without opening the dialog;
+  the Preferences > General toggle ("Check for updates automatically") turns
+  off both the startup and the periodic check.
 
 ## Dev setup (cross-OS)
 

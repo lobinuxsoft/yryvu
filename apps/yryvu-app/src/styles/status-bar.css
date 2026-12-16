@@ -83,3 +83,19 @@
 .statusbar__conflicts:focus-visible {
   background: color-mix(in srgb, var(--warning) 30%, transparent);
 }
+
+/* Update waiting (#577): reopens the update dialog. */
+.statusbar__update {
+  padding: 2px 6px;
+  border: none;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.statusbar__update:hover,
+.statusbar__update:focus-visible {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+}

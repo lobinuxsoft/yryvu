@@ -19,6 +19,13 @@ fn take_pending_link(state: tauri::State<PendingLink>) -> Option<String> {
     state.0.lock().ok()?.take()
 }
 
+/// The AppImage and the Windows installer replace themselves; a `.deb` is
+/// owned by the package manager.
+#[tauri::command]
+fn self_update_supported() -> bool {
+    cfg!(windows) || std::env::var_os("APPIMAGE").is_some()
+}
+
 fn focus_main(app: &tauri::AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.unminimize();
@@ -43,8 +50,11 @@ pub fn run() {
         .manage(PendingLink::default())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .invoke_handler(tauri::generate_handler![
             take_pending_link,
+            self_update_supported,
             menu::set_menu_accelerators,
             yryvu_bridge::commands::build_repo_link,
             yryvu_bridge::commands::resolve_repo_link,

@@ -11,7 +11,7 @@ import {
   annotationTitle,
   type InlineBlameSource,
   type LineKindForBlame,
-} from "./inlineBlame";
+} from "./inlineBlameIndex";
 
 /// Full commit messages already fetched for the hover, by `repo\0sha`.
 /// Shared by every annotation so a run of lines from one commit asks once.

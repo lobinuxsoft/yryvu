@@ -4,7 +4,7 @@ import { Show, type JSX } from "solid-js";
 
 import type { DiffLine } from "../../ipc";
 import { InlineBlame } from "./InlineBlame";
-import type { InlineBlameSource } from "./inlineBlame";
+import type { InlineBlameSource } from "./inlineBlameIndex";
 import { LineActions, type LineStagingApi } from "./LineActions";
 
 interface SplitCell {

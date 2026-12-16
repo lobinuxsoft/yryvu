@@ -5,6 +5,15 @@ format is maintained by [release-please](https://github.com/googleapis/release-p
 each merged `feat:` or `fix:` commit on `main` produces a release PR
 that updates this file.
 
+## [0.5.5](https://github.com/lobinuxsoft/yryvu/compare/yryvu-v0.5.4...yryvu-v0.5.5) (2026-12-16)
+
+
+### Bug Fixes
+
+* **build:** rename inlineBlame.ts to avoid case collision with InlineBlame.tsx ([77f3e73](https://github.com/lobinuxsoft/yryvu/commit/77f3e73deacdc3a0fad2deab9dea20ae185fd1cd))
+* **build:** rename inlineBlame.ts to avoid case collision with InlineBlame.tsx ([cbb3beb](https://github.com/lobinuxsoft/yryvu/commit/cbb3beb03c1126f4778daabea4b004aeecf1c6d4))
+* **build:** rename inlineBlame.ts to avoid case collision with InlineBlame.tsx ([3f852cd](https://github.com/lobinuxsoft/yryvu/commit/3f852cd7922cfab00a1687d5fc635e8b70be3b11))
+
 ## [0.5.4](https://github.com/lobinuxsoft/yryvu/compare/yryvu-v0.5.3...yryvu-v0.5.4) (2026-12-14)
 
 

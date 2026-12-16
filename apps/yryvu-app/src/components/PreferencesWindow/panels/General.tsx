@@ -150,10 +150,10 @@ export function GeneralPanel(): JSX.Element {
           onChange={(e) => setCheckOnStart(e.currentTarget.checked)}
         />
         <span class="notifications-panel__label">
-          <span class="notifications-panel__label-text">Check for updates on startup</span>
+          <span class="notifications-panel__label-text">Check for updates automatically</span>
           <span class="notifications-panel__hint">
-            Looks for a newer release a few seconds after launch. You can
-            also check from About.
+            Looks for a newer release a few seconds after launch and every
+            6 hours while Yryvu stays open. You can also check from About.
           </span>
         </span>
       </label>

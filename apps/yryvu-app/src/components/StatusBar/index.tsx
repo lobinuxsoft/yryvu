@@ -5,8 +5,9 @@ import { For, Show, createResource } from "solid-js";
 import { checkBranchConflicts, type ConflictCheck } from "../../ipc";
 import { branchesNonce, graphNonce, repoPath } from "../../state";
 import { preferences, updatePreferences } from "../../state/preferences";
+import { found, openUpdateDialog, updateAvailable } from "../../state/updater";
 import { DEFAULT_ZOOM, ZOOM_FACTORS } from "../../zoom";
-import { IconAlertCircle, IconSearch } from "../Icons";
+import { IconAlertCircle, IconArrowDown, IconSearch } from "../Icons";
 import { notify } from "../Notifications";
 import { Tooltip } from "../Tooltip";
 import { conflictFileList, conflictSummary } from "./conflictWarning";
@@ -83,6 +84,19 @@ export function StatusBar() {
       </Show>
 
       <div class="statusbar__spacer" />
+
+      <Show when={updateAvailable()}>
+        <Tooltip text="Open the update dialog">
+          <button
+            type="button"
+            class="statusbar__segment statusbar__update"
+            onClick={openUpdateDialog}
+          >
+            <IconArrowDown width={12} height={12} />
+            Update v{found()?.version} available
+          </button>
+        </Tooltip>
+      </Show>
 
       <Tooltip text="UI zoom">
       <label class="statusbar__segment statusbar__zoom">

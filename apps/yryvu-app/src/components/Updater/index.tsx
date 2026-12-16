@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { createResource, onMount, Show } from "solid-js";
+import { createResource, onCleanup, onMount, Show } from "solid-js";
 import { openUrl } from "@tauri-apps/plugin-opener";
 
 import { Dialog } from "../Dialog";
@@ -15,6 +15,8 @@ import {
   installUpdate,
   phase,
   received,
+  RECHECK_INTERVAL_MS,
+  recheckForUpdate,
   selfUpdateSupported,
   total,
 } from "../../state/updater";
@@ -26,9 +28,20 @@ export function Updater() {
   const [supported] = createResource(selfUpdateSupported);
 
   onMount(() => {
-    if (import.meta.env.DEV || !checkOnStart()) return;
-    const timer = setTimeout(() => void checkForUpdate(false), STARTUP_DELAY_MS);
-    return () => clearTimeout(timer);
+    if (import.meta.env.DEV) return;
+    const timer = checkOnStart()
+      ? setTimeout(() => void checkForUpdate(false), STARTUP_DELAY_MS)
+      : undefined;
+    // A long session still learns about a release (#577). The same
+    // preference turns it off, read on every tick so the toggle applies
+    // without a restart.
+    const interval = setInterval(() => {
+      if (checkOnStart()) void recheckForUpdate();
+    }, RECHECK_INTERVAL_MS);
+    onCleanup(() => {
+      clearTimeout(timer);
+      clearInterval(interval);
+    });
   });
 
   const busy = () => phase() === "downloading";

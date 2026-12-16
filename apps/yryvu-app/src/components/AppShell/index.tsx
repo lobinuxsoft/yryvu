@@ -6,6 +6,7 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { takePendingLink } from "../../ipc/deepLink";
 import { handleDeepLink } from "../../state/deepLink";
 import { About } from "../About";
+import { Updater } from "../Updater";
 import { CommitGraph } from "../CommitGraph";
 import { GraphColumnHeaders } from "../CommitGraph/GraphColumnHeaders";
 import { NewTabBody } from "../NewTabBody";
@@ -380,6 +381,7 @@ export function AppShell() {
       <SshTofuDialog />
       <SshPassphraseDialog />
       <About />
+      <Updater />
       <ToastContainer />
       <Tutorial />
     </div>

@@ -17,6 +17,7 @@ import {
   AUTO_FETCH_MIN_SECS,
   intervalMinutes,
 } from "../../AppShell/autoFetchSchedule";
+import { checkOnStart, setCheckOnStart } from "../../../state/updater";
 import { AUTOCRLF_OPTIONS, isWindows } from "./generalOptions";
 
 /**
@@ -137,6 +138,22 @@ export function GeneralPanel(): JSX.Element {
           <span class="notifications-panel__hint">
             Removes remote branches that were deleted on the remote, on
             every fetch (automatic or by hand).
+          </span>
+        </span>
+      </label>
+
+      <label class="notifications-panel__row">
+        <input
+          type="checkbox"
+          class="notifications-panel__toggle"
+          checked={checkOnStart()}
+          onChange={(e) => setCheckOnStart(e.currentTarget.checked)}
+        />
+        <span class="notifications-panel__label">
+          <span class="notifications-panel__label-text">Check for updates on startup</span>
+          <span class="notifications-panel__hint">
+            Looks for a newer release a few seconds after launch. You can
+            also check from About.
           </span>
         </span>
       </label>

@@ -5,6 +5,15 @@ format is maintained by [release-please](https://github.com/googleapis/release-p
 each merged `feat:` or `fix:` commit on `main` produces a release PR
 that updates this file.
 
+## [0.5.4](https://github.com/lobinuxsoft/yryvu/compare/yryvu-v0.5.3...yryvu-v0.5.4) (2026-12-14)
+
+
+### Bug Fixes
+
+* **build:** align @tauri-apps/api and cli with the tauri crate ([91f17a9](https://github.com/lobinuxsoft/yryvu/commit/91f17a9f8c9d38eadded63297608542c57d0d6a9))
+* **build:** align @tauri-apps/api and cli with the tauri crate ([c73543c](https://github.com/lobinuxsoft/yryvu/commit/c73543cd763f4f5f7eaf49d705f26469ff37d8a5))
+* **build:** align @tauri-apps/api and cli with the tauri crate ([25f3491](https://github.com/lobinuxsoft/yryvu/commit/25f349189acab564809b4fddd7f99970c05f5153))
+
 ## [0.5.3](https://github.com/lobinuxsoft/yryvu/compare/yryvu-v0.5.2...yryvu-v0.5.3) (2026-12-14)
 
 

@@ -17,6 +17,9 @@ interface Props {
   /// `> 0` renders the badge; falsy / 0 / undefined hides it. Used by
   /// Undo / Redo to surface how many ops are reachable from the cursor.
   badge?: number;
+  /// Small accent dot at the top-right of the icon, for a state with no
+  /// count (an update waiting on the About button, #577).
+  dot?: boolean;
 }
 
 export function ToolbarBtn(props: Props) {
@@ -32,6 +35,9 @@ export function ToolbarBtn(props: Props) {
           {props.icon}
           <Show when={props.badge && props.badge > 0}>
             <span class="toolbar__btn-badge">{props.badge}</span>
+          </Show>
+          <Show when={props.dot}>
+            <span class="toolbar__btn-dot" aria-hidden="true" />
           </Show>
         </span>
         <span class="toolbar__btn-label">{props.label}</span>

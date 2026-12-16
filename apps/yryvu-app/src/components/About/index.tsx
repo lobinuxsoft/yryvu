@@ -5,7 +5,14 @@ import { getVersion } from "@tauri-apps/api/app";
 
 import logoUrl from "../../assets/logo.svg";
 import { Dialog } from "../Dialog";
-import { checkForUpdate, failure, phase } from "../../state/updater";
+import {
+  checkForUpdate,
+  failure,
+  found,
+  openUpdateDialog,
+  phase,
+  updateAvailable,
+} from "../../state/updater";
 
 const [open, setOpen] = createSignal(false);
 
@@ -32,14 +39,30 @@ export function About() {
           <p class="about__version">v{version()}</p>
         </Show>
         <div class="about__update">
-          <button
-            class="dialog__btn"
-            type="button"
-            onClick={() => void checkForUpdate(true)}
-            disabled={phase() === "checking" || phase() === "downloading"}
+          <Show
+            when={updateAvailable()}
+            fallback={
+              <button
+                class="dialog__btn"
+                type="button"
+                onClick={() => void checkForUpdate(true)}
+                disabled={phase() === "checking" || phase() === "downloading"}
+              >
+                {phase() === "checking" ? "Checking…" : "Check for updates"}
+              </button>
+            }
           >
-            {phase() === "checking" ? "Checking…" : "Check for updates"}
-          </button>
+            <button
+              class="dialog__btn dialog__btn--primary"
+              type="button"
+              onClick={() => {
+                closeAbout();
+                openUpdateDialog();
+              }}
+            >
+              Update to v{found()?.version}
+            </button>
+          </Show>
           <Show when={phase() === "current"}>
             <span class="about__update-status">You're up to date.</span>
           </Show>

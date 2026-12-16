@@ -15,7 +15,8 @@ export type UpdatePhase =
   | "downloading"
   | "error";
 
-/// Preferences > General > Check for updates on startup.
+/// Preferences > General > Check for updates automatically: the startup
+/// check and the periodic one.
 export const [checkOnStart, setCheckOnStart] = persistedBool("updateCheck", true);
 
 const [phase, setPhase] = createSignal<UpdatePhase>("idle");
@@ -27,8 +28,29 @@ const [dialogOpen, setDialogOpen] = createSignal(false);
 
 export { phase, found, failure, received, total, dialogOpen };
 
+/// How often the app looks again while it stays open (#577).
+export const RECHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
+
+/// A newer release is known and not installed yet. Drives the dot on the
+/// About button and the status-bar segment, which stay after **Later**.
+export function updateAvailable(): boolean {
+  return phase() === "available" && found() !== null;
+}
+
 export function closeUpdateDialog(): void {
   setDialogOpen(false);
+}
+
+/// Bring back the dialog that **Later** closed.
+export function openUpdateDialog(): void {
+  if (found()) setDialogOpen(true);
+}
+
+/// Swap the known update, releasing the Rust-side handle of the old one.
+function keep(update: Update | null): void {
+  const previous = found();
+  setFound(update);
+  if (previous && previous !== update) void previous.close().catch(() => {});
 }
 
 /// The AppImage and the Windows installer can replace themselves; a
@@ -44,12 +66,37 @@ export async function checkForUpdate(manual: boolean): Promise<void> {
   setPhase("checking");
   try {
     const update = await check();
-    setFound(update);
+    keep(update);
     setPhase(update ? "available" : "current");
     if (update) setDialogOpen(true);
   } catch (err) {
     setFailure(String(err));
     setPhase(manual ? "error" : "idle");
+  }
+}
+
+let rechecking = false;
+
+/// The periodic check: never opens the dialog and never shows "checking",
+/// so an indicator already on screen doesn't flicker. A failure leaves
+/// the state as it was; the next tick tries again.
+export async function recheckForUpdate(): Promise<void> {
+  if (rechecking || phase() === "checking" || phase() === "downloading") return;
+  rechecking = true;
+  try {
+    const update = await check();
+    // A manual check or an install started meanwhile owns the state now.
+    if (phase() === "checking" || phase() === "downloading") {
+      void update?.close().catch(() => {});
+      return;
+    }
+    keep(update);
+    if (update) setPhase("available");
+    else if (phase() === "available") setPhase("current");
+  } catch {
+    // Offline or the feed is down: stay silent.
+  } finally {
+    rechecking = false;
   }
 }
 

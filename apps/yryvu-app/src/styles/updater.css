@@ -1,0 +1,30 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.updater {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.updater__notes {
+  max-height: 240px;
+  overflow: auto;
+  margin: 0;
+  padding: 8px 12px;
+  white-space: pre-wrap;
+  font-size: 12px;
+  color: var(--fg-2);
+  background: var(--bg-2);
+  border-radius: 6px;
+}
+
+.updater__hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--fg-2);
+}
+
+.updater__error {
+  margin: 0;
+  color: var(--danger);
+}

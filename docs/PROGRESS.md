@@ -317,6 +317,19 @@ everything fallible (parent, author, committer) and refuse a dirty index
   is the blind-accept hole. The decision logic is ported from Cargo's
   `known_hosts.rs`; don't "simplify" its branches (#508).
 
+### Self-update (#574)
+
+- `tauri-plugin-updater` reads `releases/latest/download/latest.json`. The
+  `upload assets` job in `release.yml` signs the AppImage and `.msi` with
+  `TAURI_SIGNING_PRIVATE_KEY` (+ `_PASSWORD`) and generates that feed; the
+  public key lives in `tauri.conf.json` (`plugins.updater.pubkey`).
+- Only the AppImage (`$APPIMAGE` set) and Windows replace themselves
+  (`self_update_supported`); a `.deb` gets a link to the release page.
+- Losing the private key means every installed build stops trusting new
+  releases: rotate it by shipping a build with the new public key first.
+- Builds before the first release with the updater have no plugin, so they
+  update by hand once.
+
 ## Dev setup (cross-OS)
 
 - **Run the app:** from `apps/yryvu-app/`, `bun run tauri dev`. (The Tauri

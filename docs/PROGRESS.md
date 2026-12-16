@@ -323,6 +323,10 @@ everything fallible (parent, author, committer) and refuse a dirty index
   `upload assets` job in `release.yml` signs the AppImage and `.msi` with
   `TAURI_SIGNING_PRIVATE_KEY` (+ `_PASSWORD`) and generates that feed; the
   public key lives in `tauri.conf.json` (`plugins.updater.pubkey`).
+- One failing platform no longer blocks the others (#569): `upload assets`
+  publishes what built and `latest.json` lists only those platforms. With no
+  Linux asset at all, the release goes back to draft so `releases/latest`
+  stays on the last good one.
 - Only the AppImage (`$APPIMAGE` set) and Windows replace themselves
   (`self_update_supported`); a `.deb` gets a link to the release page.
 - Losing the private key means every installed build stops trusting new

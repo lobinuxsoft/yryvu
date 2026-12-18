@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+// The shell must report failures, never crash on them (#525). Tests may
+// still unwrap; see clippy.toml.
+#![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
 mod menu;
 
 use std::sync::Mutex;
 
 use tauri::{Emitter, Manager};
 use tauri_plugin_deep_link::DeepLinkExt;
-use tracing::warn;
+use tracing::{error, warn};
 
 const DEEP_LINK_EVENT: &str = "deep-link-open";
 
@@ -35,14 +39,16 @@ fn focus_main(app: &tauri::AppHandle) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tracing_subscriber::fmt()
+    let _ = tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env()
                 .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info")),
         )
-        .init();
+        // `init()` panics if a global subscriber is already set; keep the
+        // existing one instead.
+        .try_init();
 
-    tauri::Builder::default()
+    let result = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             focus_main(app);
         }))
@@ -328,7 +334,10 @@ pub fn run() {
             }
             if let Ok(Some(urls)) = app.deep_link().get_current() {
                 if let Some(url) = urls.first() {
-                    *app.state::<PendingLink>().0.lock().unwrap() = Some(url.to_string());
+                    match app.state::<PendingLink>().0.lock() {
+                        Ok(mut pending) => *pending = Some(url.to_string()),
+                        Err(e) => warn!("failed to hold launch deep link: {e}"),
+                    }
                 }
             }
             let handle = app.handle().clone();
@@ -342,6 +351,10 @@ pub fn run() {
             Ok(())
         })
         .on_menu_event(menu::handle_event)
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .run(tauri::generate_context!());
+
+    if let Err(e) = result {
+        error!("error while running tauri application: {e}");
+        std::process::exit(1);
+    }
 }

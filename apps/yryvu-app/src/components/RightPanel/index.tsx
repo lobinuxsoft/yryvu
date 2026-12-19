@@ -235,11 +235,16 @@ export function RightPanel() {
     setSkipHooksEnabled(preferences()?.commit.defaultSkipGitHooks ?? false);
   }
 
+  /// A commit (or commit and push) is running. Hooks can make that take
+  /// seconds; without this a second click starts a second commit on top.
+  const [committing, setCommitting] = createSignal(false);
+
   async function handleCommit() {
     const p = repoPath();
     const opts = pendingCommitOptions();
-    if (!p || !opts.summary.trim()) return;
+    if (!p || !opts.summary.trim() || committing()) return;
     let newSha: string;
+    setCommitting(true);
     try {
       newSha = await createCommit(p, opts);
     } catch (err) {
@@ -248,6 +253,8 @@ export function RightPanel() {
         category: "commit",
       });
       return;
+    } finally {
+      setCommitting(false);
     }
     clearPendingMessage();
     refreshWorkingTree();
@@ -265,8 +272,9 @@ export function RightPanel() {
   async function handleCommitAndPush() {
     const p = repoPath();
     const opts = pendingCommitOptions();
-    if (!p || !opts.summary.trim()) return;
+    if (!p || !opts.summary.trim() || committing()) return;
     let newSha: string;
+    setCommitting(true);
     try {
       newSha = await commitAndPush(p, opts);
     } catch (err) {
@@ -281,6 +289,8 @@ export function RightPanel() {
       refreshGraph();
       refreshBranches();
       return;
+    } finally {
+      setCommitting(false);
     }
     clearPendingMessage();
     refreshWorkingTree();
@@ -324,6 +334,7 @@ export function RightPanel() {
             onDiscardAll={handleDiscardAll}
             onBack={() => setInspectorMode("details")}
             pushAfterCommit={pushAfterCommit()}
+            committing={committing()}
             onCommit={() => void (pushAfterCommit() ? handleCommitAndPush() : handleCommit())}
             onAlternateCommit={() =>
               void (pushAfterCommit() ? handleCommit() : handleCommitAndPush())

@@ -58,13 +58,28 @@ pub fn dirty_summary(repo_path: &Path) -> Result<u32, BackendError> {
     Ok(count)
 }
 
+/// Path of one side of a status delta, as a `String`.
+fn delta_path(file: git2::DiffFile<'_>) -> Option<String> {
+    file.path().map(|p| p.to_string_lossy().into_owned())
+}
+
+/// Status of the working tree, split into the staged (HEAD vs index)
+/// and unstaged (index vs workdir) sides.
+///
+/// Renames are detected on the staged side only, like `git status`. A
+/// file renamed on disk but not staged shows as a deletion plus a new
+/// file, each of which stages on its own; once both are staged the pair
+/// appears as one `Renamed` row with `old_path` set.
+///
+/// Every path is taken from the *new* side of its delta. git2's
+/// `StatusEntry::path()` returns the OLD side of a rename, which used to
+/// list a staged `a.txt -> b.txt` as `a.txt` with no trace of `b.txt`.
 pub fn working_tree_status(repo_path: &Path) -> Result<WorkingTreeStatus, BackendError> {
     let repo = open_git2(repo_path)?;
     let mut opts = git2::StatusOptions::new();
     opts.include_untracked(true)
         .recurse_untracked_dirs(true)
-        .renames_head_to_index(true)
-        .renames_index_to_workdir(true);
+        .renames_head_to_index(true);
 
     let statuses = repo.statuses(Some(&mut opts)).map_err(git2_err)?;
 
@@ -109,21 +124,29 @@ pub fn working_tree_status(repo_path: &Path) -> Result<WorkingTreeStatus, Backen
         };
 
         if let Some(status) = staged_status {
-            let old_path = entry.head_to_index().and_then(|d| {
-                d.old_file()
-                    .path()
-                    .map(|p| p.to_string_lossy().into_owned())
-                    .filter(|old| old != &path)
-            });
+            let new_path = entry
+                .head_to_index()
+                .and_then(|d| delta_path(d.new_file()))
+                .unwrap_or_else(|| path.clone());
+            let old_path = entry
+                .head_to_index()
+                .and_then(|d| delta_path(d.old_file()))
+                .filter(|old| old != &new_path);
             staged.push(WorkingTreeChange {
-                path: path.clone(),
+                path: new_path,
                 old_path,
                 status,
             });
         }
         if let Some(status) = unstaged_status {
+            // The index side of a file that is also renamed in the index
+            // is its new name, which is where the workdir change lives.
+            let unstaged_path = entry
+                .index_to_workdir()
+                .and_then(|d| delta_path(d.new_file()))
+                .unwrap_or(path);
             unstaged.push(WorkingTreeChange {
-                path,
+                path: unstaged_path,
                 old_path: None,
                 status,
             });
@@ -135,3 +158,7 @@ pub fn working_tree_status(repo_path: &Path) -> Result<WorkingTreeStatus, Backen
 
     Ok(WorkingTreeStatus { unstaged, staged })
 }
+
+#[cfg(test)]
+#[path = "status_tests.rs"]
+mod tests;

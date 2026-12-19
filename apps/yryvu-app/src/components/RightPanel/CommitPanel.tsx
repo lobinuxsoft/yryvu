@@ -79,6 +79,8 @@ export interface CommitPanelProps {
   /// Preferences > Commit "Push after commit" is on (and not amending):
   /// the main button commits and pushes, the menu offers commit only.
   pushAfterCommit: boolean;
+  /// A commit is in flight: the button stays disabled until it settles.
+  committing?: boolean;
   onCommit: () => void;
   onAlternateCommit: () => void;
 }
@@ -399,7 +401,7 @@ export function CommitPanel(props: CommitPanelProps) {
 
         <CommitButton
           label={submitLabel()}
-          disabled={!canCommit()}
+          disabled={!canCommit() || !!props.committing}
           mode={amendEnabled() ? "amend" : "commit"}
           alternateLabel={props.pushAfterCommit ? "Commit Only" : "Commit and Push"}
           onCommit={() => props.onCommit()}

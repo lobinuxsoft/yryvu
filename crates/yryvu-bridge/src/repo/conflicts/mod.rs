@@ -78,8 +78,13 @@ pub struct ConflictDiff3 {
     /// "Theirs" side blob — `None` for a modify/delete from their side.
     pub theirs: Option<String>,
     /// Current worktree content (includes conflict markers when libgit2
-    /// has written them) — what the user edits.
+    /// has written them) — what the user edits. Empty for binary files.
     pub working: String,
+    /// One of the sides is binary. The side fields then hold a
+    /// placeholder, not the content, and only Use Ours / Base / Theirs
+    /// (or Mark Resolved on the file as it is on disk) can resolve it.
+    #[serde(default)]
+    pub binary: bool,
 }
 
 /// Enumerate every conflicted path in the index. Returns the empty

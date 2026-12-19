@@ -134,7 +134,12 @@ function ResolverPane() {
             type="button"
             class="dialog-btn dialog-btn--primary"
             onClick={() => void conflictDialog.saveOutput()}
-            disabled={conflictDialog.busy()}
+            disabled={conflictDialog.busy() || !!conflictDialog.diff3()?.binary}
+            title={
+              conflictDialog.diff3()?.binary
+                ? "Binary files can't be edited here; use Ours, Base or Theirs."
+                : undefined
+            }
           >
             Save Resolved
           </button>
@@ -180,6 +185,10 @@ function OutputColumn() {
       <textarea
         class="conflict-col-editor"
         value={conflictDialog.editedOutput()}
+        readOnly={!!conflictDialog.diff3()?.binary}
+        placeholder={
+          conflictDialog.diff3()?.binary ? "Binary file: pick a side above." : undefined
+        }
         onInput={(e) => conflictDialog.setEditedOutput(e.currentTarget.value)}
         spellcheck={false}
         wrap="off"

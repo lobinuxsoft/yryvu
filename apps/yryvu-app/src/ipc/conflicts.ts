@@ -30,6 +30,8 @@ export interface ConflictDiff3 {
   ours: string | null;
   theirs: string | null;
   working: string;
+  /** A side is binary: the side fields hold a placeholder, not content. */
+  binary?: boolean;
 }
 
 export function listConflicts(repoPath: string) {

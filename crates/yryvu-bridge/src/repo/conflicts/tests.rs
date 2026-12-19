@@ -166,3 +166,208 @@ fn finish_refuses_with_unresolved_files() {
     let err = finish_in_progress(&path).unwrap_err();
     assert!(format!("{err}").contains("unresolved"));
 }
+
+/// Commit `file` with `content` (or its deletion when `None`) on the
+/// current branch. `exec` sets the executable bit on unix.
+fn commit_bytes(repo_path: &Path, file: &str, content: Option<&[u8]>, exec: bool) -> git2::Oid {
+    let repo = git2::Repository::open(repo_path).unwrap();
+    let mut index = repo.index().unwrap();
+    match content {
+        Some(bytes) => {
+            fs::write(repo_path.join(file), bytes).unwrap();
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                let mode = if exec { 0o755 } else { 0o644 };
+                fs::set_permissions(repo_path.join(file), fs::Permissions::from_mode(mode))
+                    .unwrap();
+            }
+            #[cfg(not(unix))]
+            let _ = exec;
+            index.add_path(Path::new(file)).unwrap();
+        }
+        None => {
+            fs::remove_file(repo_path.join(file)).unwrap();
+            index.remove_path(Path::new(file)).unwrap();
+        }
+    }
+    index.write().unwrap();
+    let tree = repo.find_tree(index.write_tree().unwrap()).unwrap();
+    let sig = git2::Signature::now("Test", "test@example.com").unwrap();
+    let parent = repo.head().unwrap().peel_to_commit().unwrap();
+    repo.commit(Some("HEAD"), &sig, &sig, "edit", &tree, &[&parent])
+        .unwrap()
+}
+
+/// Like [`merge_with_conflict`] but for arbitrary bytes on each side,
+/// so binary, executable and modify/delete conflicts can be built.
+fn merge_with_sides(
+    file: &str,
+    base: &[u8],
+    ours: Option<&[u8]>,
+    theirs: Option<&[u8]>,
+    exec: bool,
+) -> (TempDir, PathBuf) {
+    let (dir, path) = init_repo();
+    commit_file(&path, "README", "seed\n", "seed");
+    let base_oid = commit_bytes(&path, file, Some(base), exec);
+    let repo = git2::Repository::open(&path).unwrap();
+    let default_branch = repo.head().unwrap().name().unwrap().to_string();
+    repo.branch("topic", &repo.find_commit(base_oid).unwrap(), false)
+        .unwrap();
+    commit_bytes(&path, file, ours, exec);
+    repo.set_head("refs/heads/topic").unwrap();
+    let mut checkout = git2::build::CheckoutBuilder::new();
+    checkout.force();
+    repo.checkout_head(Some(&mut checkout)).unwrap();
+    let topic_tip = commit_bytes(&path, file, theirs, exec);
+    repo.set_head(&default_branch).unwrap();
+    let mut checkout = git2::build::CheckoutBuilder::new();
+    checkout.force();
+    repo.checkout_head(Some(&mut checkout)).unwrap();
+    let topic_annotated = repo.find_annotated_commit(topic_tip).unwrap();
+    repo.merge(&[&topic_annotated], None, None).unwrap();
+    assert_eq!(list_conflicts(&path).unwrap().files.len(), 1);
+    (dir, path)
+}
+
+/// Bytes that are not valid UTF-8 and contain NULs, like an image.
+fn binary_bytes(seed: u8) -> Vec<u8> {
+    (0u16..512)
+        .map(|i| (i as u8).wrapping_mul(31).wrapping_add(seed) | 0x80)
+        .chain([0, 0xff, 0xfe])
+        .collect()
+}
+
+#[test]
+fn markdown_heading_underline_is_not_a_marker() {
+    assert!(!detect_conflict_markers("Title\n=======\n\ntext\n"));
+    assert!(!detect_conflict_markers("Heading\r\n=======\r\n"));
+    assert!(!detect_conflict_markers("<<<<<<<<<< not a marker\n"));
+    assert!(detect_conflict_markers("a\r\n<<<<<<< HEAD\r\nb\r\n"));
+    assert!(detect_conflict_markers(">>>>>>>\n"));
+}
+
+#[test]
+fn mark_resolved_accepts_markdown_with_setext_heading() {
+    let (_d, path) = merge_with_conflict();
+    fs::write(path.join("shared.txt"), "Resolved\n=======\n\n1\n3\n").unwrap();
+    mark_resolved(&path, "shared.txt").unwrap();
+    assert_eq!(list_conflicts(&path).unwrap().files.len(), 0);
+}
+
+#[test]
+fn accept_side_keeps_binary_content_byte_for_byte() {
+    let (ours, theirs) = (binary_bytes(1), binary_bytes(2));
+    let (_d, path) = merge_with_sides(
+        "img.png",
+        &binary_bytes(0),
+        Some(&ours),
+        Some(&theirs),
+        false,
+    );
+
+    let diff3 = read_diff3(&path, "img.png").unwrap();
+    assert!(diff3.binary);
+    assert!(diff3.ours.is_some() && diff3.theirs.is_some());
+
+    accept_side(&path, "img.png", ConflictSide::Theirs).unwrap();
+    assert_eq!(fs::read(path.join("img.png")).unwrap(), theirs);
+    assert_eq!(list_conflicts(&path).unwrap().files.len(), 0);
+    let repo = git2::Repository::open(&path).unwrap();
+    let entry = repo
+        .index()
+        .unwrap()
+        .get_path(Path::new("img.png"), 0)
+        .unwrap();
+    assert_eq!(
+        repo.find_blob(entry.id).unwrap().content(),
+        theirs.as_slice()
+    );
+}
+
+#[test]
+fn resolve_with_content_refuses_binary_files() {
+    let (_d, path) = merge_with_sides(
+        "img.png",
+        &binary_bytes(0),
+        Some(&binary_bytes(1)),
+        Some(&binary_bytes(2)),
+        false,
+    );
+    let err = resolve_with_content(&path, "img.png", "text").unwrap_err();
+    assert!(format!("{err}").contains("binary"));
+    assert_eq!(
+        list_conflicts(&path).unwrap().files.len(),
+        1,
+        "still conflicted"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn accept_side_keeps_executable_bit() {
+    use std::os::unix::fs::PermissionsExt;
+    let (_d, path) = merge_with_sides(
+        "run.sh",
+        b"#!/bin/sh\necho base\n",
+        Some(b"#!/bin/sh\necho ours\n"),
+        Some(b"#!/bin/sh\necho theirs\n"),
+        true,
+    );
+    accept_side(&path, "run.sh", ConflictSide::Ours).unwrap();
+    let repo = git2::Repository::open(&path).unwrap();
+    let entry = repo
+        .index()
+        .unwrap()
+        .get_path(Path::new("run.sh"), 0)
+        .unwrap();
+    assert_eq!(entry.mode, 0o100755);
+    let mode = fs::metadata(path.join("run.sh"))
+        .unwrap()
+        .permissions()
+        .mode();
+    assert_eq!(mode & 0o111, 0o111, "file on disk lost its executable bit");
+}
+
+#[cfg(unix)]
+#[test]
+fn resolve_with_content_keeps_executable_bit() {
+    let (_d, path) = merge_with_sides(
+        "run.sh",
+        b"#!/bin/sh\necho base\n",
+        Some(b"#!/bin/sh\necho ours\n"),
+        Some(b"#!/bin/sh\necho theirs\n"),
+        true,
+    );
+    resolve_with_content(&path, "run.sh", "#!/bin/sh\necho merged\n").unwrap();
+    let repo = git2::Repository::open(&path).unwrap();
+    let entry = repo
+        .index()
+        .unwrap()
+        .get_path(Path::new("run.sh"), 0)
+        .unwrap();
+    assert_eq!(entry.mode, 0o100755);
+}
+
+#[test]
+fn accept_deleted_side_resolves_as_deletion() {
+    let (_d, path) = merge_with_sides("gone.txt", b"base\n", Some(b"ours\n"), None, false);
+    accept_side(&path, "gone.txt", ConflictSide::Theirs).unwrap();
+    assert!(!path.join("gone.txt").exists());
+    assert_eq!(list_conflicts(&path).unwrap().files.len(), 0);
+    let repo = git2::Repository::open(&path).unwrap();
+    assert!(repo
+        .index()
+        .unwrap()
+        .get_path(Path::new("gone.txt"), 0)
+        .is_none());
+}
+
+#[test]
+fn mark_resolved_after_deleting_the_file_stages_the_deletion() {
+    let (_d, path) = merge_with_sides("gone.txt", b"base\n", Some(b"ours\n"), None, false);
+    let _ = fs::remove_file(path.join("gone.txt"));
+    mark_resolved(&path, "gone.txt").unwrap();
+    assert_eq!(list_conflicts(&path).unwrap().files.len(), 0);
+}

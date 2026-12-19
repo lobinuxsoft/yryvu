@@ -93,7 +93,11 @@ pub fn create_commit(repo_path: &Path, opts: &CommitOptions) -> Result<String, B
                 .filter_map(|i| head_commit.parent(i).ok())
                 .collect();
             let parent_refs: Vec<&git2::Commit> = parents.iter().collect();
-            write_signed_commit(&repo, &signature, &message, &tree, &parent_refs)?
+            // Like `git commit --amend` (and the unsigned branch below):
+            // the original author and author date stay, only the
+            // committer is the current user.
+            let author = head_commit.author();
+            write_signed_commit(&repo, &author, &signature, &message, &tree, &parent_refs)?
         } else {
             head_commit
                 .amend(
@@ -154,7 +158,8 @@ pub fn create_commit(repo_path: &Path, opts: &CommitOptions) -> Result<String, B
     let parent_refs: Vec<&git2::Commit> = parents.iter().collect();
 
     let new_oid = if opts.gpg_sign {
-        let oid = write_signed_commit(&repo, &signature, &message, &tree, &parent_refs)?;
+        let oid =
+            write_signed_commit(&repo, &signature, &signature, &message, &tree, &parent_refs)?;
         move_head_to(&repo, oid, "yryvu: commit (signed)")?;
         oid
     } else {
@@ -197,13 +202,14 @@ pub fn create_commit(repo_path: &Path, opts: &CommitOptions) -> Result<String, B
 /// signed-commit path does not advance any ref).
 fn write_signed_commit(
     repo: &git2::Repository,
-    signature: &git2::Signature<'_>,
+    author: &git2::Signature<'_>,
+    committer: &git2::Signature<'_>,
     message: &str,
     tree: &git2::Tree<'_>,
     parents: &[&git2::Commit<'_>],
 ) -> Result<git2::Oid, BackendError> {
     let buf = repo
-        .commit_create_buffer(signature, signature, message, tree, parents)
+        .commit_create_buffer(author, committer, message, tree, parents)
         .map_err(git2_err)?;
     let content = std::str::from_utf8(&buf)
         .map_err(|e| BackendError::Git(anyhow::anyhow!("commit buffer not valid utf-8: {e}")))?;

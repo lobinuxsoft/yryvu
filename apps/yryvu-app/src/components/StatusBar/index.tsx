@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { getVersion } from "@tauri-apps/api/app";
 import { For, Show, createResource } from "solid-js";
 
 import { checkBranchConflicts, type ConflictCheck } from "../../ipc";
@@ -51,6 +52,16 @@ function useConflictCheck() {
 }
 
 export function StatusBar() {
+  // The app version from tauri.conf.json, which release-please bumps on
+  // every release. The segment stays hidden until it is known.
+  const [version] = createResource(async () => {
+    try {
+      return await getVersion();
+    } catch (err) {
+      console.warn("getVersion failed:", err);
+      return "";
+    }
+  });
   const zoom = () => preferences()?.ui.zoom ?? DEFAULT_ZOOM;
   const conflicts = useConflictCheck();
   const showConflictFiles = (c: ConflictCheck) =>
@@ -118,7 +129,9 @@ export function StatusBar() {
       </label>
       </Tooltip>
       <span class="statusbar__badge-pro">OSS</span>
-      <span class="statusbar__segment">v0.1.0</span>
+      <Show when={version()}>
+        <span class="statusbar__segment">v{version()}</span>
+      </Show>
     </div>
   );
 }

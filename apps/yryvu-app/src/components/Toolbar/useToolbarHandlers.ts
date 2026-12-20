@@ -51,6 +51,14 @@ export function useToolbarHandlers(opts: HandlersOptions) {
     refreshBranches();
   }
 
+  /// A pull can fast-forward or merge, rewriting files on disk. The file
+  /// watcher's events for those writes land inside the suppression window
+  /// the refreshes above open, so the working tree must be refreshed here.
+  function refreshAfterPull() {
+    refreshAfterRemoteOp();
+    refreshWorkingTree();
+  }
+
   /// Ops that can land somewhere between success and failure return a
   /// full outcome instead of a message string, and it replaces the
   /// title too — a title that says "all" over a body that names a
@@ -113,7 +121,7 @@ export function useToolbarHandlers(opts: HandlersOptions) {
       "Pull complete",
       async () => {
         const result = await pull(repoPath()!, "fast-forward-or-merge");
-        refreshAfterRemoteOp();
+        refreshAfterPull();
         return pullStrategyMessage(result);
       },
       "remoteSync",
@@ -126,7 +134,7 @@ export function useToolbarHandlers(opts: HandlersOptions) {
       "Pull complete",
       async () => {
         const result = await pull(repoPath()!, "fast-forward-only");
-        refreshAfterRemoteOp();
+        refreshAfterPull();
         return pullStrategyMessage(result);
       },
       "remoteSync",

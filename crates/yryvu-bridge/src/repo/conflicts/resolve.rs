@@ -3,122 +3,202 @@
 use std::path::Path;
 
 use anyhow::anyhow;
-use git2::{IndexEntry, IndexTime, Repository};
+use git2::{IndexEntry, Repository};
 
 use crate::backend::BackendError;
 
 use super::super::common::{git2_err, open_git2};
+use super::super::{lfs, staging};
 use super::{ConflictDiff3, ConflictSide, ConflictSource};
+
+/// Shown in place of a side's content when the conflicted file is binary.
+/// The real bytes never travel through a `String`: decoding them lossily
+/// and writing the text back is what used to corrupt images on "Use Ours".
+pub const BINARY_PLACEHOLDER: &str = "(binary file — use Ours, Base or Theirs to resolve)";
 
 /// Read the three stages plus the worktree content of a conflicted
 /// file. Missing stages stay `None` (delete/modify or add/add cases).
+/// Binary files report `binary = true` and carry a placeholder instead
+/// of their content, so the dialog never offers to edit them as text.
 pub fn read_diff3(repo_path: &Path, path: &str) -> Result<ConflictDiff3, BackendError> {
     let repo = open_git2(repo_path)?;
     let idx = repo.index().map_err(git2_err)?;
-    let base = stage_blob(&repo, &idx, path, 1)?;
-    let ours = stage_blob(&repo, &idx, path, 2)?;
-    let theirs = stage_blob(&repo, &idx, path, 3)?;
-    let working = std::fs::read_to_string(repo_path.join(path)).unwrap_or_default();
+    let blobs = [
+        stage_blob(&repo, &idx, path, 1)?,
+        stage_blob(&repo, &idx, path, 2)?,
+        stage_blob(&repo, &idx, path, 3)?,
+    ];
+    let binary = blobs.iter().flatten().any(|b| b.is_binary());
+    let [base, ours, theirs] = blobs.map(|b| {
+        b.map(|b| {
+            if binary {
+                BINARY_PLACEHOLDER.to_string()
+            } else {
+                String::from_utf8_lossy(b.content()).into_owned()
+            }
+        })
+    });
+    let working = if binary {
+        String::new()
+    } else {
+        std::fs::read_to_string(repo_path.join(path)).unwrap_or_default()
+    };
     Ok(ConflictDiff3 {
         base,
         ours,
         theirs,
         working,
+        binary,
     })
 }
 
-fn stage_blob(
-    repo: &Repository,
+fn stage_entry(idx: &git2::Index, path: &str, stage: i32) -> Option<IndexEntry> {
+    idx.get_path(Path::new(path), stage)
+}
+
+fn stage_blob<'r>(
+    repo: &'r Repository,
     idx: &git2::Index,
     path: &str,
     stage: i32,
-) -> Result<Option<String>, BackendError> {
-    let Some(entry) = idx.get_path(Path::new(path), stage) else {
+) -> Result<Option<git2::Blob<'r>>, BackendError> {
+    let Some(entry) = stage_entry(idx, path, stage) else {
         return Ok(None);
     };
-    let blob = repo.find_blob(entry.id).map_err(git2_err)?;
-    Ok(Some(String::from_utf8_lossy(blob.content()).into_owned()))
+    repo.find_blob(entry.id).map(Some).map_err(git2_err)
 }
 
-/// Replace stages 1/2/3 with a single stage-0 entry whose content
-/// matches one of the original sides. The worktree file is overwritten
-/// to match the chosen side as well (so `git status` is consistent).
+/// Mask of the two stage bits in `IndexEntry::flags` (`GIT_INDEX_ENTRY_STAGEMASK`).
+const INDEX_STAGE_MASK: u16 = 0x3000;
+
+/// Resolve the path to one of the original sides, byte for byte.
+///
+/// The chosen stage's index entry (blob id AND file mode) becomes the
+/// stage-0 entry, then the path is checked out from the index. Going
+/// through checkout instead of `fs::write` keeps binary content intact,
+/// preserves the executable bit and symlinks, and applies the repo's
+/// checkout filters (line endings). A side with no entry was deleted
+/// there, so accepting it resolves the conflict as a deletion.
 pub fn accept_side(repo_path: &Path, path: &str, side: ConflictSide) -> Result<(), BackendError> {
-    let diff3 = read_diff3(repo_path, path)?;
-    let content = match side {
-        ConflictSide::Ours => diff3.ours,
-        ConflictSide::Theirs => diff3.theirs,
-        ConflictSide::Base => diff3.base,
+    let repo = open_git2(repo_path)?;
+    let mut idx = repo.index().map_err(git2_err)?;
+    let stage = match side {
+        ConflictSide::Base => 1,
+        ConflictSide::Ours => 2,
+        ConflictSide::Theirs => 3,
+    };
+    let has_conflict = (1..=3).any(|s| stage_entry(&idx, path, s).is_some());
+    if !has_conflict {
+        return Err(BackendError::Git(anyhow!("{path} is not conflicted")));
     }
-    .ok_or_else(|| BackendError::Git(anyhow!("requested side has no blob at stage")))?;
-    resolve_with_content(repo_path, path, &content)
+    let chosen = stage_entry(&idx, path, stage);
+    // Drops every stage (1/2/3) of the path in one go.
+    idx.remove_path(Path::new(path)).map_err(git2_err)?;
+
+    let Some(mut entry) = chosen else {
+        idx.write().map_err(git2_err)?;
+        let absolute = repo_path.join(path);
+        match std::fs::remove_file(&absolute) {
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(BackendError::Git(anyhow!("remove '{path}': {e}"))),
+        }
+        return Ok(());
+    };
+
+    entry.flags &= !INDEX_STAGE_MASK;
+    idx.add(&entry).map_err(git2_err)?;
+    idx.write().map_err(git2_err)?;
+
+    let mut checkout = git2::build::CheckoutBuilder::new();
+    checkout.force().path(path);
+    repo.checkout_index(Some(&mut idx), Some(&mut checkout))
+        .map_err(git2_err)?;
+    // libgit2 writes LFS files back as pointers; put the content back.
+    if lfs::is_lfs_path(&repo, Path::new(path)) {
+        lfs::after_write(repo_path, &[path.to_string()]);
+    }
+    Ok(())
 }
 
-/// Write `content` to the worktree + index at stage 0, removing
-/// stages 1/2/3 (this is how libgit2 marks the path as resolved).
+/// Write `content` to the worktree and stage it, which drops stages
+/// 1/2/3 (this is how the path is marked as resolved). Refuses binary
+/// files: their content can't round-trip through the text editor.
 pub fn resolve_with_content(
     repo_path: &Path,
     path: &str,
     content: &str,
 ) -> Result<(), BackendError> {
-    let repo = open_git2(repo_path)?;
+    {
+        let repo = open_git2(repo_path)?;
+        let idx = repo.index().map_err(git2_err)?;
+        for stage in 1..=3 {
+            if let Some(blob) = stage_blob(&repo, &idx, path, stage)? {
+                if blob.is_binary() {
+                    return Err(BackendError::Git(anyhow!(
+                        "{path} is a binary file; resolve it with Use Ours, Base or Theirs"
+                    )));
+                }
+            }
+        }
+    }
     let absolute = repo_path.join(path);
     if let Some(parent) = absolute.parent() {
         std::fs::create_dir_all(parent).map_err(|e| BackendError::Git(anyhow!(e)))?;
     }
     std::fs::write(&absolute, content).map_err(|e| BackendError::Git(anyhow!(e)))?;
-    add_resolved_blob(&repo, path, content.as_bytes())
+    stage_resolved(repo_path, path)
 }
 
 /// Resolve from the current worktree content. Refuses if conflict
-/// markers (`<<<<<<<`, `=======`, `>>>>>>>`) remain in the file.
+/// markers remain in a text file. A file the user deleted resolves as a
+/// deletion; a binary file is staged as it is on disk.
 pub fn mark_resolved(repo_path: &Path, path: &str) -> Result<(), BackendError> {
     let absolute = repo_path.join(path);
-    let content = std::fs::read_to_string(&absolute).map_err(|e| BackendError::Git(anyhow!(e)))?;
-    if detect_conflict_markers(&content) {
-        return Err(BackendError::Git(anyhow!(
-            "conflict markers still present in {path}; resolve them before marking as resolved"
-        )));
+    match std::fs::read(&absolute) {
+        Ok(bytes) => {
+            if let Ok(text) = std::str::from_utf8(&bytes) {
+                if detect_conflict_markers(text) {
+                    return Err(BackendError::Git(anyhow!(
+                        "conflict markers still present in {path}; resolve them before marking as resolved"
+                    )));
+                }
+            }
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(BackendError::Git(anyhow!(e))),
     }
-    let repo = open_git2(repo_path)?;
-    add_resolved_blob(&repo, path, content.as_bytes())
+    stage_resolved(repo_path, path)
 }
 
-/// `true` when the content still has any of the standard conflict
-/// marker lines that libgit2 / git CLI write. Used as the guard
-/// before mark-as-resolved (acceptance: "Detects leftover markers
-/// before allowing commit").
+/// `true` when the content still has a conflict marker line as git
+/// writes them: `<<<<<<<`, `|||||||` or `>>>>>>>`, exactly seven
+/// characters followed by a space or the end of the line. Used as the
+/// guard before mark-as-resolved.
+///
+/// A bare `=======` line is deliberately not enough on its own: it is
+/// also a Markdown / reStructuredText heading underline, and treating it
+/// as a marker made README files impossible to mark resolved. Every real
+/// conflict hunk has an opening and a closing marker anyway.
 pub fn detect_conflict_markers(content: &str) -> bool {
+    fn is_marker(line: &str, marker: &str) -> bool {
+        let line = line.strip_suffix('\r').unwrap_or(line);
+        match line.strip_prefix(marker) {
+            Some(rest) => rest.is_empty() || rest.starts_with(' '),
+            None => false,
+        }
+    }
     content.lines().any(|line| {
-        line.starts_with("<<<<<<<")
-            || line.starts_with("=======")
-            || line.starts_with(">>>>>>>")
-            || line.starts_with("|||||||")
+        is_marker(line, "<<<<<<<") || is_marker(line, "|||||||") || is_marker(line, ">>>>>>>")
     })
 }
 
-fn add_resolved_blob(repo: &Repository, path: &str, content: &[u8]) -> Result<(), BackendError> {
-    let oid = repo.blob(content).map_err(git2_err)?;
-    let mut idx = repo.index().map_err(git2_err)?;
-    let path_bytes = path.as_bytes().to_vec();
-    let _ = idx.remove_path(Path::new(path));
-    let entry = IndexEntry {
-        ctime: IndexTime::new(0, 0),
-        mtime: IndexTime::new(0, 0),
-        dev: 0,
-        ino: 0,
-        mode: 0o100644,
-        uid: 0,
-        gid: 0,
-        file_size: content.len() as u32,
-        id: oid,
-        flags: 0,
-        flags_extended: 0,
-        path: path_bytes,
-    };
-    idx.add(&entry).map_err(git2_err)?;
-    idx.write().map_err(git2_err)?;
-    Ok(())
+/// Stage the path's worktree state as resolved, exactly like the
+/// staging panel does: `add_path` keeps the on-disk file mode and runs
+/// the clean filters, LFS paths go through `git add`, and a missing
+/// file stages the deletion. Each of these drops the conflict stages.
+fn stage_resolved(repo_path: &Path, path: &str) -> Result<(), BackendError> {
+    staging::stage_files(repo_path, &[path.to_string()])
 }
 
 /// Wrap up the in-progress op (merge / cherry-pick / revert / native

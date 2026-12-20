@@ -55,8 +55,43 @@ pub fn unstage_filemode(repo_path: &Path, path: &str) -> Result<(), BackendError
     unstage_files(repo_path, std::slice::from_ref(&path.to_string()))
 }
 
+/// The old name of every staged rename whose new name is in `paths`.
+/// Unstaging only the new name would leave the old one staged as a
+/// deletion; the user asked to unstage the rename as a whole.
+fn staged_rename_sources(
+    repo: &git2::Repository,
+    paths: &[String],
+) -> Result<Vec<String>, BackendError> {
+    let mut opts = git2::StatusOptions::new();
+    opts.include_untracked(false).renames_head_to_index(true);
+    let statuses = repo.statuses(Some(&mut opts)).map_err(git2_err)?;
+    let mut sources = Vec::new();
+    for entry in statuses.iter() {
+        if !entry.status().contains(git2::Status::INDEX_RENAMED) {
+            continue;
+        }
+        let Some(delta) = entry.head_to_index() else {
+            continue;
+        };
+        let (Some(old), Some(new)) = (delta.old_file().path(), delta.new_file().path()) else {
+            continue;
+        };
+        let new = new.to_string_lossy();
+        if paths.iter().any(|p| p.as_str() == new) {
+            sources.push(old.to_string_lossy().into_owned());
+        }
+    }
+    Ok(sources)
+}
+
 pub fn unstage_files(repo_path: &Path, paths: &[String]) -> Result<(), BackendError> {
     let repo = open_git2(repo_path)?;
+    let mut paths = paths.to_vec();
+    for old in staged_rename_sources(&repo, &paths)? {
+        if !paths.contains(&old) {
+            paths.push(old);
+        }
+    }
 
     let head_obj = repo
         .head()
@@ -70,7 +105,7 @@ pub fn unstage_files(repo_path: &Path, paths: &[String]) -> Result<(), BackendEr
     } else {
         // Unborn branch (no HEAD commit yet) — clear the matching index entries.
         let mut index = repo.index().map_err(git2_err)?;
-        for path in paths {
+        for path in &paths {
             let _ = index.remove_path(Path::new(path));
         }
         index.write().map_err(git2_err)?;

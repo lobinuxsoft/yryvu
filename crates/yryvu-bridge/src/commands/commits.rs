@@ -4,7 +4,8 @@ use std::path::PathBuf;
 
 use graph_core::{build_pinned_set, layout_commits, Commit, GraphRow};
 use serde::Serialize;
-use tauri::{AppHandle, Emitter};
+use tauri::ipc::Channel;
+use tauri::AppHandle;
 
 use crate::backend::{
     ApplyPatchOutcome, AuthorInfo, CombinedDiffSummary, CommitDetail, CommitDiff, GitBackend,
@@ -17,7 +18,7 @@ use crate::repo::commits::{
 use crate::repo::hosting::{detect_hosting_service, parse_repo_identifiers};
 use crate::repo::GixBackend;
 
-/// Streamed batch payload for `graph:batch` events.
+/// One batch of a graph stream, sent over the stream's own channel.
 ///
 /// `pinned_sha` carries the trunk pin selected by `pick_pinned_tip`
 /// so the frontend can mark the pinned ref group with a pin annotation
@@ -33,15 +34,21 @@ pub struct GraphBatch {
     pub pinned_sha: Option<String>,
 }
 
-pub const GRAPH_BATCH_EVENT: &str = "graph:batch";
-
+/// Stream the commit graph in batches over `on_batch`.
+///
+/// Each call gets its own [`Channel`]. The batches used to go out as one
+/// app-wide `graph:batch` event, so when a reload started while another
+/// stream was still running (a watcher refresh mid-fetch followed by the
+/// refresh after it, or two refreshes in a row) the new listener also got
+/// the old stream's rows and its `done`: the graph showed stale or
+/// duplicated rows and missed the new ones.
 #[tauri::command]
 pub async fn stream_graph(
-    app: AppHandle,
     repo_path: String,
     batch_size: Option<usize>,
     limit: Option<usize>,
     pinned_ref: Option<String>,
+    on_batch: Channel<GraphBatch>,
 ) -> Result<(), String> {
     let batch_size = batch_size.unwrap_or(100).max(1);
     let path = PathBuf::from(&repo_path);
@@ -66,11 +73,11 @@ pub async fn stream_graph(
         for row in rows {
             buffer.push(row);
             if buffer.len() >= batch_size {
-                flush(&app, &mut buffer, false, pinned_tip.as_deref())
+                flush(&on_batch, &mut buffer, false, pinned_tip.as_deref())
                     .map_err(|e| e.to_string())?;
             }
         }
-        flush(&app, &mut buffer, true, pinned_tip.as_deref()).map_err(|e| e.to_string())?;
+        flush(&on_batch, &mut buffer, true, pinned_tip.as_deref()).map_err(|e| e.to_string())?;
         Ok(())
     })
     .await
@@ -80,20 +87,17 @@ pub async fn stream_graph(
 }
 
 fn flush(
-    app: &AppHandle,
+    channel: &Channel<GraphBatch>,
     buffer: &mut Vec<GraphRow>,
     done: bool,
     pinned_sha: Option<&str>,
 ) -> tauri::Result<()> {
     let rows = std::mem::take(buffer);
-    app.emit(
-        GRAPH_BATCH_EVENT,
-        GraphBatch {
-            rows,
-            done,
-            pinned_sha: pinned_sha.map(|s| s.to_string()),
-        },
-    )
+    channel.send(GraphBatch {
+        rows,
+        done,
+        pinned_sha: pinned_sha.map(|s| s.to_string()),
+    })
 }
 
 #[tauri::command]

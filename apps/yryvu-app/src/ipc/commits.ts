@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { invoke } from "@tauri-apps/api/core";
-import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { Channel, invoke } from "@tauri-apps/api/core";
 
 export function checkoutCommit(repoPath: string, sha: string): Promise<void> {
   return invoke<void>("checkout_commit", { repoPath, sha });
@@ -292,7 +291,10 @@ export function streamGraph(
   const limit = options.limit;
   const pinnedRef = options.pinnedRef;
   const onPinned = options.onPinned;
-  let unlisten: UnlistenFn | undefined;
+  // Each stream has its own channel, so batches from an older stream that
+  // is still running can never land in this one. After `stop()` the
+  // channel's remaining messages are dropped.
+  let stopped = false;
   let resolve!: () => void;
   let reject!: (err: unknown) => void;
 
@@ -301,25 +303,33 @@ export function streamGraph(
     reject = rej;
   });
 
-  (async () => {
-    try {
-      unlisten = await listen<GraphBatch>("graph:batch", (e) => {
-        onPinned?.(e.payload.pinnedSha);
-        if (e.payload.rows.length > 0) onBatch(e.payload.rows);
-        if (e.payload.done) {
-          unlisten?.();
-          resolve();
-        }
-      });
-      await invoke("stream_graph", { repoPath, batchSize, limit, pinnedRef });
-    } catch (err) {
-      unlisten?.();
-      reject(err);
+  const channel = new Channel<GraphBatch>();
+  channel.onmessage = (batch) => {
+    if (stopped) return;
+    onPinned?.(batch.pinnedSha);
+    if (batch.rows.length > 0) onBatch(batch.rows);
+    if (batch.done) {
+      stopped = true;
+      resolve();
     }
-  })();
+  };
+
+  invoke("stream_graph", {
+    repoPath,
+    batchSize,
+    limit,
+    pinnedRef,
+    onBatch: channel,
+  }).catch((err: unknown) => {
+    if (stopped) return;
+    stopped = true;
+    reject(err);
+  });
 
   return {
-    stop: () => unlisten?.(),
+    stop: () => {
+      stopped = true;
+    },
     promise,
   };
 }

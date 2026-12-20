@@ -93,7 +93,11 @@ pub fn create_commit(repo_path: &Path, opts: &CommitOptions) -> Result<String, B
                 .filter_map(|i| head_commit.parent(i).ok())
                 .collect();
             let parent_refs: Vec<&git2::Commit> = parents.iter().collect();
-            write_signed_commit(&repo, &signature, &message, &tree, &parent_refs)?
+            // Like `git commit --amend` (and the unsigned branch below):
+            // the original author and author date stay, only the
+            // committer is the current user.
+            let author = head_commit.author();
+            write_signed_commit(&repo, &author, &signature, &message, &tree, &parent_refs)?
         } else {
             head_commit
                 .amend(
@@ -134,13 +138,28 @@ pub fn create_commit(repo_path: &Path, opts: &CommitOptions) -> Result<String, B
     // before writing anything, so a bad MERGE_HEAD aborts instead of
     // leaving a half-made commit behind.
     let merge_heads = merge_heads(&repo)?;
+    // Like `git commit` without `--allow-empty`: a commit whose tree is
+    // its parent's records nothing. Reaching here with an unchanged index
+    // is almost always a repeated submit (a double click while hooks
+    // run), and writing a second, empty commit with the same message is
+    // the wrong outcome. A merge commit may legitimately keep our tree.
+    if merge_heads.is_empty() {
+        if let Some(parent) = parents.first() {
+            if parent.tree_id() == tree_oid {
+                return Err(BackendError::Git(anyhow::anyhow!(
+                    "nothing to commit: no staged changes"
+                )));
+            }
+        }
+    }
     for oid in &merge_heads {
         parents.push(repo.find_commit(*oid).map_err(git2_err)?);
     }
     let parent_refs: Vec<&git2::Commit> = parents.iter().collect();
 
     let new_oid = if opts.gpg_sign {
-        let oid = write_signed_commit(&repo, &signature, &message, &tree, &parent_refs)?;
+        let oid =
+            write_signed_commit(&repo, &signature, &signature, &message, &tree, &parent_refs)?;
         move_head_to(&repo, oid, "yryvu: commit (signed)")?;
         oid
     } else {
@@ -183,13 +202,14 @@ pub fn create_commit(repo_path: &Path, opts: &CommitOptions) -> Result<String, B
 /// signed-commit path does not advance any ref).
 fn write_signed_commit(
     repo: &git2::Repository,
-    signature: &git2::Signature<'_>,
+    author: &git2::Signature<'_>,
+    committer: &git2::Signature<'_>,
     message: &str,
     tree: &git2::Tree<'_>,
     parents: &[&git2::Commit<'_>],
 ) -> Result<git2::Oid, BackendError> {
     let buf = repo
-        .commit_create_buffer(signature, signature, message, tree, parents)
+        .commit_create_buffer(author, committer, message, tree, parents)
         .map_err(git2_err)?;
     let content = std::str::from_utf8(&buf)
         .map_err(|e| BackendError::Git(anyhow::anyhow!("commit buffer not valid utf-8: {e}")))?;
@@ -393,6 +413,42 @@ mod tests {
             msg.to_lowercase().contains("conflict"),
             "expected a legible conflict error, got: {msg}"
         );
+    }
+
+    /// A second commit with nothing new staged (a double click on Commit
+    /// while hooks run) must not write an empty duplicate commit.
+    #[test]
+    fn commit_with_nothing_staged_is_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path();
+        git(p, &["init", "-q", "-b", "main"]);
+        git(p, &["config", "user.name", "t"]);
+        git(p, &["config", "user.email", "t@t"]);
+        std::fs::write(p.join("a.txt"), "one\n").unwrap();
+        git(p, &["add", "."]);
+        git(p, &["commit", "-qm", "first"]);
+        std::fs::write(p.join("a.txt"), "two\n").unwrap();
+        super::super::stage::stage_files(p, &["a.txt".to_string()]).unwrap();
+
+        let opts = CommitOptions {
+            summary: "second".to_string(),
+            ..CommitOptions::default()
+        };
+        create_commit(p, &opts).unwrap();
+        let err = create_commit(p, &opts).unwrap_err();
+        assert!(format!("{err}").contains("nothing to commit"), "{err}");
+        assert_eq!(out(p, &["rev-list", "--count", "HEAD"]).trim(), "2");
+
+        // Amend is still allowed with nothing new staged (reword).
+        create_commit(
+            p,
+            &CommitOptions {
+                summary: "second, reworded".to_string(),
+                amend: true,
+                ..CommitOptions::default()
+            },
+        )
+        .unwrap();
     }
 
     /// An ordinary commit outside a merge must stay single-parent.

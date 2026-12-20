@@ -185,6 +185,70 @@ mod tests {
         assert!(status.success(), "git verify-commit failed for {sha}");
     }
 
+    /// `git commit --amend -S` keeps the original author and author date;
+    /// only the committer changes. The signed path used to stamp the
+    /// current user as author too, rewriting who wrote the commit.
+    #[cfg(unix)]
+    #[test]
+    fn signed_amend_keeps_the_original_author() {
+        use std::os::unix::fs::PermissionsExt;
+
+        use super::super::commit::create_commit;
+        use super::super::types::CommitOptions;
+
+        let (dir, repo) = init_repo();
+        // A stand-in signer: reads the payload on stdin and prints a
+        // signature, so the test needs no ssh-keygen and never skips.
+        let signer = dir.path().join("fake-signer");
+        fs::write(
+            &signer,
+            "#!/bin/sh\ncat >/dev/null\nprintf -- '-----BEGIN SSH SIGNATURE-----\\nZmFrZQ==\\n-----END SSH SIGNATURE-----\\n'\n",
+        )
+        .unwrap();
+        fs::set_permissions(&signer, fs::Permissions::from_mode(0o755)).unwrap();
+        {
+            let mut cfg = repo.config().unwrap();
+            cfg.set_str("gpg.format", "ssh").unwrap();
+            cfg.set_str("user.signingkey", "/dev/null").unwrap();
+            cfg.set_str("gpg.ssh.program", signer.to_str().unwrap())
+                .unwrap();
+        }
+        // A commit written by someone else, a year ago.
+        fs::write(dir.path().join("a.txt"), "hello\n").unwrap();
+        let mut index = repo.index().unwrap();
+        index.add_path(Path::new("a.txt")).unwrap();
+        index.write().unwrap();
+        let tree = repo.find_tree(index.write_tree().unwrap()).unwrap();
+        let when = git2::Time::new(1_700_000_000, 0);
+        let other = git2::Signature::new("Other Dev", "other@example.com", &when).unwrap();
+        repo.commit(Some("HEAD"), &other, &other, "original", &tree, &[])
+            .unwrap();
+
+        let sha = create_commit(
+            dir.path(),
+            &CommitOptions {
+                summary: "reworded".to_string(),
+                amend: true,
+                gpg_sign: true,
+                ..CommitOptions::default()
+            },
+        )
+        .unwrap();
+
+        let commit = repo
+            .find_commit(git2::Oid::from_str(&sha).unwrap())
+            .unwrap();
+        assert_eq!(commit.author().name(), Some("Other Dev"));
+        assert_eq!(commit.author().email(), Some("other@example.com"));
+        assert_eq!(commit.author().when().seconds(), 1_700_000_000);
+        assert_eq!(commit.committer().email(), Some("test@example.com"));
+        assert_eq!(commit.message(), Some("reworded"));
+        assert!(
+            commit.header_field_bytes("gpgsig").is_ok(),
+            "amended commit is not signed"
+        );
+    }
+
     #[test]
     fn ssh_sign_roundtrip_against_real_key() {
         let (dir, repo) = init_repo();

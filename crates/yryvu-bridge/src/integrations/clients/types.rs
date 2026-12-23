@@ -316,3 +316,30 @@ pub struct IssueDetail {
     pub assignees: Vec<UserInfo>,
     pub comments: u64,
 }
+
+/// Verdict a reviewer submits on a pull / merge request (#99). The
+/// frontend sends the camelCase name; each provider projects it onto
+/// its own API:
+///
+/// - GitHub: `POST /pulls/{n}/reviews` with `APPROVE` /
+///   `REQUEST_CHANGES` / `COMMENT`.
+/// - Gitea / Forgejo: the same endpoint with `APPROVED` /
+///   `REQUEST_CHANGES` / `COMMENT`.
+/// - GitLab: `POST /merge_requests/:iid/approve` for approvals, a
+///   plain note for comments. GitLab's REST API has no "request
+///   changes" verdict, so that one is refused.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ReviewEvent {
+    Approve,
+    RequestChanges,
+    Comment,
+}
+
+impl ReviewEvent {
+    /// GitHub and Gitea refuse an empty body for everything but an
+    /// approval, so the command layer checks this before any request.
+    pub fn requires_body(self) -> bool {
+        !matches!(self, Self::Approve)
+    }
+}

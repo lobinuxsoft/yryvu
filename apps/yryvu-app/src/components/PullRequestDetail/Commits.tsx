@@ -4,7 +4,7 @@ import { For, Show } from "solid-js";
 
 import type { PrCommit } from "../../ipc";
 import { setSelectedCommit } from "../../state";
-import { closePrDetail } from "../../state/pr-detail";
+import { closePrDetailToGraph } from "../../state/pr-detail";
 import { Tooltip } from "../Tooltip";
 
 interface CommitsProps {
@@ -51,7 +51,7 @@ export function Commits(props: CommitsProps) {
                 class="pr-detail__commit-button"
                 onClick={() => {
                   setSelectedCommit(c.sha);
-                  closePrDetail();
+                  closePrDetailToGraph();
                 }}
               >
                 <code class="pr-detail__commit-sha">{c.shortSha}</code>

@@ -84,9 +84,10 @@ impl MergeRequest {
     }
 }
 
-/// Apply a read-side state flip (close / reopen / draft toggling) via
-/// `PATCH /pulls/{number}`. Returns the refreshed detail so the
-/// caller refreshes the panel in a single round-trip.
+/// Apply a read-side state flip via `PATCH /pulls/{number}` (close /
+/// reopen) or the GraphQL draft mutations (draft toggling). Returns
+/// the refreshed detail so the caller refreshes the panel in a single
+/// round-trip.
 pub async fn pr_action(
     token: &str,
     hostname: Option<&str>,
@@ -95,6 +96,16 @@ pub async fn pr_action(
     number: u64,
     action: PrAction,
 ) -> Result<PullRequestDetail, BackendError> {
+    // REST ignores `draft` on PATCH; the toggle needs GraphQL (#99).
+    match action {
+        PrAction::ConvertToDraft => {
+            return super::review::set_draft(token, hostname, owner, repo, number, true).await;
+        }
+        PrAction::MarkReadyForReview => {
+            return super::review::set_draft(token, hostname, owner, repo, number, false).await;
+        }
+        PrAction::Close | PrAction::Reopen => {}
+    }
     let base = api_base(hostname)?;
     let url = format!("{base}/repos/{owner}/{repo}/pulls/{number}");
     let client = http::client()?;

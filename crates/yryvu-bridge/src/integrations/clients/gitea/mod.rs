@@ -28,6 +28,7 @@ mod pr_wire;
 mod preflight;
 mod prs;
 mod repo_metadata;
+mod review;
 mod search;
 
 pub use clone_candidates::list_clone_candidates;
@@ -39,6 +40,7 @@ pub use merge::{merge_pr, pr_action};
 pub use preflight::preflight_gitea;
 pub use prs::list_prs;
 pub use repo_metadata::{list_collaborators, list_labels, list_milestones};
+pub use review::submit_review;
 pub use search::search_prs;
 
 use crate::backend::BackendError;

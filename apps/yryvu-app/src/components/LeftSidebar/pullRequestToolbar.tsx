@@ -12,6 +12,8 @@ import {
   type PrSortKey,
   type PrStateFilter,
 } from "../../state/pull-requests";
+import { openPrReview } from "../../state/pr-review";
+import { Tooltip } from "../Tooltip";
 import { SegmentedFilter } from "./SegmentedFilter";
 
 /// Debounce delay for the text quick-filter. Long enough to feel
@@ -83,6 +85,15 @@ export function PullRequestToolbar() {
             {(opt) => <option value={opt.value}>{opt.label}</option>}
           </For>
         </select>
+        <Tooltip text="Open the review view: pull requests sorted by what needs you">
+          <button
+            type="button"
+            class="sidebar__pr-toolbar__review"
+            onClick={() => openPrReview()}
+          >
+            Review
+          </button>
+        </Tooltip>
       </div>
     </div>
   );

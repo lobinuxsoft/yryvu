@@ -3,7 +3,7 @@
 import { createResource, createSignal } from "solid-js";
 
 import { integrationGetIssueDetail, type IssueDetail } from "../ipc";
-import { setMainView } from "./diff";
+import { setMainView, type MainView } from "./diff";
 
 /// Identifies which issue's detail panel is currently active. `null`
 /// when the user isn't on the detail view. Drives the MainView
@@ -20,9 +20,14 @@ const [activeIssueDetail, setActiveIssueDetailInternal] =
 
 export { activeIssueDetail };
 
+/// View the Back button returns to. The PR review view (#99) opens
+/// details too, and Back should land there rather than on the graph.
+let returnView: MainView = "graph";
+
 /// Open the issue detail panel. Switches MainView so AppShell renders
 /// the detail panel in place of the commit graph.
-export function openIssueDetail(ref: IssueDetailRef): void {
+export function openIssueDetail(ref: IssueDetailRef, returnTo: MainView = "graph"): void {
+  returnView = returnTo;
   setActiveIssueDetailInternal(ref);
   setMainView("issueDetail");
 }
@@ -30,7 +35,8 @@ export function openIssueDetail(ref: IssueDetailRef): void {
 /// Close the detail panel and drop the user back at the graph.
 export function closeIssueDetail(): void {
   setActiveIssueDetailInternal(null);
-  setMainView("graph");
+  setMainView(returnView);
+  returnView = "graph";
 }
 
 /// Issue detail resource — keyed on the active ref. Refetches when

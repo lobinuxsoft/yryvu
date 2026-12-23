@@ -3,7 +3,13 @@
 import { createSignal, Match, Show, Switch } from "solid-js";
 import { openUrl } from "@tauri-apps/plugin-opener";
 
-import { integrationPrAction, type PrActionVerb } from "../../ipc";
+import {
+  integrationPrAction,
+  supportsDraftToggle,
+  supportsRequestChanges,
+  type PrActionVerb,
+  type ReviewEvent,
+} from "../../ipc";
 import {
   activePrDetail,
   closePrDetail,
@@ -14,6 +20,7 @@ import {
   refetchAllPrDetail,
 } from "../../state/pr-detail";
 import { Comments } from "../Comments";
+import { ReviewActionDialog } from "../PrReview/ReviewActionDialog";
 import { Tooltip } from "../Tooltip";
 import { Checks } from "./Checks";
 import { Commits } from "./Commits";
@@ -32,6 +39,7 @@ export function PullRequestDetailPanel() {
   const [actionInFlight, setActionInFlight] = createSignal<PrActionVerb | null>(null);
   const [actionError, setActionError] = createSignal<string | null>(null);
   const [mergeFormOpen, setMergeFormOpen] = createSignal(false);
+  const [reviewEvent, setReviewEvent] = createSignal<ReviewEvent | null>(null);
 
   async function runAction(verb: PrActionVerb) {
     const ref = activePrDetail();
@@ -123,6 +131,38 @@ export function PullRequestDetailPanel() {
                     </button>
                   </Show>
                   <Show when={detail().state === "open"}>
+                    <Show when={!detail().draft}>
+                      <button
+                        type="button"
+                        class="pr-detail__action-btn"
+                        disabled={actionInFlight() !== null}
+                        onClick={() => setReviewEvent("approve")}
+                      >
+                        Approve
+                      </button>
+                      <Show
+                        when={supportsRequestChanges(
+                          activePrDetail()?.integrationType ?? "",
+                        )}
+                      >
+                        <button
+                          type="button"
+                          class="pr-detail__action-btn"
+                          disabled={actionInFlight() !== null}
+                          onClick={() => setReviewEvent("requestChanges")}
+                        >
+                          Request changes
+                        </button>
+                      </Show>
+                    </Show>
+                    <button
+                      type="button"
+                      class="pr-detail__action-btn"
+                      disabled={actionInFlight() !== null}
+                      onClick={() => setReviewEvent("comment")}
+                    >
+                      Review comment
+                    </button>
                     <button
                       type="button"
                       class="pr-detail__action-btn"
@@ -131,6 +171,9 @@ export function PullRequestDetailPanel() {
                     >
                       Close PR
                     </button>
+                    <Show
+                      when={supportsDraftToggle(activePrDetail()?.integrationType ?? "")}
+                    >
                     <Show
                       when={!detail().draft}
                       fallback={
@@ -152,6 +195,7 @@ export function PullRequestDetailPanel() {
                       >
                         Convert to draft
                       </button>
+                    </Show>
                     </Show>
                   </Show>
                   <Show when={detail().state === "closed"}>
@@ -175,6 +219,22 @@ export function PullRequestDetailPanel() {
                     )}
                   </Show>
                 </div>
+                <ReviewActionDialog
+                  target={(() => {
+                    const ref = activePrDetail();
+                    if (!ref || reviewEvent() === null) return null;
+                    return {
+                      integrationType: ref.integrationType,
+                      owner: ref.owner,
+                      repo: ref.repo,
+                      number: ref.number,
+                      title: detail().title,
+                    };
+                  })()}
+                  event={reviewEvent() ?? "comment"}
+                  onClose={() => setReviewEvent(null)}
+                  onDone={() => refetchAllPrDetail()}
+                />
                 <Show when={mergeFormOpen()}>
                   <MergeForm
                     detail={detail()}

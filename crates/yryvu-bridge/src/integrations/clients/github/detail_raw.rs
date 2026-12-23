@@ -14,6 +14,10 @@ use serde::Deserialize;
 
 #[derive(Debug, Deserialize, Default)]
 pub(super) struct GhPullDetail {
+    /// GraphQL global id — needed by the draft-toggle mutations, which
+    /// the REST `PATCH /pulls` endpoint silently ignores.
+    #[serde(default)]
+    pub node_id: Option<String>,
     pub number: Option<u64>,
     pub title: Option<String>,
     pub state: Option<String>,

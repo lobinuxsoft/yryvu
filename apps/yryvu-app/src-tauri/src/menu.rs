@@ -173,6 +173,7 @@ fn build_with_focus<R: Runtime>(
             Some("CmdOrCtrl+Shift+A"),
             true,
         )?)
+        .item(&MenuItemBuilder::with_id("view_pr_review", "Pull Request Review").build(app)?)
         .separator()
         .item(&MenuItemBuilder::with_id("view_repo_management", "Repo Management").build(app)?)
         .build()?;
@@ -236,6 +237,7 @@ pub fn handle_event<R: Runtime>(app: &AppHandle<R>, event: tauri::menu::MenuEven
         "view_open_external_terminal" => Some("menu:open-external-terminal"),
         "view_repo_management" => Some("menu:repo-management"),
         "view_activity" => Some("menu:activity"),
+        "view_pr_review" => Some("menu:pr-review"),
         "help_command_palette" => Some("menu:command-palette"),
         "help_shortcuts" => Some("menu:shortcuts"),
         "help_tutorial" => Some("menu:tutorial"),

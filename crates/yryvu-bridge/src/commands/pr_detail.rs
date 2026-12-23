@@ -24,7 +24,7 @@ fn sidecar_path(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(dir.join("integrations.json"))
 }
 
-async fn load_auth(
+pub(super) async fn load_auth(
     app: &AppHandle,
     profile_id: Option<String>,
     integration_type: String,
@@ -42,7 +42,10 @@ async fn load_auth(
     .ok_or_else(|| format!("integration '{integration_type}' is not connected"))
 }
 
-fn pick_hostname(integration_type: &str, auth: &integrations::AuthData) -> Option<String> {
+pub(super) fn pick_hostname(
+    integration_type: &str,
+    auth: &integrations::AuthData,
+) -> Option<String> {
     is_self_hosted(integration_type)
         .then_some(auth.hostname.as_ref())
         .flatten()

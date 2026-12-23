@@ -1,0 +1,268 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/* Per-repo pull request review view (#99). */
+
+.pr-review {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--bg-1);
+  color: var(--fg-0);
+}
+
+.pr-review__header,
+.pr-review__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-sm);
+  padding: var(--gap-sm) var(--gap-md);
+}
+
+.pr-review__header {
+  border-bottom: 1px solid var(--bg-3);
+}
+
+.pr-review__status {
+  font-size: 12px;
+  color: var(--fg-1);
+  border-bottom: 1px solid var(--bg-3);
+}
+
+.pr-review__heading {
+  font-weight: 600;
+}
+
+.pr-review__repo,
+.pr-review__whoami,
+.pr-review__meta {
+  color: var(--fg-1);
+  font-size: 12px;
+}
+
+.pr-review__spacer {
+  flex: 1;
+}
+
+.pr-review__back,
+.pr-review__refresh,
+.pr-review__action {
+  border: 1px solid var(--bg-4);
+  border-radius: var(--btn-radius);
+  background: transparent;
+  color: var(--fg-1);
+  font: inherit;
+  font-size: 12px;
+  padding: 3px 9px;
+  cursor: pointer;
+}
+
+.pr-review__back:hover,
+.pr-review__refresh:hover:not(:disabled),
+.pr-review__action:hover:not(:disabled) {
+  color: var(--fg-0);
+  background: var(--bg-2);
+}
+
+.pr-review__action:disabled,
+.pr-review__refresh:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.pr-review__action[data-tone="positive"] {
+  border-color: var(--success);
+  color: var(--success);
+}
+
+.pr-review__action[data-tone="negative"] {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.pr-review__filter {
+  min-width: 220px;
+  background: var(--bg-0);
+  color: var(--fg-0);
+  border: 1px solid var(--bg-3);
+  border-radius: 3px;
+  padding: 3px 6px;
+  font: inherit;
+  font-size: 12px;
+}
+
+.pr-review__control {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--fg-1);
+}
+
+.pr-review__control select {
+  background: var(--bg-0);
+  color: var(--fg-0);
+  border: 1px solid var(--bg-3);
+  border-radius: 3px;
+  font: inherit;
+  font-size: 12px;
+}
+
+.pr-review__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--gap-sm) var(--gap-md) var(--gap-md);
+}
+
+.pr-review__empty {
+  padding: var(--gap-md);
+  color: var(--fg-1);
+}
+
+.pr-review__empty--error {
+  color: var(--danger);
+}
+
+.pr-review__section {
+  margin-bottom: var(--gap-md);
+}
+
+.pr-review__section-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--fg-0);
+  font: inherit;
+  font-weight: 600;
+  padding: 4px 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.pr-review__caret {
+  display: inline-block;
+  transform: rotate(90deg);
+  transition: transform 0.1s;
+}
+
+.pr-review__section[data-collapsed="true"] .pr-review__caret {
+  transform: none;
+}
+
+.pr-review__count {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--fg-1);
+  background: var(--bg-3);
+  border-radius: 8px;
+  padding: 0 6px;
+}
+
+.pr-review__row,
+.pr-review__issue-row {
+  border: 1px solid var(--bg-3);
+  border-radius: 4px;
+  padding: 6px 8px;
+  margin-top: 6px;
+  background: var(--bg-0);
+}
+
+.pr-review__row[data-busy="true"] {
+  opacity: 0.6;
+}
+
+.pr-review__row-main,
+.pr-review__row-sub,
+.pr-review__issue-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.pr-review__row-sub {
+  margin-top: 4px;
+}
+
+.pr-review__avatar {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+
+.pr-review__number {
+  color: var(--fg-1);
+  font-size: 12px;
+}
+
+.pr-review__title {
+  border: 0;
+  background: transparent;
+  color: var(--fg-0);
+  font: inherit;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.pr-review__title:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+}
+
+.pr-review__tag {
+  font-size: 11px;
+  border-radius: 3px;
+  padding: 0 5px;
+  background: var(--bg-3);
+  color: var(--fg-1);
+}
+
+.pr-review__tag[data-kind="stale"] {
+  background: var(--warning);
+  color: var(--bg-0);
+}
+
+.pr-review__tag[data-kind="open"] {
+  background: var(--success);
+  color: var(--bg-0);
+}
+
+.pr-review__branch {
+  font-size: 11px;
+  color: var(--fg-1);
+}
+
+.pr-review__issue-chip {
+  border: 1px solid var(--bg-4);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--accent-hover);
+  font: inherit;
+  font-size: 11px;
+  padding: 0 6px;
+  cursor: pointer;
+}
+
+.pr-review__actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.pr-review__row-error {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--danger);
+}
+
+.pr-review__textarea {
+  resize: vertical;
+  min-height: 96px;
+  font-family: inherit;
+}

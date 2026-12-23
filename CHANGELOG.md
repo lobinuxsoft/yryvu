@@ -5,6 +5,24 @@ format is maintained by [release-please](https://github.com/googleapis/release-p
 each merged `feat:` or `fix:` commit on `main` produces a release PR
 that updates this file.
 
+## [0.5.8](https://github.com/lobinuxsoft/yryvu/compare/yryvu-v0.5.7...yryvu-v0.5.8) (2026-12-20)
+
+
+### Bug Fixes
+
+* **commit:** keep the original author when amending a signed commit ([8c4006e](https://github.com/lobinuxsoft/yryvu/commit/8c4006e339dc6302b51b761ca72e2b0a1f12ecbf))
+* **commit:** keep the original author when amending a signed commit ([a5ea0c9](https://github.com/lobinuxsoft/yryvu/commit/a5ea0c9310cb073516bbf1882471ff34552c473c))
+* **commit:** stop a double click from writing a second, empty commit ([129c677](https://github.com/lobinuxsoft/yryvu/commit/129c6775f514ab40390e664cc2e5158bba7ef042))
+* **commit:** stop a double click from writing a second, empty commit ([066ebda](https://github.com/lobinuxsoft/yryvu/commit/066ebdabaab3482be10e768bfa089e38272cc489))
+* **conflicts:** keep binary content, file mode and markdown headings when resolving ([cf7f54e](https://github.com/lobinuxsoft/yryvu/commit/cf7f54e858c989e667fef3537882bae58650f4e1))
+* **conflicts:** keep binary content, file mode and markdown headings when resolving ([6973ed8](https://github.com/lobinuxsoft/yryvu/commit/6973ed8b2947fd84cf28521697b37269d5cc024c))
+* **graph:** keep concurrent graph reloads from mixing their rows ([66ac152](https://github.com/lobinuxsoft/yryvu/commit/66ac1529f885c9644673d2d2f471ba28da451e34))
+* **graph:** keep concurrent graph reloads from mixing their rows ([5fdeab6](https://github.com/lobinuxsoft/yryvu/commit/5fdeab62251fd731f569cd1496eb5317bc3ab5ac))
+* **staging:** list renamed files under their new name ([963370a](https://github.com/lobinuxsoft/yryvu/commit/963370a2837c4c38a00c84f8c98aff518c263f0b))
+* **staging:** list renamed files under their new name ([bd97938](https://github.com/lobinuxsoft/yryvu/commit/bd9793831694259a60b0e00c345725d423db2fc0))
+* **statusbar:** show the real app version instead of a hardcoded v0.1.0 ([c22f928](https://github.com/lobinuxsoft/yryvu/commit/c22f928fa7605e7205d93a5753134cbb807163ca))
+* **statusbar:** show the real app version instead of a hardcoded v0.1.0 ([1998d0d](https://github.com/lobinuxsoft/yryvu/commit/1998d0df84f78b228e71d5d1cb8844cf7d134478))
+
 ## [0.5.7](https://github.com/lobinuxsoft/yryvu/compare/yryvu-v0.5.6...yryvu-v0.5.7) (2026-12-16)
 
 

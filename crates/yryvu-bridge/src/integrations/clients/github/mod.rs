@@ -22,6 +22,7 @@ mod merge;
 mod preflight;
 mod prs;
 mod repo_metadata;
+mod review;
 mod search;
 
 pub use clone_candidates::list_clone_candidates;
@@ -37,6 +38,7 @@ pub use merge::{delete_branch, merge_pr, pr_action, MergeMethod, MergeRequest, P
 pub use preflight::preflight_github;
 pub use prs::{list_prs, CiStatus, PullRequestState, PullRequestSummary, ReviewDecision};
 pub use repo_metadata::{list_collaborators, list_labels, list_milestones};
+pub use review::submit_review;
 pub use search::search_prs;
 
 use crate::backend::BackendError;
@@ -57,6 +59,18 @@ pub(super) fn api_base(hostname: Option<&str>) -> Result<String, BackendError> {
             Ok(format!("{trimmed}/api/v3"))
         }
     }
+}
+
+/// Resolve the GraphQL endpoint. `/api/v3` is the REST root for GHE;
+/// GraphQL lives at `<host>/api/graphql` there, while github.com keeps
+/// `/graphql` flat at the API root.
+pub(super) fn graphql_endpoint(hostname: Option<&str>) -> Result<String, BackendError> {
+    let base = api_base(hostname)?;
+    Ok(if hostname.is_some() {
+        base.trim_end_matches("/api/v3").to_string() + "/api/graphql"
+    } else {
+        format!("{base}/graphql")
+    })
 }
 
 #[cfg(test)]
@@ -90,5 +104,21 @@ mod tests {
             api_base(Some("/")),
             Err(BackendError::NetworkError { .. })
         ));
+    }
+
+    #[test]
+    fn graphql_endpoint_dot_com() {
+        assert_eq!(
+            graphql_endpoint(None).unwrap(),
+            "https://api.github.com/graphql"
+        );
+    }
+
+    #[test]
+    fn graphql_endpoint_ghe_uses_api_graphql() {
+        assert_eq!(
+            graphql_endpoint(Some("https://ghe.example.com/")).unwrap(),
+            "https://ghe.example.com/api/graphql"
+        );
     }
 }

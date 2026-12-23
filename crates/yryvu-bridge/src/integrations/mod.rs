@@ -28,8 +28,9 @@ pub use clients::{
     create_gitlab_issue, create_gitlab_pr, create_issue, create_pr, enrich_github_prs,
     get_gitea_issue_detail, get_gitea_pr_detail, get_github_issue_detail, get_github_pr_detail,
     get_gitlab_issue_detail, get_gitlab_mr_detail, get_issue_detail, gitea_merge_pr,
-    gitea_pr_action, github_delete_branch, github_merge_pr, github_pr_action, gitlab_merge_mr,
-    gitlab_mr_action, gitlab_rebase_mr, list_clone_candidates, list_collaborators, list_comments,
+    gitea_pr_action, gitea_submit_review, github_delete_branch, github_merge_pr, github_pr_action,
+    github_submit_review, gitlab_merge_mr, gitlab_mr_action, gitlab_rebase_mr,
+    gitlab_submit_review, list_clone_candidates, list_collaborators, list_comments,
     list_gitea_clone_candidates, list_gitea_collaborators, list_gitea_issues, list_gitea_labels,
     list_gitea_milestones, list_gitea_pr_checks, list_gitea_pr_commits, list_gitea_pr_files,
     list_gitea_prs, list_github_clone_candidates, list_github_collaborators, list_github_issues,
@@ -42,7 +43,7 @@ pub use clients::{
     CreateIssueInput, CreatePrInput, Identifier, IssueDetail, IssueState, IssueSummary, Label,
     MergeMethod, MergeRequest, MrAction, OwnerKind, PrAction, PrCommit, PrFile, ProjectMergeMethod,
     ProjectMergeSettings, ProjectSquashOption, PullRequestDetail, PullRequestState,
-    PullRequestSummary, ReviewDecision, UserInfo,
+    PullRequestSummary, ReviewDecision, ReviewEvent, UserInfo,
 };
 pub use keyring::{
     get_oauth_app, get_token, remove_oauth_app, remove_token, save_oauth_app, save_token,

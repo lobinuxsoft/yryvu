@@ -13,6 +13,7 @@ export * from "./conflictCheck";
 export * from "./conflicts";
 export * from "./integrationStorage";
 export * from "./pr_detail";
+export * from "./pr_review";
 export * from "./diff";
 export * from "./gitflow";
 export * from "./hooks";

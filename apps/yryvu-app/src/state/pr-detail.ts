@@ -12,7 +12,7 @@ import {
   type PrFile,
   type PullRequestDetail,
 } from "../ipc";
-import { setMainView } from "./diff";
+import { setMainView, type MainView } from "./diff";
 
 /// Identifies which PR's detail panel is currently active. `null`
 /// when the user isn't on the detail view. Drives the MainView
@@ -33,17 +33,31 @@ const [activePrDetail, setActivePrDetailInternal] = createSignal<PrDetailRef | n
 
 export { activePrDetail };
 
+/// View the Back button returns to. The PR review view (#99) opens
+/// details too, and Back should land there rather than on the graph.
+let returnView: MainView = "graph";
+
 /// Open the PR detail panel for `ref`. Switches MainView so AppShell
 /// renders the detail panel in place of the commit graph.
-export function openPrDetail(ref: PrDetailRef): void {
+export function openPrDetail(ref: PrDetailRef, returnTo: MainView = "graph"): void {
+  returnView = returnTo;
   setActivePrDetailInternal(ref);
   setMainView("prDetail");
 }
 
-/// Close the detail panel and drop the user back at the commit graph.
+/// Close the detail panel and go back to the view that opened it
+/// (the commit graph unless the review view did).
 export function closePrDetail(): void {
   setActivePrDetailInternal(null);
-  setMainView("graph");
+  setMainView(returnView);
+  returnView = "graph";
+}
+
+/// Close the detail panel straight to the commit graph, e.g. after
+/// picking one of the PR's commits to show there.
+export function closePrDetailToGraph(): void {
+  returnView = "graph";
+  closePrDetail();
 }
 
 const [prDetailDetail, { refetch: refetchPrDetail }] = createResource<

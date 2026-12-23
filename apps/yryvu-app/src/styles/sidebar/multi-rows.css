@@ -274,6 +274,24 @@
   font-family: inherit;
 }
 
+/* "Review" — opens the per-repo PR review view (#99). */
+.sidebar__pr-toolbar__review {
+  flex: 0 0 auto;
+  background-color: var(--bg-1);
+  color: var(--fg-1);
+  border: 1px solid var(--bg-3);
+  border-radius: 3px;
+  padding: 2px 6px;
+  font-size: 11px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.sidebar__pr-toolbar__review:hover {
+  color: var(--fg-0);
+  border-color: var(--bg-4);
+}
+
 /* CI badge — green/red/yellow/grey by state. */
 .sidebar__pr-ci-badge[data-state="success"] {
   background: var(--success);

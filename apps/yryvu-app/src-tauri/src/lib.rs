@@ -129,6 +129,8 @@ pub fn run() {
             yryvu_bridge::commands::integration_list_pr_files,
             yryvu_bridge::commands::integration_list_pr_checks,
             yryvu_bridge::commands::integration_pr_action,
+            yryvu_bridge::commands::integration_submit_pr_review,
+            yryvu_bridge::commands::integration_current_user,
             yryvu_bridge::commands::integration_merge_pr,
             yryvu_bridge::commands::integration_rebase_mr,
             yryvu_bridge::commands::oauth_begin,

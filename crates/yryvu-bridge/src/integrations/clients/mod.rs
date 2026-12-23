@@ -31,6 +31,7 @@ pub use gitea::{
     list_pr_checks as list_gitea_pr_checks, list_pr_commits as list_gitea_pr_commits,
     list_pr_files as list_gitea_pr_files, list_prs as list_gitea_prs, merge_pr as gitea_merge_pr,
     pr_action as gitea_pr_action, search_prs as search_gitea_prs,
+    submit_review as gitea_submit_review,
 };
 pub use github::{
     create_issue as create_github_issue, create_pr as create_github_pr,
@@ -41,9 +42,9 @@ pub use github::{
     list_labels as list_github_labels, list_milestones as list_github_milestones,
     list_pr_checks as list_github_pr_checks, list_pr_commits as list_github_pr_commits,
     list_pr_files as list_github_pr_files, merge_pr as github_merge_pr,
-    pr_action as github_pr_action, search_prs as search_github_prs, CheckRun, CiStatus,
-    MergeMethod, MergeRequest, PrAction, PrCommit, PrFile, PullRequestDetail, PullRequestState,
-    PullRequestSummary, ReviewDecision,
+    pr_action as github_pr_action, search_prs as search_github_prs,
+    submit_review as github_submit_review, CheckRun, CiStatus, MergeMethod, MergeRequest, PrAction,
+    PrCommit, PrFile, PullRequestDetail, PullRequestState, PullRequestSummary, ReviewDecision,
 };
 pub use gitlab::{
     create_issue as create_gitlab_issue, create_pr as create_gitlab_pr,
@@ -54,12 +55,12 @@ pub use gitlab::{
     list_mr_commits as list_gitlab_mr_commits, list_mr_files as list_gitlab_mr_files,
     list_mr_pipelines as list_gitlab_mr_pipelines, list_mrs as list_gitlab_mrs,
     merge_mr as gitlab_merge_mr, mr_action as gitlab_mr_action, rebase_mr as gitlab_rebase_mr,
-    search_mrs as search_gitlab_mrs, MrAction,
+    search_mrs as search_gitlab_mrs, submit_review as gitlab_submit_review, MrAction,
 };
 pub use types::{
     CloneRepoCandidate, Comment, CommentTarget, CreateCommentInput, CreateIssueInput,
     CreatePrInput, Identifier, IssueDetail, IssueState, IssueSummary, Label, OwnerKind,
-    ProjectMergeMethod, ProjectMergeSettings, ProjectSquashOption, UserInfo,
+    ProjectMergeMethod, ProjectMergeSettings, ProjectSquashOption, ReviewEvent, UserInfo,
 };
 
 use crate::backend::BackendError;

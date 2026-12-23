@@ -18,7 +18,7 @@ use serde_json::json;
 use crate::backend::BackendError;
 
 use super::super::http::{self, GITHUB_QUIRKS};
-use super::api_base;
+use super::graphql_endpoint;
 use super::prs::{CiStatus, PullRequestSummary, ReviewDecision};
 
 /// Fold review decision + CI rollup state onto each summary in
@@ -36,16 +36,7 @@ pub async fn enrich_prs(
     if prs.is_empty() {
         return Ok(());
     }
-    let base = api_base(hostname)?;
-    // `/api/v3` is the REST root for GHE; GraphQL lives at `/api/graphql`
-    // (per `<host>/api/v3` for REST + `<host>/api/graphql` for GraphQL,
-    // per GHE docs). github.com keeps `/graphql` flat.
-    let endpoint = if hostname.is_some() {
-        // base is `<host>/api/v3`; rewrite to `<host>/api/graphql`.
-        base.trim_end_matches("/api/v3").to_string() + "/api/graphql"
-    } else {
-        "https://api.github.com/graphql".to_string()
-    };
+    let endpoint = graphql_endpoint(hostname)?;
 
     let query = build_query(owner, repo, prs.iter().map(|p| p.number));
     let client = http::client()?;

@@ -28,6 +28,7 @@ mod preflight;
 mod project_settings;
 mod prs;
 mod repo_metadata;
+mod review;
 mod search;
 mod wire;
 
@@ -42,6 +43,7 @@ pub use merge::{merge_mr, rebase_mr};
 pub use preflight::preflight_gitlab;
 pub use prs::list_mrs;
 pub use repo_metadata::{list_collaborators, list_labels, list_milestones};
+pub use review::submit_review;
 pub use search::search_mrs;
 
 use crate::backend::BackendError;

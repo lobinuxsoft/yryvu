@@ -23,6 +23,7 @@ import { FileDiffTab } from "../FileDiffTab";
 import { FileHistoryPanel } from "../FileHistoryPanel";
 import { IssueDetailPanel } from "../IssueDetail";
 import { PullRequestDetailPanel } from "../PullRequestDetail";
+import { PrReviewPanel } from "../PrReview";
 import { TerminalPanel } from "../Terminal";
 import { Toolbar } from "../Toolbar";
 import { LeftSidebar } from "../LeftSidebar";
@@ -323,6 +324,9 @@ export function AppShell() {
                 </Match>
                 <Match when={mainView() === "activity"}>
                   <ActivityPanel />
+                </Match>
+                <Match when={mainView() === "prReview"}>
+                  <PrReviewPanel />
                 </Match>
               </Switch>
             </Show>

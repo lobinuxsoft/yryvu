@@ -96,6 +96,43 @@ mod tests {
     }
 
     #[test]
+    fn log_keeps_only_the_newest_ops() {
+        let repo = fresh_repo();
+        let cap = super::record::MAX_UNDO_OPS;
+        for i in 0..cap + 5 {
+            let kind = OpKind::Commit {
+                sha: format!("sha{i}"),
+                parent_sha: None,
+            };
+            record_op(repo.path(), kind).unwrap();
+        }
+        let log = read_log(repo.path()).unwrap();
+        assert_eq!(log.ops.len(), cap);
+        assert_eq!(log.cursor, Some(cap - 1));
+        match &log.ops[0].kind {
+            OpKind::Commit { sha, .. } => assert_eq!(sha, "sha5", "oldest five dropped"),
+            _ => panic!("wrong kind"),
+        }
+    }
+
+    #[test]
+    fn record_skip_flag_resets_after_a_panic() {
+        let result = std::panic::catch_unwind(|| {
+            with_record_skipped(|| panic!("boom"));
+        });
+        assert!(result.is_err());
+        let repo = fresh_repo();
+        record_op_best_effort(
+            repo.path(),
+            OpKind::Commit {
+                sha: "after".to_string(),
+                parent_sha: None,
+            },
+        );
+        assert_eq!(read_log(repo.path()).unwrap().ops.len(), 1);
+    }
+
+    #[test]
     fn new_op_after_undo_truncates_redo_tail() {
         let repo = fresh_repo();
         record_op(

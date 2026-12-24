@@ -68,10 +68,11 @@ pub async fn clone_repository(
             .map(|p| p.display().to_string())
             .map_err(|e| e.to_string())
     })
-    .await
-    .map_err(|e| e.to_string())?;
+    .await;
+    // Unregister before looking at the outcome, so a failed join can't
+    // leave the session's cancel flag in the registry for good.
     registry::unregister(&session_for_cleanup);
-    result
+    result.map_err(|e| e.to_string())?
 }
 
 #[tauri::command]

@@ -10,15 +10,6 @@ import { base, type IconProps } from "./_base";
 export const IconCheck = (p?: IconProps) =>
   base(<path d="M3.5 8.5L7 12l5.5-7" />, p);
 
-export const IconDashCircle = (p?: IconProps) =>
-  base(
-    <>
-      <circle cx="8" cy="8" r="6" />
-      <path d="M5 8h6" />
-    </>,
-    p,
-  );
-
 export const IconEye = (p?: IconProps) =>
   base(
     <>

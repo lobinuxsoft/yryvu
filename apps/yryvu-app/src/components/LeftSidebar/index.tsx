@@ -2,11 +2,7 @@
 
 import { createSignal, onCleanup, onMount, Show } from "solid-js";
 
-import {
-  repoPath,
-  setShowLeftPanel,
-  showLeftPanel,
-} from "../../state";
+import { repoPath } from "../../state";
 import { useBranchOps } from "../../branchOps";
 import { Tooltip } from "../Tooltip";
 import { AuxSections } from "./sections/AuxSections";
@@ -131,6 +127,3 @@ export function LeftSidebar() {
     </aside>
   );
 }
-
-/** Re-export a control so the shell can hide/show the whole sidebar via Ctrl+J handler. */
-export const sidebarVisibility = { showLeftPanel, setShowLeftPanel } as const;

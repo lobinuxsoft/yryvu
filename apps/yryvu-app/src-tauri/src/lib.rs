@@ -241,7 +241,6 @@ pub fn run() {
             yryvu_bridge::commands::get_repo_issue_tracker_url,
             yryvu_bridge::commands::set_repo_issue_tracker_url,
             yryvu_bridge::commands::resolve_issue_tracker_pattern,
-            yryvu_bridge::commands::list_hooks,
             yryvu_bridge::commands::hooks_overview,
             yryvu_bridge::commands::install_hook_template,
             yryvu_bridge::commands::make_hook_executable,

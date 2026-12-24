@@ -8,26 +8,6 @@
 
 import { base, type IconProps } from "./_base";
 
-export const IconUndo = (p?: IconProps) =>
-  base(
-    <>
-      <path d="M4 6h6a3.5 3.5 0 0 1 0 7H6" />
-      <path d="M4 6l2.5-2.5" />
-      <path d="M4 6l2.5 2.5" />
-    </>,
-    p,
-  );
-
-export const IconRedo = (p?: IconProps) =>
-  base(
-    <>
-      <path d="M12 6H6a3.5 3.5 0 0 0 0 7h4" />
-      <path d="M12 6l-2.5-2.5" />
-      <path d="M12 6l-2.5 2.5" />
-    </>,
-    p,
-  );
-
 export const IconArrowDown = (p?: IconProps) =>
   base(
     <>
@@ -42,26 +22,6 @@ export const IconArrowUp = (p?: IconProps) =>
     <>
       <path d="M8 14V3" />
       <path d="M3.5 7.5L8 3l4.5 4.5" />
-    </>,
-    p,
-  );
-
-export const IconStashIn = (p?: IconProps) =>
-  base(
-    <>
-      <rect x="2.5" y="8.5" width="11" height="5" rx="0.8" />
-      <path d="M8 2v5" />
-      <path d="M5.5 4.5L8 7l2.5-2.5" />
-    </>,
-    p,
-  );
-
-export const IconStashOut = (p?: IconProps) =>
-  base(
-    <>
-      <rect x="2.5" y="8.5" width="11" height="5" rx="0.8" />
-      <path d="M8 7V2" />
-      <path d="M5.5 4.5L8 2l2.5 2.5" />
     </>,
     p,
   );
@@ -87,15 +47,6 @@ export const IconPlus = (p?: IconProps) =>
 export const IconStar = (p?: IconProps) =>
   base(
     <path d="M8 2l1.8 3.8 4.2.6-3 3 .7 4.1L8 11.6 4.3 13.5 5 9.4l-3-3 4.2-.6z" />,
-    p,
-  );
-
-export const IconRefresh = (p?: IconProps) =>
-  base(
-    <>
-      <path d="M13 4a5 5 0 1 0 1.3 5" />
-      <path d="M13 2v3h-3" />
-    </>,
     p,
   );
 

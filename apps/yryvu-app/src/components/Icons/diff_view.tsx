@@ -79,14 +79,3 @@ export const IconBlame = (p?: IconProps) =>
     </>,
     p,
   );
-
-/// History — clock face with hour hand.
-export const IconHistory = (p?: IconProps) =>
-  base(
-    <>
-      <circle cx="8" cy="8" r="5.5" />
-      <path d="M8 4.5v3.5l2.5 1.5" />
-      <path d="M2 5l1.5 -2" />
-    </>,
-    p,
-  );

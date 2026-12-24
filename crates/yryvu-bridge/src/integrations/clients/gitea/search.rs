@@ -10,8 +10,6 @@
 
 use std::fmt::Write;
 
-use serde::Deserialize;
-
 use crate::backend::BackendError;
 
 use super::super::github::PullRequestSummary;
@@ -92,10 +90,6 @@ fn encode(s: &str) -> String {
     }
     out
 }
-
-#[derive(Debug, Deserialize)]
-#[allow(dead_code)]
-struct GiteaSearchResp(Vec<GiteaPull>);
 
 #[cfg(test)]
 mod tests {

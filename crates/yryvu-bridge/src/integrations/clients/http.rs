@@ -98,11 +98,17 @@ pub(crate) const GITHUB_PATCH_QUIRKS: Quirks = Quirks {
 
 /// How long to wait for a provider to accept the connection.
 pub(crate) const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
-/// Ceiling for a whole request, body included. Every provider call is a
-/// small JSON API round-trip; without a ceiling a stalled server (or a
-/// dropped network) left the command, and the UI waiting on it, hanging
-/// for good.
-pub(crate) const REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
+/// How long a provider may go without sending a single byte before the
+/// request is dropped. This is not a cap on the whole request: a slow
+/// response that keeps arriving, or a large body, is never cut, and a
+/// merge that takes a while on the server only has to start answering
+/// within this window. GitHub ends its own API requests at 10 s and
+/// GitLab's default worker timeout is 60 s, so 2 minutes leaves room for
+/// slow self-hosted Gitea and GitLab servers. Without any limit, a server
+/// that accepted the connection and then went silent (or a network that
+/// dropped mid-request) left the command, and the UI waiting on it,
+/// hanging until the app was restarted.
+pub(crate) const READ_TIMEOUT: Duration = Duration::from_secs(120);
 
 /// One client for the whole app. Building a `reqwest::Client` loads the
 /// TLS roots and starts a fresh connection pool, and every provider call
@@ -112,7 +118,7 @@ static CLIENT: LazyLock<Result<reqwest::Client, String>> = LazyLock::new(|| {
     reqwest::Client::builder()
         .user_agent(USER_AGENT)
         .connect_timeout(CONNECT_TIMEOUT)
-        .timeout(REQUEST_TIMEOUT)
+        .read_timeout(READ_TIMEOUT)
         .build()
         .map_err(|e| e.to_string())
 });

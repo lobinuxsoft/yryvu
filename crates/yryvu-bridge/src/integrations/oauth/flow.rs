@@ -162,7 +162,7 @@ pub async fn await_completion(
     let http_client = reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::none())
         .connect_timeout(crate::integrations::clients::http::CONNECT_TIMEOUT)
-        .timeout(crate::integrations::clients::http::REQUEST_TIMEOUT)
+        .read_timeout(crate::integrations::clients::http::READ_TIMEOUT)
         .build()
         .map_err(|e| BackendError::NetworkError {
             detail: format!("reqwest builder failed: {e}"),

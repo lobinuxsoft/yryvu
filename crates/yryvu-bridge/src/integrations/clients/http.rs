@@ -13,6 +13,9 @@
 //! each provider's `preflight` / `list` / `search` fit in 20 lines
 //! of HTTP plumbing instead of 50.
 
+use std::sync::LazyLock;
+use std::time::Duration;
+
 use reqwest::{header, Method, RequestBuilder, Response, StatusCode};
 
 use crate::backend::BackendError;
@@ -93,14 +96,31 @@ pub(crate) const GITHUB_PATCH_QUIRKS: Quirks = Quirks {
     },
 };
 
-/// Build a `reqwest::Client` with our canonical User-Agent. Callers
-/// who need extra config (timeouts, redirects) wrap this with
-/// further builder steps.
-pub(crate) fn client() -> Result<reqwest::Client, BackendError> {
+/// How long to wait for a provider to accept the connection.
+pub(crate) const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
+/// Ceiling for a whole request, body included. Every provider call is a
+/// small JSON API round-trip; without a ceiling a stalled server (or a
+/// dropped network) left the command, and the UI waiting on it, hanging
+/// for good.
+pub(crate) const REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
+
+/// One client for the whole app. Building a `reqwest::Client` loads the
+/// TLS roots and starts a fresh connection pool, and every provider call
+/// used to build its own, so nothing was ever reused between calls.
+/// `reqwest::Client` is an `Arc` inside: cloning it shares the pool.
+static CLIENT: LazyLock<Result<reqwest::Client, String>> = LazyLock::new(|| {
     reqwest::Client::builder()
         .user_agent(USER_AGENT)
+        .connect_timeout(CONNECT_TIMEOUT)
+        .timeout(REQUEST_TIMEOUT)
         .build()
-        .map_err(network_error)
+        .map_err(|e| e.to_string())
+});
+
+/// The shared `reqwest::Client`, with our canonical User-Agent and
+/// timeouts.
+pub(crate) fn client() -> Result<reqwest::Client, BackendError> {
+    CLIENT.as_ref().cloned().map_err(network_error)
 }
 
 /// Construct an authenticated request builder with the canonical

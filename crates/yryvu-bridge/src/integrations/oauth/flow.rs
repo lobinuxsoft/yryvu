@@ -156,12 +156,17 @@ pub async fn await_completion(
     }
 
     let client = build_client(&config, &redirect_uri)?;
-    let http_client =
-        reqwest::Client::builder()
-            .build()
-            .map_err(|e| BackendError::NetworkError {
-                detail: format!("reqwest builder failed: {e}"),
-            })?;
+    // No redirects on the token exchange: the oauth2 crate warns that a
+    // client following them can be steered into SSRF. Timeouts so a
+    // stalled token endpoint can't hang the connect flow forever.
+    let http_client = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .connect_timeout(crate::integrations::clients::http::CONNECT_TIMEOUT)
+        .timeout(crate::integrations::clients::http::REQUEST_TIMEOUT)
+        .build()
+        .map_err(|e| BackendError::NetworkError {
+            detail: format!("reqwest builder failed: {e}"),
+        })?;
 
     let token = client
         .exchange_code(AuthorizationCode::new(code))

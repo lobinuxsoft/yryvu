@@ -13,6 +13,9 @@
 //! each provider's `preflight` / `list` / `search` fit in 20 lines
 //! of HTTP plumbing instead of 50.
 
+use std::sync::LazyLock;
+use std::time::Duration;
+
 use reqwest::{header, Method, RequestBuilder, Response, StatusCode};
 
 use crate::backend::BackendError;
@@ -93,14 +96,37 @@ pub(crate) const GITHUB_PATCH_QUIRKS: Quirks = Quirks {
     },
 };
 
-/// Build a `reqwest::Client` with our canonical User-Agent. Callers
-/// who need extra config (timeouts, redirects) wrap this with
-/// further builder steps.
-pub(crate) fn client() -> Result<reqwest::Client, BackendError> {
+/// How long to wait for a provider to accept the connection.
+pub(crate) const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
+/// How long a provider may go without sending a single byte before the
+/// request is dropped. This is not a cap on the whole request: a slow
+/// response that keeps arriving, or a large body, is never cut, and a
+/// merge that takes a while on the server only has to start answering
+/// within this window. GitHub ends its own API requests at 10 s and
+/// GitLab's default worker timeout is 60 s, so 2 minutes leaves room for
+/// slow self-hosted Gitea and GitLab servers. Without any limit, a server
+/// that accepted the connection and then went silent (or a network that
+/// dropped mid-request) left the command, and the UI waiting on it,
+/// hanging until the app was restarted.
+pub(crate) const READ_TIMEOUT: Duration = Duration::from_secs(120);
+
+/// One client for the whole app. Building a `reqwest::Client` loads the
+/// TLS roots and starts a fresh connection pool, and every provider call
+/// used to build its own, so nothing was ever reused between calls.
+/// `reqwest::Client` is an `Arc` inside: cloning it shares the pool.
+static CLIENT: LazyLock<Result<reqwest::Client, String>> = LazyLock::new(|| {
     reqwest::Client::builder()
         .user_agent(USER_AGENT)
+        .connect_timeout(CONNECT_TIMEOUT)
+        .read_timeout(READ_TIMEOUT)
         .build()
-        .map_err(network_error)
+        .map_err(|e| e.to_string())
+});
+
+/// The shared `reqwest::Client`, with our canonical User-Agent and
+/// timeouts.
+pub(crate) fn client() -> Result<reqwest::Client, BackendError> {
+    CLIENT.as_ref().cloned().map_err(network_error)
 }
 
 /// Construct an authenticated request builder with the canonical

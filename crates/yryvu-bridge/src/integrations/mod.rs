@@ -14,6 +14,7 @@
 //! [`BackendError`] variants; the sidecar fails noisily on schema
 //! mismatch but otherwise silently succeeds.
 
+pub mod cancel;
 pub mod clients;
 mod keyring;
 pub mod oauth;

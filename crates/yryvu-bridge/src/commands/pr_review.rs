@@ -9,6 +9,7 @@
 //!   The frontend never holds the token, so it can't run preflight
 //!   itself.
 
+use crate::integrations::cancel::cancellable;
 use tauri::AppHandle;
 
 use crate::integrations::{self, PullRequestDetail, ReviewEvent, UserInfo};
@@ -31,6 +32,34 @@ fn validate_review(event: ReviewEvent, body: &str) -> Result<(), String> {
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
 pub async fn integration_submit_pr_review(
+    app: AppHandle,
+    profile_id: Option<String>,
+    integration_type: String,
+    owner: String,
+    repo: String,
+    number: u64,
+    event: ReviewEvent,
+    body: Option<String>,
+    op_id: Option<String>,
+) -> Result<PullRequestDetail, String> {
+    cancellable(
+        op_id,
+        integration_submit_pr_review_inner(
+            app,
+            profile_id,
+            integration_type,
+            owner,
+            repo,
+            number,
+            event,
+            body,
+        ),
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn integration_submit_pr_review_inner(
     app: AppHandle,
     profile_id: Option<String>,
     integration_type: String,
@@ -72,6 +101,19 @@ pub async fn integration_submit_pr_review(
 /// preflight call.
 #[tauri::command]
 pub async fn integration_current_user(
+    app: AppHandle,
+    profile_id: Option<String>,
+    integration_type: String,
+    op_id: Option<String>,
+) -> Result<UserInfo, String> {
+    cancellable(
+        op_id,
+        integration_current_user_inner(app, profile_id, integration_type),
+    )
+    .await
+}
+
+async fn integration_current_user_inner(
     app: AppHandle,
     profile_id: Option<String>,
     integration_type: String,

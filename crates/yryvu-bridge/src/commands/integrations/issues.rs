@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use crate::integrations::cancel::cancellable;
 use std::path::Path;
 
 use tauri::AppHandle;
@@ -15,6 +16,21 @@ use super::sidecar_path;
 /// typed `NotImplemented` so the frontend can degrade gracefully.
 #[tauri::command]
 pub async fn integration_list_issues(
+    app: AppHandle,
+    profile_id: Option<String>,
+    integration_type: String,
+    owner: String,
+    repo: String,
+    op_id: Option<String>,
+) -> Result<Vec<IssueSummary>, String> {
+    cancellable(
+        op_id,
+        integration_list_issues_inner(app, profile_id, integration_type, owner, repo),
+    )
+    .await
+}
+
+async fn integration_list_issues_inner(
     app: AppHandle,
     profile_id: Option<String>,
     integration_type: String,
@@ -47,6 +63,22 @@ pub async fn integration_list_issues(
 /// [`integrations::get_issue_detail`].
 #[tauri::command]
 pub async fn integration_get_issue_detail(
+    app: AppHandle,
+    profile_id: Option<String>,
+    integration_type: String,
+    owner: String,
+    repo: String,
+    number: u64,
+    op_id: Option<String>,
+) -> Result<IssueDetail, String> {
+    cancellable(
+        op_id,
+        integration_get_issue_detail_inner(app, profile_id, integration_type, owner, repo, number),
+    )
+    .await
+}
+
+async fn integration_get_issue_detail_inner(
     app: AppHandle,
     profile_id: Option<String>,
     integration_type: String,

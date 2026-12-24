@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use crate::integrations::cancel::cancellable;
 use tauri::AppHandle;
 
 use crate::integrations::{self, Comment, CommentTarget, CreateCommentInput};
@@ -18,7 +19,33 @@ fn target_from_str(target: &str) -> Result<CommentTarget, String> {
 /// either `"issue"` or `"pullRequest"`. The number is the per-repo
 /// item identifier (issue.number / PR.number / MR.iid).
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub async fn integration_list_comments(
+    app: AppHandle,
+    profile_id: Option<String>,
+    integration_type: String,
+    owner: String,
+    repo: String,
+    target: String,
+    number: u64,
+    op_id: Option<String>,
+) -> Result<Vec<Comment>, String> {
+    cancellable(
+        op_id,
+        integration_list_comments_inner(
+            app,
+            profile_id,
+            integration_type,
+            owner,
+            repo,
+            target,
+            number,
+        ),
+    )
+    .await
+}
+
+async fn integration_list_comments_inner(
     app: AppHandle,
     profile_id: Option<String>,
     integration_type: String,
@@ -49,6 +76,34 @@ pub async fn integration_list_comments(
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
 pub async fn integration_create_comment(
+    app: AppHandle,
+    profile_id: Option<String>,
+    integration_type: String,
+    owner: String,
+    repo: String,
+    target: String,
+    number: u64,
+    input: CreateCommentInput,
+    op_id: Option<String>,
+) -> Result<Comment, String> {
+    cancellable(
+        op_id,
+        integration_create_comment_inner(
+            app,
+            profile_id,
+            integration_type,
+            owner,
+            repo,
+            target,
+            number,
+            input,
+        ),
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn integration_create_comment_inner(
     app: AppHandle,
     profile_id: Option<String>,
     integration_type: String,

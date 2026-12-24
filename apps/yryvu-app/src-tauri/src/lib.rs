@@ -136,6 +136,7 @@ pub fn run() {
             yryvu_bridge::commands::oauth_begin,
             yryvu_bridge::commands::oauth_await,
             yryvu_bridge::commands::oauth_cancel,
+            yryvu_bridge::commands::cancel_provider_request,
             yryvu_bridge::commands::list_tags,
             yryvu_bridge::commands::reset_to_commit,
             yryvu_bridge::commands::cherry_pick_commit,

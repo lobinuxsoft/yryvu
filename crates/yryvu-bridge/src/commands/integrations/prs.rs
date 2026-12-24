@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use crate::integrations::cancel::cancellable;
 use std::path::Path;
 
 use tauri::AppHandle;
@@ -27,6 +28,22 @@ use super::sidecar_path;
 /// search syntax.
 #[tauri::command]
 pub async fn integration_list_prs(
+    app: AppHandle,
+    profile_id: Option<String>,
+    integration_type: String,
+    owner: String,
+    repo: String,
+    filter_dsl: Option<String>,
+    op_id: Option<String>,
+) -> Result<Vec<PullRequestSummary>, String> {
+    cancellable(
+        op_id,
+        integration_list_prs_inner(app, profile_id, integration_type, owner, repo, filter_dsl),
+    )
+    .await
+}
+
+async fn integration_list_prs_inner(
     app: AppHandle,
     profile_id: Option<String>,
     integration_type: String,

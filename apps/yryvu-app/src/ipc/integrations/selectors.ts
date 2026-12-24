@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { invoke } from "@tauri-apps/api/core";
+import { invokeProvider } from "./cancellable";
 
 /// Provider-agnostic identifier carried in dropdown options. `id` is
 /// what we re-send on create; `displayName` is what we render. For
@@ -17,7 +17,7 @@ export function integrationListLabels(
   owner: string,
   repo: string,
 ): Promise<Identifier[]> {
-  return invoke<Identifier[]>("integration_list_labels", {
+  return invokeProvider<Identifier[]>("integration_list_labels", {
     integrationType,
     owner,
     repo,
@@ -29,7 +29,7 @@ export function integrationListCollaborators(
   owner: string,
   repo: string,
 ): Promise<Identifier[]> {
-  return invoke<Identifier[]>("integration_list_collaborators", {
+  return invokeProvider<Identifier[]>("integration_list_collaborators", {
     integrationType,
     owner,
     repo,
@@ -41,7 +41,7 @@ export function integrationListMilestones(
   owner: string,
   repo: string,
 ): Promise<Identifier[]> {
-  return invoke<Identifier[]>("integration_list_milestones", {
+  return invokeProvider<Identifier[]>("integration_list_milestones", {
     integrationType,
     owner,
     repo,

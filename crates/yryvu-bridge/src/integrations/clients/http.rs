@@ -96,13 +96,13 @@ pub(crate) const GITHUB_PATCH_QUIRKS: Quirks = Quirks {
     },
 };
 
-/// How long a provider that has started answering may go silent in the
-/// middle of its response before the request is dropped. This only ever
-/// cuts off a server that has already answered: while a request waits for
-/// the first response there is no timeout at all, and the user can cancel
-/// it instead (see [`crate::integrations::cancel`]). A response that keeps
-/// arriving, however slowly, is never cut.
-pub(crate) const BODY_IDLE_TIMEOUT: Duration = Duration::from_secs(120);
+/// How long a provider may stay silent before the request is dropped:
+/// waiting to connect, waiting for the first answer, or between two pieces
+/// of a response. The clock resets every time anything arrives, so a slow
+/// response that keeps arriving is never cut, and sending a request body
+/// (an upload) is never timed. The user can also cancel sooner (see
+/// [`crate::integrations::cancel`]).
+pub(crate) const IDLE_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// One client for the whole app. Building a `reqwest::Client` loads the
 /// TLS roots and starts a fresh connection pool, and every provider call
@@ -111,11 +111,14 @@ pub(crate) const BODY_IDLE_TIMEOUT: Duration = Duration::from_secs(120);
 static CLIENT: LazyLock<Result<reqwest::Client, String>> = LazyLock::new(|| {
     reqwest::Client::builder()
         .user_agent(USER_AGENT)
+        .connect_timeout(IDLE_TIMEOUT)
+        .read_timeout(IDLE_TIMEOUT)
         .build()
         .map_err(|e| e.to_string())
 });
 
-/// The shared `reqwest::Client`, with our canonical User-Agent.
+/// The shared `reqwest::Client`, with our canonical User-Agent and the
+/// idle timeout.
 pub(crate) fn client() -> Result<reqwest::Client, BackendError> {
     CLIENT.as_ref().cloned().map_err(network_error)
 }
@@ -143,8 +146,6 @@ pub(crate) fn authed(
 /// GitLab `message`, etc.) reach the UI instead of a bare HTTP code.
 pub(crate) async fn execute(req: RequestBuilder, quirks: Quirks) -> Result<Response, BackendError> {
     let resp = req.send().await.map_err(network_error)?;
-    // The server has answered: from here on a stall can time out.
-    let resp = buffer_body(resp, BODY_IDLE_TIMEOUT).await?;
     let status = resp.status();
     if status.is_success() {
         return Ok(resp);
@@ -163,39 +164,6 @@ pub(crate) async fn execute(req: RequestBuilder, quirks: Quirks) -> Result<Respo
         rate_remaining,
         quirks,
     ))
-}
-
-/// Read the whole body of a response whose headers already arrived,
-/// dropping it if the server goes `idle` without sending anything, and
-/// hand back an equivalent response with the body in memory. Provider
-/// responses are small JSON documents, so buffering them costs nothing,
-/// and callers keep using `Response::json()` / `text()` as before.
-async fn buffer_body(mut resp: Response, idle: Duration) -> Result<Response, BackendError> {
-    let status = resp.status();
-    let version = resp.version();
-    let headers = resp.headers().clone();
-    let mut body = Vec::new();
-    loop {
-        match tokio::time::timeout(idle, resp.chunk()).await {
-            Ok(Ok(Some(chunk))) => body.extend_from_slice(&chunk),
-            Ok(Ok(None)) => break,
-            Ok(Err(e)) => return Err(network_error(e)),
-            Err(_) => {
-                return Err(BackendError::NetworkError {
-                    detail: format!(
-                        "the server stopped sending its response for {} seconds",
-                        idle.as_secs()
-                    ),
-                })
-            }
-        }
-    }
-    let mut rebuilt = ::http::Response::builder().status(status).version(version);
-    if let Some(h) = rebuilt.headers_mut() {
-        *h = headers;
-    }
-    let rebuilt = rebuilt.body(body).map_err(network_error)?;
-    Ok(Response::from(rebuilt))
 }
 
 fn map_status(
@@ -280,29 +248,6 @@ pub(crate) fn decode_error(prefix: &str, e: impl std::fmt::Display) -> BackendEr
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn buffered_response_keeps_status_headers_and_body() {
-        let rt = tokio::runtime::Builder::new_current_thread()
-            .enable_time()
-            .build()
-            .unwrap();
-        let original = ::http::Response::builder()
-            .status(201)
-            .header("link", "<https://example.com?page=2>; rel=\"next\"")
-            .body(r#"{"ok":true}"#)
-            .unwrap();
-        let buffered = rt
-            .block_on(buffer_body(
-                Response::from(original),
-                Duration::from_secs(5),
-            ))
-            .unwrap();
-        assert_eq!(buffered.status(), StatusCode::CREATED);
-        assert!(buffered.headers().get("link").is_some());
-        let text = rt.block_on(buffered.text()).unwrap();
-        assert_eq!(text, r#"{"ok":true}"#);
-    }
 
     #[test]
     fn quirks_constants_consistent() {

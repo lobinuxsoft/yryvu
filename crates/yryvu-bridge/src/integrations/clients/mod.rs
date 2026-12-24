@@ -14,7 +14,7 @@
 mod gitea;
 mod github;
 mod gitlab;
-mod http;
+pub(crate) mod http;
 mod types;
 
 #[cfg(feature = "fuzzing")]

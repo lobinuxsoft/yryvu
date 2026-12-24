@@ -21,9 +21,6 @@ tauri.workspace = true
 tauri-plugin-opener.workspace = true
 keyring.workspace = true
 reqwest.workspace = true
-# Rebuilds a provider response after its body is buffered (see
-# integrations/clients/http.rs). Same major as reqwest's own `http`.
-http = "1"
 oauth2.workspace = true
 tiny_http.workspace = true
 url.workspace = true

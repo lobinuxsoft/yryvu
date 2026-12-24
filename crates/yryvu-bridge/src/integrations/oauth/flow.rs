@@ -157,10 +157,13 @@ pub async fn await_completion(
 
     let client = build_client(&config, &redirect_uri)?;
     // No redirects on the token exchange: the oauth2 crate warns that a
-    // client following them can be steered into SSRF. No timeout either:
-    // the connect dialog's Cancel ends this request (see `oauth_cancel`).
+    // client following them can be steered into SSRF. Same idle timeout
+    // as the provider clients; the connect dialog's Cancel ends it sooner
+    // (see `oauth_cancel`).
     let http_client = reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::none())
+        .connect_timeout(crate::integrations::clients::http::IDLE_TIMEOUT)
+        .read_timeout(crate::integrations::clients::http::IDLE_TIMEOUT)
         .build()
         .map_err(|e| BackendError::NetworkError {
             detail: format!("reqwest builder failed: {e}"),

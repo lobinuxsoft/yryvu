@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { invoke } from "@tauri-apps/api/core";
+import { invokeProvider } from "./cancellable";
 
 import type { UserInfo } from "./credentials";
 
@@ -25,7 +25,7 @@ export function integrationListComments(
   target: CommentTarget,
   number: number,
 ): Promise<Comment[]> {
-  return invoke<Comment[]>("integration_list_comments", {
+  return invokeProvider<Comment[]>("integration_list_comments", {
     integrationType,
     owner,
     repo,
@@ -42,7 +42,7 @@ export function integrationCreateComment(
   number: number,
   body: string,
 ): Promise<Comment> {
-  return invoke<Comment>("integration_create_comment", {
+  return invokeProvider<Comment>("integration_create_comment", {
     integrationType,
     owner,
     repo,

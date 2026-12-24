@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use crate::integrations::cancel::cancellable;
 use std::path::Path;
 
 use tauri::AppHandle;
@@ -15,6 +16,22 @@ use super::sidecar_path;
 /// can route into the detail panel without a follow-up GET.
 #[tauri::command]
 pub async fn integration_create_pr(
+    app: AppHandle,
+    profile_id: Option<String>,
+    integration_type: String,
+    owner: String,
+    repo: String,
+    input: CreatePrInput,
+    op_id: Option<String>,
+) -> Result<PullRequestDetail, String> {
+    cancellable(
+        op_id,
+        integration_create_pr_inner(app, profile_id, integration_type, owner, repo, input),
+    )
+    .await
+}
+
+async fn integration_create_pr_inner(
     app: AppHandle,
     profile_id: Option<String>,
     integration_type: String,
@@ -55,6 +72,22 @@ pub async fn integration_create_pr(
 /// detail panel without a follow-up GET.
 #[tauri::command]
 pub async fn integration_create_issue(
+    app: AppHandle,
+    profile_id: Option<String>,
+    integration_type: String,
+    owner: String,
+    repo: String,
+    input: CreateIssueInput,
+    op_id: Option<String>,
+) -> Result<IssueDetail, String> {
+    cancellable(
+        op_id,
+        integration_create_issue_inner(app, profile_id, integration_type, owner, repo, input),
+    )
+    .await
+}
+
+async fn integration_create_issue_inner(
     app: AppHandle,
     profile_id: Option<String>,
     integration_type: String,

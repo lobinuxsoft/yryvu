@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { invoke } from "@tauri-apps/api/core";
+import { invokeProvider } from "./integrations/cancellable";
 
 import type { UserInfo } from "./integrationStorage";
 import type { PullRequestDetail } from "./pr_detail";
@@ -32,7 +32,7 @@ export function integrationSubmitPrReview(
   event: ReviewEvent,
   body: string,
 ): Promise<PullRequestDetail> {
-  return invoke<PullRequestDetail>("integration_submit_pr_review", {
+  return invokeProvider<PullRequestDetail>("integration_submit_pr_review", {
     integrationType,
     owner,
     repo,
@@ -44,5 +44,5 @@ export function integrationSubmitPrReview(
 
 /// The account the stored token for `integrationType` signs in as.
 export function integrationCurrentUser(integrationType: string): Promise<UserInfo> {
-  return invoke<UserInfo>("integration_current_user", { integrationType });
+  return invokeProvider<UserInfo>("integration_current_user", { integrationType });
 }

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use crate::integrations::cancel::cancellable;
 use tauri::AppHandle;
 
 use crate::integrations::{self, CloneRepoCandidate};
@@ -12,6 +13,19 @@ use super::{host_for, load_auth_and_host};
 /// GK-style org-headered dropdown.
 #[tauri::command]
 pub async fn integration_list_clone_candidates(
+    app: AppHandle,
+    profile_id: Option<String>,
+    integration_type: String,
+    op_id: Option<String>,
+) -> Result<Vec<CloneRepoCandidate>, String> {
+    cancellable(
+        op_id,
+        integration_list_clone_candidates_inner(app, profile_id, integration_type),
+    )
+    .await
+}
+
+async fn integration_list_clone_candidates_inner(
     app: AppHandle,
     profile_id: Option<String>,
     integration_type: String,

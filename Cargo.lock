@@ -8182,6 +8182,7 @@ dependencies = [
  "glob",
  "graph-core",
  "hmac",
+ "http",
  "ignore",
  "include_dir",
  "keyring",

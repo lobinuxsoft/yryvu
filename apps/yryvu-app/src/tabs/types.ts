@@ -21,11 +21,6 @@ export const PERMANENT_REPO_MANAGEMENT_ID = "REPO_MANAGEMENT" as const;
 /// menu uses this id for keyboard focus return on close.
 export const NEW_TAB_BUTTON_ID = "new-tab-button" as const;
 
-/// Tooltip timing on truncated tab labels (cited bundle:228929).
-export const TAB_TOOLTIP_HOVER_MS = 600;
-export const TAB_TOOLTIP_RESET_MS = 300;
-export const TAB_TOOLTIP_WIDTH = 250;
-
 /// Recent repos cap on the NEW tab grid (cited bundle:182648).
 export const RECENTLY_OPENED_LIMIT = 8;
 

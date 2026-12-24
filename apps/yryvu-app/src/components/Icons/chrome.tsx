@@ -51,9 +51,6 @@ export const IconGear = (p?: IconProps) =>
     p,
   );
 
-export const IconChevronDown = (p?: IconProps) =>
-  base(<path d="M4 6l4 4 4-4" />, p);
-
 export const IconOpenFolder = (p?: IconProps) =>
   base(
     <path d="M1.5 4.5a1 1 0 0 1 1-1h3l1.5 1.5h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-10a1 1 0 0 1-1-1z" />,

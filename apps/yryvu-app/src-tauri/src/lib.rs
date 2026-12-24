@@ -353,10 +353,21 @@ pub fn run() {
             Ok(())
         })
         .on_menu_event(menu::handle_event)
-        .run(tauri::generate_context!());
+        .build(tauri::generate_context!());
 
-    if let Err(e) = result {
-        error!("error while running tauri application: {e}");
-        std::process::exit(1);
-    }
+    let app = match result {
+        Ok(app) => app,
+        Err(e) => {
+            error!("error while running tauri application: {e}");
+            std::process::exit(1);
+        }
+    };
+    app.run(|_app, event| {
+        if matches!(event, tauri::RunEvent::Exit) {
+            // Embedded terminal shells and the repo watcher belong to this
+            // process; end them instead of leaving them to the OS.
+            yryvu_bridge::commands::terminal_sessions().kill_all();
+            yryvu_bridge::stop_repo_watcher();
+        }
+    });
 }

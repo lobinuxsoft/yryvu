@@ -33,11 +33,25 @@ pub fn with_record_skipped<F, R>(f: F) -> R
 where
     F: FnOnce() -> R,
 {
+    /// Clears the flag on the way out, unwinding included, so a panic
+    /// inside `f` can't leave this blocking-pool thread silently skipping
+    /// every later op it runs.
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            SKIP_RECORD.with(|c| c.set(false));
+        }
+    }
     SKIP_RECORD.with(|c| c.set(true));
-    let result = f();
-    SKIP_RECORD.with(|c| c.set(false));
-    result
+    let _reset = Reset;
+    f()
 }
+
+/// Most ops the sidecar keeps. Every op rewrites the whole file, so an
+/// unbounded log made each commit, checkout and push a little slower for
+/// the life of the repo. Undo walks back from the newest op, so dropping
+/// the oldest ones only shortens how far back undo can reach.
+pub(super) const MAX_UNDO_OPS: usize = 200;
 
 pub(super) fn sidecar_path(repo_path: &Path) -> PathBuf {
     repo_path.join(".git").join(UNDO_LOG_FILENAME)
@@ -86,6 +100,10 @@ pub fn record_op(repo_path: &Path, kind: OpKind) -> Result<(), UndoLogError> {
         timestamp,
         discarded_dirty: false,
     });
+    if log.ops.len() > MAX_UNDO_OPS {
+        let excess = log.ops.len() - MAX_UNDO_OPS;
+        log.ops.drain(..excess);
+    }
     log.cursor = Some(log.ops.len() - 1);
     write_log(repo_path, &log)
 }

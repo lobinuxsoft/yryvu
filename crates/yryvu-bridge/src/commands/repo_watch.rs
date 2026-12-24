@@ -13,9 +13,15 @@ use tauri::AppHandle;
 
 use crate::repo::watcher;
 
+/// Setting up a recursive watch walks the whole working tree, so it runs
+/// on the blocking pool instead of holding an async worker.
 #[tauri::command]
 pub async fn watch_repo(app: AppHandle, repo_path: String) -> Result<(), String> {
-    watcher::watch(app, Path::new(&repo_path)).map_err(|e| e.to_string())
+    tauri::async_runtime::spawn_blocking(move || {
+        watcher::watch(app, Path::new(&repo_path)).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]

@@ -42,6 +42,8 @@ anyhow = "1"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 md-5 = "0.10"
 tauri = { version = "2", features = [] }
+# Same major as the GTK 3 stack under Tauri, so both share one GLib binding.
+glib = "0.18"
 tauri-build = { version = "2", features = [] }
 tauri-plugin-opener = "2"
 tauri-plugin-dialog = "2"

@@ -4,6 +4,8 @@
 // still unwrap; see clippy.toml.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+#[cfg(target_os = "linux")]
+mod desktop_entry;
 mod menu;
 
 use std::sync::Mutex;
@@ -47,6 +49,15 @@ pub fn run() {
         // `init()` panics if a global subscriber is already set; keep the
         // existing one instead.
         .try_init();
+
+    // Both must happen before GTK starts and the first window opens.
+    #[cfg(target_os = "linux")]
+    {
+        glib::set_prgname(Some(desktop_entry::APP_ID));
+        if let Err(e) = desktop_entry::install() {
+            warn!("failed to install the desktop entry for the window icon: {e}");
+        }
+    }
 
     let result = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {

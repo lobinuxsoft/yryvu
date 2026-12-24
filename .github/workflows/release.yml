@@ -167,6 +167,7 @@ jobs:
           Comment=${APP_DESCRIPTION}
           Exec=${BIN_NAME}
           Icon=${DESKTOP_ID}
+          StartupWMClass=${DESKTOP_ID}
           Type=Application
           Categories=Development;RevisionControl;
           Terminal=false

@@ -5,6 +5,30 @@ format is maintained by [release-please](https://github.com/googleapis/release-p
 each merged `feat:` or `fix:` commit on `main` produces a release PR
 that updates this file.
 
+## [0.5.10](https://github.com/lobinuxsoft/yryvu/compare/yryvu-v0.5.9...yryvu-v0.5.10) (2026-12-25)
+
+
+### Features
+
+* **integrations:** 60 s idle timeout and a Cancel button for provider requests ([189bd7e](https://github.com/lobinuxsoft/yryvu/commit/189bd7e95571569d5986a46c68ab974d99de61f5))
+* **integrations:** cancel slow provider requests instead of timing out ([e9389c9](https://github.com/lobinuxsoft/yryvu/commit/e9389c9c361bd1933959c6a1e1b48a69470cde4c))
+
+
+### Bug Fixes
+
+* **backend:** stop resource leaks and a watcher race ([fde9cc2](https://github.com/lobinuxsoft/yryvu/commit/fde9cc267439fe43bcb5e51e102e64bdb600be95))
+* **backend:** stop resource leaks and a watcher race ([8169680](https://github.com/lobinuxsoft/yryvu/commit/8169680b2b4a054a3e7bd3964b5f440bbb9ea68a))
+* **deps:** bump zip, tao and libc for RUSTSEC-2026-0548 and -0717 ([e9062d5](https://github.com/lobinuxsoft/yryvu/commit/e9062d591b032d70576b38c9544c32440338c30e))
+* **deps:** bump zip, tao and libc for RUSTSEC-2026-0548 and -0717 ([86e84b6](https://github.com/lobinuxsoft/yryvu/commit/86e84b62f74cfccf4d71d23d0fa9b7e7c0bfb1be))
+* **integrations:** 60 s idle timeout that resets whenever data arrives ([ce4c716](https://github.com/lobinuxsoft/yryvu/commit/ce4c716d85ef70e7a3d98d4cccecded45ad845de))
+* **integrations:** idle read timeout instead of a total request cap ([5c21d29](https://github.com/lobinuxsoft/yryvu/commit/5c21d29762797fcad17e91cfe277b6d33064eed9))
+* **integrations:** share one HTTP client and add timeouts ([3c017ac](https://github.com/lobinuxsoft/yryvu/commit/3c017ac6705d4cc50bee067ccc57470fd38186f6))
+* **integrations:** share one HTTP client and add timeouts ([e36687d](https://github.com/lobinuxsoft/yryvu/commit/e36687db1723ee11a0f0309ec796a01c23722bc6))
+* **ui:** clean up listeners, observers and an early terminal exit ([558774a](https://github.com/lobinuxsoft/yryvu/commit/558774a8b1be5313307a8a3c3d5e1758e02fec4c))
+* **ui:** clean up listeners, observers and an early terminal exit ([bb4bc03](https://github.com/lobinuxsoft/yryvu/commit/bb4bc0358c6b79a1429b779c2e59afc2a0588d64))
+* **ui:** show the Yryvu icon in the window title bar on Wayland ([b63eceb](https://github.com/lobinuxsoft/yryvu/commit/b63eceb8ed3340790e0adea2e55e25992ba27b88))
+* **ui:** show the Yryvu icon in the window title bar on Wayland ([dbb539d](https://github.com/lobinuxsoft/yryvu/commit/dbb539daf4c0d2072e226c720236229225b497ba))
+
 ## [0.5.9](https://github.com/lobinuxsoft/yryvu/compare/yryvu-v0.5.8...yryvu-v0.5.9) (2026-12-23)
 
 

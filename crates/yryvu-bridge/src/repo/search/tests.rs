@@ -109,6 +109,45 @@ fn search_tags_matches_version() {
 }
 
 #[test]
+fn hits_carry_the_full_id_of_their_commit() {
+    cache_reset();
+    let (_d, path) = build_seed_repo();
+    let mut repo = git2::Repository::open(&path).unwrap();
+    let head = repo.head().unwrap().target().unwrap().to_string();
+    let sig = git2::Signature::now("Test", "test@example.com").unwrap();
+    {
+        let target = repo.head().unwrap().peel_to_commit().unwrap();
+        repo.tag("v2.0.0", target.as_object(), &sig, "annotated", false)
+            .unwrap();
+    }
+    fs::write(path.join("alpha.txt"), "changed\n").unwrap();
+    let stash = repo.stash_save(&sig, "wip", None).unwrap().to_string();
+    build_index(&path).unwrap();
+
+    let oid_of = |mode, query| search(&path, mode, query, None).unwrap()[0].oid.clone();
+    assert_eq!(oid_of(SearchMode::Commits, "gamma"), Some(head.clone()));
+    assert_eq!(oid_of(SearchMode::Branches, "topic"), Some(head.clone()));
+    assert_eq!(oid_of(SearchMode::Tags, "v1"), Some(head.clone()));
+    // An annotated tag leads to its commit, not to the tag object.
+    assert_eq!(oid_of(SearchMode::Tags, "v2"), Some(head));
+    assert_eq!(oid_of(SearchMode::Stashes, "wip"), Some(stash));
+    assert_eq!(oid_of(SearchMode::Files, "gamma"), None);
+}
+
+#[test]
+fn a_tag_hit_can_be_checked_out() {
+    cache_reset();
+    let (_d, path) = build_seed_repo();
+    build_index(&path).unwrap();
+    let hit = search(&path, SearchMode::Tags, "v1", None)
+        .unwrap()
+        .remove(0);
+    // What the palette used to send: git2 reads it as a different id.
+    assert!(crate::repo::worktree::checkout_commit(&path, &hit.sublabel).is_err());
+    crate::repo::worktree::checkout_commit(&path, &hit.oid.unwrap()).unwrap();
+}
+
+#[test]
 fn empty_query_returns_recents_capped_by_limit() {
     cache_reset();
     let (_d, path) = build_seed_repo();

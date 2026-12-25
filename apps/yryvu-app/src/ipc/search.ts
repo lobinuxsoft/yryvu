@@ -18,6 +18,9 @@ export interface SearchHit {
   score: number;
   label: string;
   sublabel: string;
+  /// Full id of the commit the hit points at; `null` for files. The labels
+  /// are display text, don't derive an id from them.
+  oid: string | null;
 }
 
 export function buildSearchIndex(repoPath: string) {

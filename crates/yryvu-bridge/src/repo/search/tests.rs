@@ -19,6 +19,16 @@ fn init_repo() -> (TempDir, PathBuf) {
 }
 
 fn commit_file(repo_path: &Path, file: &str, content: &str, message: &str) -> git2::Oid {
+    commit_file_as("Test", repo_path, file, content, message)
+}
+
+fn commit_file_as(
+    author: &str,
+    repo_path: &Path,
+    file: &str,
+    content: &str,
+    message: &str,
+) -> git2::Oid {
     fs::write(repo_path.join(file), content).unwrap();
     let repo = git2::Repository::open(repo_path).unwrap();
     let mut index = repo.index().unwrap();
@@ -26,7 +36,7 @@ fn commit_file(repo_path: &Path, file: &str, content: &str, message: &str) -> gi
     index.write().unwrap();
     let tree_id = index.write_tree().unwrap();
     let tree = repo.find_tree(tree_id).unwrap();
-    let sig = git2::Signature::now("Test", "test@example.com").unwrap();
+    let sig = git2::Signature::now(author, "test@example.com").unwrap();
     let parents: Vec<git2::Commit<'_>> = repo
         .head()
         .ok()
@@ -77,6 +87,65 @@ fn search_commits_exact_match_tops_results() {
         "top hit = {:?}",
         hits[0].label
     );
+}
+
+#[test]
+fn search_commits_by_id() {
+    cache_reset();
+    let (_d, path) = build_seed_repo();
+    let oid = commit_file(&path, "delta.txt", "delta\n", "chore: delta").to_string();
+    build_index(&path).unwrap();
+    let upper = oid.to_uppercase();
+    for query in [&oid[..7], &oid[..12], &oid, &upper] {
+        let hits = search(&path, SearchMode::Commits, query, None).unwrap();
+        assert_eq!(hits[0].oid.as_deref(), Some(oid.as_str()), "query {query}");
+    }
+}
+
+#[test]
+fn search_commits_by_author() {
+    cache_reset();
+    let (_d, path) = build_seed_repo();
+    commit_file_as("José Ñandú", &path, "a.txt", "a\n", "feat: one");
+    commit_file_as("Ada Ruiz", &path, "b.txt", "b\n", "feat: two");
+    build_index(&path).unwrap();
+    for query in ["josé", "Jose", "ñandú"] {
+        let hits = search(&path, SearchMode::Commits, query, None).unwrap();
+        assert_eq!(hits.len(), 1, "query {query}");
+        assert_eq!(hits[0].label, "feat: one");
+    }
+    let hits = search(&path, SearchMode::Commits, "Ada R", None).unwrap();
+    assert_eq!(hits[0].label, "feat: two");
+}
+
+#[test]
+fn a_word_in_the_message_goes_before_the_same_word_in_the_author() {
+    cache_reset();
+    let (_d, path) = init_repo();
+    commit_file(&path, "a.txt", "a\n", "mate: add the kettle");
+    commit_file_as("Mate Cocido", &path, "b.txt", "b\n", "feat: two");
+    build_index(&path).unwrap();
+    let hits = search(&path, SearchMode::Commits, "mate", None).unwrap();
+    let labels: Vec<_> = hits.iter().map(|h| h.label.as_str()).collect();
+    assert_eq!(labels, ["mate: add the kettle", "feat: two"]);
+}
+
+#[test]
+fn search_ignores_the_case_of_the_query() {
+    cache_reset();
+    let (_d, path) = build_seed_repo();
+    build_index(&path).unwrap();
+    for (mode, query) in [
+        (SearchMode::Commits, "ALPHA"),
+        (SearchMode::Files, "Gamma"),
+        (SearchMode::Branches, "Topic"),
+        (SearchMode::Tags, "V1"),
+    ] {
+        assert!(
+            !search(&path, mode, query, None).unwrap().is_empty(),
+            "{mode:?} {query}"
+        );
+    }
 }
 
 #[test]

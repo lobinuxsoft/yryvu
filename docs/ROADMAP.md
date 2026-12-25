@@ -17,11 +17,11 @@ where the last session left off.
 |---|---|---|
 | **M1** MVP Core | daily-driver git client | ✅ shipped (v0.3.0) |
 | **M2** Differentiators | drag-drop, stash UI, cherry-pick | ✅ shipped (v0.4.0) |
-| **M3** Pro Features | gitflow, worktrees, profiles | ✅ shipped (v0.5.0, minus LFS) |
-| **M4** Polish & Luxuries | timeline, inline-blame, terminal, themes | ⬜ ~20% |
+| **M3** Pro Features | gitflow, worktrees, profiles | ✅ shipped (v0.5.0; Git LFS followed in v0.5.3) |
+| **M4** Polish & Luxuries | timeline, inline-blame, terminal, themes | 🔄 timeline, inline blame, terminal and themes shipped by v0.5.3 |
 
-Latest release: **v0.5.2** (2026-07-20) — ships the Wave 8 theme system and the
-complete #448 data-safety cluster.
+Latest release: **v0.5.10** (2026-12-25). See the [changelog](../CHANGELOG.md)
+for what each version brought.
 
 ## Wave ordering (locked)
 
@@ -39,7 +39,7 @@ daily flow, then differentiators, then luxuries. Each wave maps to a release.
 | 7 — M3 Pro | gitflow (#19), worktrees (#20), profiles (#22) | v0.5.0 (closes M3) | ✅ done |
 | 8 — Theme power v2 | tokens (#298), manifest (#299), icons (#300), graph vars (#301), rewrite themes (#303), docs (#302) — umbrella #297 | v0.5.x | ✅ done |
 | **9 — Perf + cleanup** | ~~RepoMgmt DOD (#217)~~, ~~lazy hunks (#178)~~, ~~graph walk (#181)~~, ~~cols resize (#37)~~, ~~don't-ask (#196)~~, ~~remote mgmt (#132)~~, ~~commit-panel parity (#151)~~, ~~row order by committer date (#126)~~, ~~deeplinks (#110)~~, ~~BYO OAuth (#263)~~, GK audit (#33) | v0.5.x → v0.6.x | 🔄 in progress (10/11 — next #33) |
-| 10 — M4 Luxuries | timeline (#23), inline-blame (#24), terminal (#25), themes umbrella (#27) | v0.6.0 (closes M4) | ⬜ |
+| 10 — M4 Luxuries | timeline (#23), inline-blame (#24), terminal (#25), themes umbrella (#27) | v0.6.0 (closes M4) | ✅ all four issues closed; v0.6.0 not cut |
 | 11 — Packaging | Flathub (#361) | v1.0.0 | ⬜ |
 
 ### Found off-wave (from smoke testing)
@@ -100,7 +100,7 @@ v0.2.0 (W1) → v0.3.0 (W2, closes M1) → v0.4.0 (W3, closes M2)
 → v0.5.0 (W7, closes M3) → v0.6.0 (closes M4) → v1.0.0 (W11 packaging)
 ```
 
-Latest: **v0.5.2** — the theme system (W8) and #448 data-safety cluster. The
+Latest: **v0.5.10**. The
 `0.5.x` patch line carries feature + fix work that doesn't close a milestone;
 v0.6.0 is reserved for Wave 10 closing M4.
 

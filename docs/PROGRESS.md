@@ -10,9 +10,12 @@ non-obvious conventions.
 
 ## Current status
 
-- **Released:** **v0.5.2** (2026-07-20, tag `yryvu-v0.5.2`). `main` and
-  `development` are in sync at that version; unreleased Wave 9 perf work sits
-  on `development` since.
+- **Released:** **v0.5.10** (2026-12-25, tag `yryvu-v0.5.10`). `development` also
+  has #611, which draws the uncommitted-changes node in the graph.
+- **Open issues:** #33 (GK audit), #99 (PR review view, shipped in v0.5.9),
+  #307 (LFS locks, smudge mode, bandwidth) and #361 (Flathub).
+- **Website:** `site/` holds the landing page and the user guide. The `pages`
+  workflow publishes it from `main` once GitHub Pages is enabled in the settings.
 - **Wave 9 — Perf + cleanup, in progress (7/11).** Closed: **#217** (RepoManagement
   DOD — SoA `KnownReposBatch` wire + virtualization + pre-indexed search),
   **#178** (metadata-only combined-diff summary — the inspector stopped

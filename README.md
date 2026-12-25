@@ -1,48 +1,102 @@
+<div align="center">
+
+<img src="site/assets/img/yryvu.webp" width="180" alt="The Yryvu logo, a black vulture with blue-violet plumage">
+
 # Yryvu
 
-> A cross-platform Git client in Rust + Tauri 2 + SolidJS. A kraken-slaying experiment.
+**A Git client for Linux and Windows. It draws your repository as a graph, lets you work on it by hand and undoes what you just did.**
 
-**Status:** active development. Early-alpha — no public release yet. The `development` branch is where day-to-day work happens; `main` only moves when release-please cuts a tagged release.
+Developed by [lobinuxsoft](https://github.com/lobinuxsoft)
 
-The yryvu is a sentinel bird from the South American pampas that screams at the first sign of danger. Naming a Git client after it sets the bar for what we want from the tool: it warns *before* you break the repo, not after.
+[Download](https://github.com/lobinuxsoft/yryvu/releases/latest) · [Install](#install) · [Build from source](#build-from-source) · [Changelog](CHANGELOG.md)
 
-## Why another Git client?
+</div>
 
-Yryvu takes visual and interaction inspiration from GitKraken Desktop — a UX that's already proven — and pairs it with direct provider integrations (GitHub / GitLab / Bitbucket / Azure DevOps / Jira) and a permissive AGPL license. The point isn't to mirror GK forever; it's to start from a familiar baseline and iterate from there.
+![The Yryvu window, with branches on the left, the commit graph in the middle and the changed files on the right](site/assets/shots/graph.webp)
 
-## Stack
+Yryvu is the Guaraní name of the black vulture, *Coragyps atratus*. The app is written in Rust with Tauri 2 and SolidJS, and it is still early: expect rough edges.
 
-- **`crates/yryvu-bridge`** — Rust git backend. Hybrid of [`gix`](https://github.com/Byron/gitoxide) (primary) and [`git2-rs`](https://github.com/rust-lang/git2-rs) (fallback for ops not yet upstreamed in `gix`). Tauri command surface lives here.
-- **`crates/graph-core`** — pure-Rust commit-graph lane assignment, separated so it can be tested without the Tauri runtime.
-- **`apps/yryvu-app`** — SolidJS + TypeScript + Vite frontend, Tauri 2 shell.
-- **Build** — Cargo workspace (Rust 1.85+) + Bun for the frontend.
+## What it does
 
-## Getting started (development)
+| | |
+|---|---|
+| **Stage a file, a hunk or a line**<br>Commit with amend, co-authors, templates and GPG or SSH signing.<br><br>![Staging a hunk and committing it](site/assets/shots/staging.gif) | **Drag a branch onto another**<br>Merge, rebase, fast-forward or cherry-pick from the graph.<br><br>![Dragging a branch onto main to merge it](site/assets/shots/drag-merge.gif) |
+| **Undo and redo**<br>Commits, merges, resets, checkouts, stashes and more.<br><br>![Undoing and redoing a merge](site/assets/shots/undo.gif) | **Interactive rebase**<br>Reorder, reword, edit, squash, fix up or drop.<br><br>![Editing the list of an interactive rebase](site/assets/shots/rebase.gif) |
+| **Conflict resolver**<br>Ours, theirs, the common ancestor and the output together.<br><br>![The conflict resolver](site/assets/shots/conflicts.webp) | **Search everything**<br>Commits, files, branches, tags and stashes with `Ctrl+P`.<br><br>![Searching from the command palette](site/assets/shots/palette.gif) |
 
-Prerequisites: Rust 1.85+ via `rustup`, Bun (https://bun.sh), and the system libs Tauri needs (`webkit2gtk-4.1`, `libgtk-3-dev`, `libsoup-3.0-dev`, `libssl-dev` on Linux).
+It also has:
+
+- **Your uncommitted changes** as the top node of the graph, and filters by author, message, date, SHA or path.
+- **Diffs** by hunk, inline, side by side or full file, with blame, image comparison and Markdown preview.
+- **Pull requests and issues** from GitHub.com, GitLab.com and Codeberg: open, review and merge them, with a view that sorts the open ones by what needs you first. Self-hosted servers can be connected to clone from them.
+- **Worktrees, submodules, stashes, patches and Git LFS** (LFS needs the `git-lfs` program).
+- **Git Flow and GitHub Flow** operations.
+- **Git hooks** with starter templates, and **SSH** keys generated and hosts confirmed from the app.
+- **Profiles** with their own name, email and accounts.
+- **Keyboard shortcuts** you can change and export.
+- **Activity timeline** and an **integrated terminal**.
+- **Eleven themes**, ten dark and one light, and [your own](docs/themes/CHEATSHEET.md).
+
+## Website and guide
+
+Yryvu has its own website, with a guide that goes from opening a repository to rebasing one. Its source is in [`site`](site), plain HTML and CSS, and it will be served from GitHub Pages. Until then, open `site/index.html` in a browser to read it.
+
+## Install
+
+Get the file for your system from the [latest release](https://github.com/lobinuxsoft/yryvu/releases/latest):
+
+| System | File | Updates |
+|---|---|---|
+| Linux, any distribution | `Yryvu_*_amd64.AppImage` | From inside the app |
+| Debian and Ubuntu | `Yryvu_*_amd64.deb` | The app tells you, you install the new `.deb` |
+| Windows, 64-bit | `Yryvu_*_x64_en-US.msi` | From inside the app |
+
+`checksums-sha256.txt`, next to them, lets you verify the download. For the AppImage, make it executable first:
+
+```bash
+chmod +x Yryvu_*_amd64.AppImage
+./Yryvu_*_amd64.AppImage
+```
+
+## Build from source
+
+You need Rust 1.85 or newer through [`rustup`](https://rustup.rs), [Bun](https://bun.sh) and, on Linux, the libraries Tauri uses:
+
+```bash
+sudo apt-get install libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libsoup-3.0-dev
+```
+
+Then:
 
 ```bash
 git clone https://github.com/lobinuxsoft/yryvu.git
-cd yryvu
-
-# Install frontend deps
-cd apps/yryvu-app && bun install && cd ../..
-
-# Run dev (frontend hot-reload + Rust rebuild on change)
-cd apps/yryvu-app && bun tauri dev
+cd yryvu/apps/yryvu-app
+bun install
+bun tauri dev
 ```
 
-For the OAuth integrations panel, copy `.env.local.example` to `.env.local` at the repo root and fill in your own provider client IDs/secrets — see [CONTRIBUTING.md](CONTRIBUTING.md#oauth-secrets-for-testing-the-integrations-panel) for details. Builds without `.env.local` work fine; the OAuth flow short-circuits cleanly.
+Signing in to GitHub from a build of your own needs an OAuth app; access tokens work without one. See [CONTRIBUTING.md](CONTRIBUTING.md#oauth-secrets-for-testing-the-integrations-panel).
+
+### How the code is organised
+
+- [`crates/yryvu-bridge`](crates/yryvu-bridge): the Git backend and the commands the interface calls. It uses [`gix`](https://github.com/Byron/gitoxide) first and [`git2`](https://github.com/rust-lang/git2-rs) where `gix` does not cover an operation yet.
+- [`crates/graph-core`](crates/graph-core): places commits in the lanes of the graph. It has no interface code, so it can be tested alone.
+- [`apps/yryvu-app`](apps/yryvu-app): the SolidJS interface and the Tauri shell.
+- [`site`](site): the website and guide, plain HTML and CSS.
 
 ## Documentation
 
-- [`docs/ROADMAP.md`](docs/ROADMAP.md) — wave plan, milestones, release pace
-- [`docs/PROGRESS.md`](docs/PROGRESS.md) — current state, durable conventions, session hand-off
-- [`CONTRIBUTING.md`](CONTRIBUTING.md) — workflow, code standards, dev setup
-- [`SECURITY.md`](SECURITY.md) — vulnerability disclosure policy
-- [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) — Contributor Covenant 3.0
-- [`docs/research/`](docs/research/) — durable specs of the GitKraken behaviour we draw inspiration from
+- [`CONTRIBUTING.md`](CONTRIBUTING.md): workflow, code standards and development setup
+- [`docs/ROADMAP.md`](docs/ROADMAP.md) and [`docs/PROGRESS.md`](docs/PROGRESS.md): plan and current state
+- [`docs/themes`](docs/themes): how to write a theme
+- [`docs/research`](docs/research): notes on the interface patterns Yryvu draws from
+- [`SECURITY.md`](SECURITY.md): how to report a vulnerability
+- [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)
+
+## Author
+
+Yryvu and its website are developed by [lobinuxsoft](https://github.com/lobinuxsoft). Ideas and bug reports are welcome in the [issues](https://github.com/lobinuxsoft/yryvu/issues).
 
 ## License
 
-AGPL-3.0-or-later. See [`LICENSE`](LICENSE).
+[AGPL-3.0-or-later](LICENSE)

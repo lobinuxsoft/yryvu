@@ -58,7 +58,6 @@ export function Toolbar(props: ToolbarProps) {
 
   const hasRepo = () => repoPath() !== undefined && repoPath() !== "";
   const opInFlight = () => handlers.pending() !== null;
-  const stashDisabled = () => !hasRepo() || data.stashEntries() === 0;
   const pullDisabled = () => !hasRepo() || opInFlight();
   const pushDisabled = () => !hasRepo() || opInFlight();
 
@@ -142,7 +141,8 @@ export function Toolbar(props: ToolbarProps) {
         <ToolbarBtn
           icon={<Icon name="stash-in" />}
           label="Stash"
-          disabled={stashDisabled() || opInFlight()}
+          disabled={!data.canStash() || opInFlight()}
+          title={data.canStash() ? "Stash uncommitted changes" : "No changes to stash"}
           onClick={handlers.onStash}
         />
         <ToolbarBtn

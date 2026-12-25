@@ -24,6 +24,7 @@ import {
   stashPopAt,
   type CommitDiff,
 } from "../../ipc";
+import { valueOf } from "../../lib/resource";
 import {
   openDiffTab,
   refreshBranches,
@@ -182,7 +183,7 @@ export function StashDetails(props: Props) {
             repoId={repoPath() ?? ""}
             revKey={revKey()}
             listType="committed"
-            files={diff()?.files ?? []}
+            files={valueOf(diff)?.files ?? []}
             activeFilePath={activeFilePath()}
             onSelectFile={(path) => openDiffTab(props.sha, path)}
             loading={diff.loading}

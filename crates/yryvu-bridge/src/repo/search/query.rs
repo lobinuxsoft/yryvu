@@ -24,6 +24,13 @@ pub struct SearchHit {
     pub score: u32,
     pub label: String,
     pub sublabel: String,
+    /// Full id of the commit the hit points at: the commit itself, a
+    /// branch tip, a tag's peeled target or the stash commit. `None` for
+    /// files and for refs that don't lead to a commit. The labels are for
+    /// display only; every command that takes a commit needs this one,
+    /// because git2 pads an abbreviated id with zeros instead of
+    /// resolving it.
+    pub oid: Option<String>,
 }
 
 /// Run a fuzzy query in `mode` over the cached index. Empty `query`
@@ -204,11 +211,19 @@ fn build_hit(index: &SearchIndex, mode: SearchMode, i: u32, score: u32) -> Searc
             ),
         ),
     };
+    let oids = match mode {
+        SearchMode::Commits => &index.commits.oids,
+        SearchMode::Branches => &index.branches.tips,
+        SearchMode::Tags => &index.tags.targets,
+        SearchMode::Stashes => &index.stashes.oids,
+        SearchMode::Files => &Vec::new(),
+    };
     SearchHit {
         mode,
         idx: i,
         score,
         label,
         sublabel,
+        oid: oids.get(n).filter(|oid| !oid.is_empty()).cloned(),
     }
 }

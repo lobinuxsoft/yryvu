@@ -10,7 +10,12 @@ import {
   type SearchMode,
 } from "../../ipc";
 import { notify } from "../Notifications";
-import { repoPath, setInspectorMode, setSelection } from "../../state";
+import {
+  navigateToRef,
+  repoPath,
+  setInspectorMode,
+  setSelectedCommit,
+} from "../../state";
 
 const MODES: SearchMode[] = ["commits", "files", "branches", "tags", "stashes"];
 
@@ -119,22 +124,29 @@ async function activate(hitOverride?: SearchHit) {
   close();
 }
 
+function commitOf(hit: SearchHit): string {
+  if (!hit.oid) throw new Error(`${hit.label} does not point to a commit`);
+  return hit.oid;
+}
+
 async function dispatchAction(hit: SearchHit, path: string) {
   switch (hit.mode) {
     case "commits": {
-      // hit.label is the commit summary; we stored the short SHA in the
-      // sublabel, but the index keeps full oids — re-derive via the
-      // sublabel which is "shortsha · author".
-      const short = hit.sublabel.split(" · ")[0];
-      // Best-effort: select by short SHA; the graph resolver expands.
-      setSelection([short], true);
+      const sha = commitOf(hit);
+      setSelectedCommit(sha);
       setInspectorMode("details");
+      // Bring the row into view too. Older history may not be loaded in the
+      // graph yet, so the selection above can't depend on it.
+      navigateToRef(sha);
       return;
     }
     case "branches": {
-      const { checkoutBranch } = await import("../../ipc");
+      const { checkoutBranch, checkoutRemoteTracking } = await import("../../ipc");
       try {
-        await checkoutBranch(path, hit.label);
+        // The corpus mixes both kinds; a remote branch has no local ref to
+        // switch to until one that tracks it exists.
+        if (hit.sublabel === "remote") await checkoutRemoteTracking(path, hit.label);
+        else await checkoutBranch(path, hit.label);
         notify.success("Checked out branch", { message: hit.label, category: "branch" });
       } catch (e) {
         notify.error("Checkout failed", { message: String(e), category: "branch" });
@@ -144,7 +156,7 @@ async function dispatchAction(hit: SearchHit, path: string) {
     case "tags": {
       const { checkoutCommit } = await import("../../ipc");
       try {
-        await checkoutCommit(path, hit.sublabel);
+        await checkoutCommit(path, commitOf(hit));
         notify.info("Checked out tag (detached HEAD)", {
           message: hit.label,
           category: "branch",

@@ -12,6 +12,7 @@ import {
   type CommitDetail,
   type HostingService,
 } from "../../../ipc";
+import { valueOf } from "../../../lib/resource";
 import {
   openDiffTab,
   repoPath,
@@ -107,13 +108,13 @@ export function CommitDetails() {
   );
 
   const revKey = createMemo<string>(() => {
-    const c = combined();
+    const c = valueOf(combined);
     if (!c) return `pending|${selectedShas().join(",")}|${workdirSelected() ? 1 : 0}`;
     return `${c.kind}|${c.shas.join(",")}|${c.include_workdir ? 1 : 0}`;
   });
 
   const activeFilePath = createMemo<string | undefined>(() => {
-    const c = combined();
+    const c = valueOf(combined);
     if (!c || c.kind !== "single") return undefined;
     const sel = selectedDiffFile();
     if (!sel || sel.kind !== "commit" || sel.sha !== c.shas[0]) return undefined;
@@ -121,7 +122,7 @@ export function CommitDetails() {
   });
 
   function handleFileSelect(path: string): void {
-    const c = combined();
+    const c = valueOf(combined);
     if (!c) return;
     if (c.kind === "single") {
       openDiffTab(c.shas[0], path);
@@ -141,7 +142,7 @@ export function CommitDetails() {
       {/* Single-commit chrome — gated on the (cheap) details IPC. */}
       <Show when={isSingle()}>
         <Show
-          when={details()}
+          when={valueOf(details)}
           fallback={
             <Show when={details.loading}>
               <div class="inspector__status">Loading commit details…</div>
@@ -159,7 +160,7 @@ export function CommitDetails() {
               <MessageBlock summary={d().summary} body={d().body} />
               <AuthorBlock
                 detail={d()}
-                hostingService={hostingService() ?? "unknown"}
+                hostingService={valueOf(hostingService) ?? "unknown"}
               />
             </>
           )}
@@ -182,7 +183,7 @@ export function CommitDetails() {
           The combined-diff loading flag drives the spinner / skeleton;
           stale chips dim during a refetch instead of disappearing. */}
       <CommitDiffSection
-        files={combined()?.files ?? []}
+        files={valueOf(combined)?.files ?? []}
         loading={combined.loading}
       />
       <Show when={combined.error}>
@@ -192,7 +193,7 @@ export function CommitDetails() {
         repoId={repoPath() ?? ""}
         revKey={revKey()}
         listType="committed"
-        files={combined()?.files ?? []}
+        files={valueOf(combined)?.files ?? []}
         activeFilePath={activeFilePath()}
         onSelectFile={handleFileSelect}
         loading={combined.loading}

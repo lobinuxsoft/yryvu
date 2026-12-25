@@ -13,7 +13,7 @@ exclude = ["crates/yryvu-bridge/fuzz"]
 # release-please's generic updater only rewrites a version on the SAME
 # line as the marker; on its own line above, the marker matched nothing
 # and the workspace stayed at 0.1.0 through every release.
-version = "0.5.9" # x-release-please-version
+version = "0.5.10" # x-release-please-version
 edition = "2021"
 license = "AGPL-3.0-or-later"
 authors = ["Matias Galarza <lobinuxsoft@gmail.com>"]

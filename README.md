@@ -8,13 +8,13 @@
 
 Developed by [lobinuxsoft](https://github.com/lobinuxsoft)
 
-[Download](https://github.com/lobinuxsoft/yryvu/releases/latest) · [Install](#install) · [Build from source](#build-from-source) · [Changelog](CHANGELOG.md)
+[Website](https://lobinuxsoft.github.io/yryvu/) · [Guide](https://lobinuxsoft.github.io/yryvu/guide.html) · [Download](https://github.com/lobinuxsoft/yryvu/releases/latest) · [Changelog](CHANGELOG.md)
 
 </div>
 
 ![The Yryvu window, with branches on the left, the commit graph in the middle and the changed files on the right](site/assets/shots/graph.webp)
 
-Yryvu is the Guaraní name of the black vulture, *Coragyps atratus*. The app is written in Rust with Tauri 2 and SolidJS, and it is still early: expect rough edges.
+Yryvu is the Guaraní name of the black vulture, *Coragyps atratus*. The app is written in Rust with Tauri 2 and SolidJS.
 
 ## What it does
 
@@ -22,7 +22,7 @@ Yryvu is the Guaraní name of the black vulture, *Coragyps atratus*. The app is 
 |---|---|
 | **Stage a file, a hunk or a line**<br>Commit with amend, co-authors, templates and GPG or SSH signing.<br><br>![Staging a hunk and committing it](site/assets/shots/staging.gif) | **Drag a branch onto another**<br>Merge, rebase, fast-forward or cherry-pick from the graph.<br><br>![Dragging a branch onto main to merge it](site/assets/shots/drag-merge.gif) |
 | **Undo and redo**<br>Commits, merges, resets, checkouts, stashes and more.<br><br>![Undoing and redoing a merge](site/assets/shots/undo.gif) | **Interactive rebase**<br>Reorder, reword, edit, squash, fix up or drop.<br><br>![Editing the list of an interactive rebase](site/assets/shots/rebase.gif) |
-| **Conflict resolver**<br>Ours, theirs, the common ancestor and the output together.<br><br>![The conflict resolver](site/assets/shots/conflicts.webp) | **Search everything**<br>Commits, files, branches, tags and stashes with `Ctrl+P`.<br><br>![Searching from the command palette](site/assets/shots/palette.gif) |
+| **Conflict resolver**<br>Ours, theirs, the common ancestor and the output together.<br><br>![The conflict resolver](site/assets/shots/conflicts.webp) | **Search with `Ctrl+P`**<br>Commits by message, author or SHA, and files, branches, tags and stashes.<br><br>![Searching from the command palette](site/assets/shots/palette.gif) |
 
 It also has:
 
@@ -39,7 +39,7 @@ It also has:
 
 ## Website and guide
 
-Yryvu has its own website, with a guide that goes from opening a repository to rebasing one. Its source is in [`site`](site), plain HTML and CSS, and it will be served from GitHub Pages. Until then, open `site/index.html` in a browser to read it.
+[lobinuxsoft.github.io/yryvu](https://lobinuxsoft.github.io/yryvu/) shows the features, and its [guide](https://lobinuxsoft.github.io/yryvu/guide.html) goes from opening a repository to rebasing one. The source is in [`site`](site).
 
 ## Install
 

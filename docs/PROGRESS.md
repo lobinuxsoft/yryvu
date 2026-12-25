@@ -15,7 +15,7 @@ non-obvious conventions.
 - **Open issues:** #33 (GK audit), #99 (PR review view, shipped in v0.5.9),
   #307 (LFS locks, smudge mode, bandwidth) and #361 (Flathub).
 - **Website:** `site/` holds the landing page and the user guide. The `pages`
-  workflow publishes it from `main`.
+  workflow publishes it from `main` once GitHub Pages is enabled in the settings.
 - **Wave 9 — Perf + cleanup, in progress (7/11).** Closed: **#217** (RepoManagement
   DOD — SoA `KnownReposBatch` wire + virtualization + pre-indexed search),
   **#178** (metadata-only combined-diff summary — the inspector stopped

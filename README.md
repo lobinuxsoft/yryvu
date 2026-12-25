@@ -6,7 +6,9 @@
 
 **A Git client for Linux and Windows. It draws your repository as a graph, lets you work on it by hand and undoes what you just did.**
 
-[Website](https://lobinuxsoft.github.io/yryvu/) · [Guide](https://lobinuxsoft.github.io/yryvu/guide.html) · [Download](https://github.com/lobinuxsoft/yryvu/releases/latest) · [Changelog](CHANGELOG.md)
+Developed by [lobinuxsoft](https://github.com/lobinuxsoft)
+
+[Download](https://github.com/lobinuxsoft/yryvu/releases/latest) · [Install](#install) · [Build from source](#build-from-source) · [Changelog](CHANGELOG.md)
 
 </div>
 
@@ -24,15 +26,20 @@ Yryvu is the Guaraní name of the black vulture, *Coragyps atratus*. The app is 
 
 It also has:
 
+- **Your uncommitted changes** as the top node of the graph, and filters by author, message, date, SHA or path.
 - **Diffs** by hunk, inline, side by side or full file, with blame, image comparison and Markdown preview.
-- **Pull requests and issues** from GitHub.com, GitLab.com and Codeberg. Self-hosted servers can be connected to clone from them.
+- **Pull requests and issues** from GitHub.com, GitLab.com and Codeberg: open, review and merge them, with a view that sorts the open ones by what needs you first. Self-hosted servers can be connected to clone from them.
 - **Worktrees, submodules, stashes, patches and Git LFS** (LFS needs the `git-lfs` program).
 - **Git Flow and GitHub Flow** operations.
+- **Git hooks** with starter templates, and **SSH** keys generated and hosts confirmed from the app.
 - **Profiles** with their own name, email and accounts.
+- **Keyboard shortcuts** you can change and export.
 - **Activity timeline** and an **integrated terminal**.
-- **Eleven themes**, and [your own](docs/themes/CHEATSHEET.md).
+- **Eleven themes**, ten dark and one light, and [your own](docs/themes/CHEATSHEET.md).
 
-The [guide](https://lobinuxsoft.github.io/yryvu/guide.html) explains how to use each part.
+## Website and guide
+
+Yryvu has its own website, with a guide that goes from opening a repository to rebasing one. Its source is in [`site`](site), plain HTML and CSS, and it will be served from GitHub Pages. Until then, open `site/index.html` in a browser to read it.
 
 ## Install
 
@@ -85,6 +92,10 @@ Signing in to GitHub from a build of your own needs an OAuth app; access tokens 
 - [`docs/research`](docs/research): notes on the interface patterns Yryvu draws from
 - [`SECURITY.md`](SECURITY.md): how to report a vulnerability
 - [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)
+
+## Author
+
+Yryvu and its website are developed by [lobinuxsoft](https://github.com/lobinuxsoft). Ideas and bug reports are welcome in the [issues](https://github.com/lobinuxsoft/yryvu/issues).
 
 ## License
 

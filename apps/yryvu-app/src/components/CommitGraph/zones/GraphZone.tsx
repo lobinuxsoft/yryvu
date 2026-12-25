@@ -9,7 +9,6 @@ import {
   dragPayload,
   dragTarget,
   endDrag,
-  hasConflicts,
   hoveredRef,
   openDropPopover,
   pathShaSet,
@@ -86,7 +85,7 @@ export function GraphZone(props: { deps: ZoneDeps }) {
                             at the WIP node's upper-right slot. Overrides the
                             WIP cell's 0.7 opacity via `opacity: 1`. Visible
                             only when `RepoState.conflict_paths` is non-empty. */}
-                        <Show when={hasConflicts()}>
+                        <Show when={deps.hasConflicts()}>
                           <svg
                             class="commit-graph__wip-conflict"
                             width="14"

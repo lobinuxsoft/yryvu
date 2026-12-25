@@ -4,9 +4,8 @@ import { createComponent, createRoot, createSignal } from "solid-js";
 import { createVirtualizer } from "@tanstack/solid-virtual";
 import { afterEach, describe, expect, it } from "vitest";
 
-import type { GraphRow, WorkingTreeStatus } from "../../../ipc";
-import { mutateWorkingTreeStatus } from "../../../state/refresh";
-import { createIncrementalEdgeStates, type RowEdges } from "../edgeStates";
+import type { GraphRow } from "../../../ipc";
+import { buildEdgeStates } from "../edgeStates";
 import { ROW_HEIGHT } from "../RowRenderer/geometry";
 import { useGraphLayout } from "../useGraphLayout";
 import { VirtualRows } from "../VirtualRows";
@@ -59,15 +58,6 @@ function history(above: number, below = 60): GraphRow[] {
   return [...newer, head, ...older];
 }
 
-function edgesOf(rows: GraphRow[]): RowEdges[] {
-  return createIncrementalEdgeStates()(rows);
-}
-
-function changedFiles(count: number): WorkingTreeStatus {
-  const unstaged = Array.from({ length: count }, (_, i) => ({ path: `f${i}` }));
-  return { unstaged, staged: [] } as unknown as WorkingTreeStatus;
-}
-
 /** Unwrap Solid's nested accessors into what the slots currently paint. */
 function painted(node: unknown): unknown[] {
   if (typeof node === "function") return painted((node as () => unknown)());
@@ -76,12 +66,13 @@ function painted(node: unknown): unknown[] {
 }
 
 /** Mount the layout, the real virtualizer and one zone, without a DOM. */
-function mountGraph(initial: GraphRow[]) {
+function mountGraph(rows: GraphRow[], initialChanges = 0) {
   return createRoot((dispose) => {
-    const [rows, setRows] = createSignal(initial);
+    const [changedFiles, setChangedFiles] = createSignal(initialChanges);
     const layout = useGraphLayout({
-      rows,
-      edgeStates: () => edgesOf(rows()),
+      rows: () => rows,
+      edgeStates: () => buildEdgeStates(rows),
+      changedFiles,
       virtualSize: () => 0,
       rootRef: () => undefined,
     });
@@ -106,7 +97,7 @@ function mountGraph(initial: GraphRow[]) {
     });
     return {
       layout,
-      setRows,
+      setChangedFiles,
       slots: () => painted(zone),
       mounts: () => mounts,
       dispose,
@@ -119,15 +110,14 @@ describe("WIP row in the graph", () => {
   afterEach(() => {
     graph?.dispose();
     graph = undefined;
-    mutateWorkingTreeStatus(undefined);
   });
 
-  it("shows up when the status arrives after the graph was drawn", () => {
+  it("shows up when files change with the graph already on screen", () => {
     graph = mountGraph(history(8));
     expect(graph.slots().slice(0, 2)).toEqual(["remote-0", "remote-1"]);
     expect(graph.layout.wipConnector()).toBeUndefined();
 
-    mutateWorkingTreeStatus(changedFiles(10));
+    graph.setChangedFiles(10);
     expect(graph.slots().slice(0, 10)).toEqual([
       "WIP",
       ...Array.from({ length: 8 }, (_, i) => `remote-${i}`),
@@ -138,11 +128,10 @@ describe("WIP row in the graph", () => {
   });
 
   it("goes away when the tree becomes clean, with every commit back in place", () => {
-    mutateWorkingTreeStatus(changedFiles(1));
-    graph = mountGraph(history(8));
+    graph = mountGraph(history(8), 1);
     expect(graph.slots()[0]).toBe("WIP");
 
-    mutateWorkingTreeStatus(changedFiles(0));
+    graph.setChangedFiles(0);
     expect(graph.slots().slice(0, 9)).toEqual([
       ...Array.from({ length: 8 }, (_, i) => `remote-${i}`),
       "head",
@@ -152,18 +141,16 @@ describe("WIP row in the graph", () => {
   });
 
   it("is not mounted again when only the number of files changes", () => {
-    mutateWorkingTreeStatus(changedFiles(1));
-    graph = mountGraph(history(8));
+    graph = mountGraph(history(8), 1);
     graph.slots();
     const before = graph.mounts();
-    mutateWorkingTreeStatus(changedFiles(2));
+    graph.setChangedFiles(2);
     expect(graph.slots()[0]).toBe("WIP");
     expect(graph.mounts()).toBe(before);
   });
 
   it("does not draw the line while HEAD is not loaded", () => {
-    mutateWorkingTreeStatus(changedFiles(1));
-    graph = mountGraph(history(8).slice(0, 5));
+    graph = mountGraph(history(8).slice(0, 5), 1);
     expect(graph.slots()[0]).toBe("WIP");
     expect(graph.layout.wipConnector()).toBeUndefined();
   });
@@ -172,12 +159,12 @@ describe("WIP row in the graph", () => {
 describe("pickWipLane", () => {
   it("stays on HEAD's lane when nothing above HEAD uses it", () => {
     const rows = history(8);
-    expect(pickWipLane(rows, edgesOf(rows), 8)).toBe(0);
+    expect(pickWipLane(rows, buildEdgeStates(rows), 8)).toBe(0);
   });
 
   it("moves right when a commit above HEAD sits on its lane", () => {
     const rows = [commit("a", 0), commit("b", 1), commit("head", 0)];
-    expect(pickWipLane(rows, edgesOf(rows), 2)).toBe(2);
+    expect(pickWipLane(rows, buildEdgeStates(rows), 2)).toBe(2);
   });
 
   it("moves right when another branch's line reaches HEAD through its lane", () => {
@@ -188,7 +175,7 @@ describe("pickWipLane", () => {
       commit("x", 1),
       commit("head", 0),
     ];
-    expect(pickWipLane(rows, edgesOf(rows), 2)).toBe(2);
+    expect(pickWipLane(rows, buildEdgeStates(rows), 2)).toBe(2);
   });
 });
 

@@ -7,11 +7,11 @@ import { createVirtualizer } from "@tanstack/solid-virtual";
 
 import {
   clearPendingRefNav,
-  dirtyFileCount,
   inspectorMode,
   pendingRefNav,
   setInspectorMode,
   setSelectedCommit,
+  workingTreeError,
 } from "../../state";
 import { useBranchOps } from "../../branchOps";
 import { ContextMenu } from "../ContextMenu";
@@ -85,6 +85,7 @@ export function CommitGraph(props: CommitGraphProps) {
   const layout = useGraphLayout({
     rows: data.rows,
     edgeStates: data.edgeStates,
+    changedFiles: data.changedFiles,
     virtualSize: () => virtualizer.getTotalSize(),
     rootRef: () => rootEl,
   });
@@ -110,7 +111,7 @@ export function CommitGraph(props: CommitGraphProps) {
   // exhausted fetches, so a plain threshold check is enough here.
   const LOAD_MORE_THRESHOLD_ROWS = 50;
   createEffect(() => {
-    if (!data.hasMore() || data.loadingMore()) return;
+    if (!data.hasMore() || data.busy()) return;
     const items = virtualizer.getVirtualItems();
     const last = items[items.length - 1];
     if (!last) return;
@@ -162,6 +163,7 @@ export function CommitGraph(props: CommitGraphProps) {
   const deps: ZoneDeps = {
     rows: layout.displayRows,
     hostingService: data.hostingService,
+    hasConflicts: data.hasConflicts,
     edgeStates: data.edgeStates,
     virtualizer,
     layout,
@@ -172,19 +174,22 @@ export function CommitGraph(props: CommitGraphProps) {
       ops.openCommitContextMenu(e, sha, shortSha),
   };
 
-  const isInitialLoading = () => data.loading() && data.rows().length === 0;
-
   return (
     <div
       class="commit-graph"
       ref={rootEl}
-      data-loading={isInitialLoading() ? "true" : "false"}
+      data-loading={data.loading() ? "true" : "false"}
     >
       <Show when={data.error()}>
         <div class="commit-graph__error">Error: {data.error()}</div>
       </Show>
-      <Show when={isInitialLoading()}>
-        <LoadingSkeleton topOffset={dirtyFileCount() > 0 ? ROW_HEIGHT : 0} />
+      <Show when={!data.loading() && workingTreeError()}>
+        <div class="commit-graph__error">
+          Could not read the uncommitted changes: {String(workingTreeError())}
+        </div>
+      </Show>
+      <Show when={data.loading()}>
+        <LoadingSkeleton />
       </Show>
       {/* WIP pseudo-row mirrors GitKraken's `getCommitOrderWithWipNode`
           selector: `layout.displayRows()` prepends a synthetic WorkDir row

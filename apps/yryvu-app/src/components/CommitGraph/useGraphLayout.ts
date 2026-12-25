@@ -14,7 +14,6 @@ import {
   activeColumnSettings,
   applyGraphContentWidth,
   commitZoneMode,
-  dirtyFileCount,
   pinnedSha,
 } from "../../state";
 import type { RowEdges } from "./edgeStates";
@@ -25,6 +24,8 @@ interface LayoutOptions {
   rows: Accessor<GraphRow[]>;
   /** Per-row drawn edges, index-aligned with `rows`. */
   edgeStates: Accessor<RowEdges[]>;
+  /** Files with uncommitted changes. */
+  changedFiles: Accessor<number>;
   /** Total scroll content height from the virtualizer — supplied by caller. */
   virtualSize: Accessor<number>;
   /** Root DOM ref so we can write column-width CSS variables onto `.main`. */
@@ -164,7 +165,7 @@ export function useGraphLayout(opts: LayoutOptions) {
   // The synthetic `WorkDir` row, or `undefined` on a clean tree. Gated by a
   // boolean memo so its identity survives a change in the file count —
   // a new object would re-mount the row and drop the focus of its input.
-  const hasChanges = createMemo(() => dirtyFileCount() > 0);
+  const hasChanges = createMemo(() => opts.changedFiles() > 0);
   const workDirRow = createMemo(() => {
     const head = headRow();
     return hasChanges() && head ? buildWorkDirRow(head, wipLane()) : undefined;
@@ -193,8 +194,7 @@ export function useGraphLayout(opts: LayoutOptions) {
   // GK's `getCommitOrderWithWipNode = compact(concat(wip, order))` selector,
   // ported reactively: prepend the synthetic row when the tree is dirty so
   // the WIP flows through the same virtualized list as commits.
-  // `opts.rows()` stays commit-only — the incremental edge builder (#141)
-  // never sees the prepended row, keeping its append-only invariant.
+  // `opts.rows()` stays commit-only, so the edge builder never sees it.
   const displayRows = createMemo<GraphRow[]>(() => {
     const wip = workDirRow();
     return wip ? [wip, ...opts.rows()] : opts.rows();
@@ -229,6 +229,7 @@ export function useGraphLayout(opts: LayoutOptions) {
   });
 
   return {
+    changedFiles: opts.changedFiles,
     wipOffset,
     displayRows,
     totalHeight,

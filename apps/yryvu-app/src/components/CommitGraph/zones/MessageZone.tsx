@@ -5,7 +5,6 @@ import { Show } from "solid-js";
 import {
   activeColumnSettings,
   commitMessage,
-  dirtyFileCount,
   commitFilter,
   hoveredRef,
   pathShaSet,
@@ -66,7 +65,7 @@ export function MessageZone(props: { deps: ZoneDeps }) {
                         onClick={(e) => e.stopPropagation()}
                       />
                       <span class="commit-graph__wip-badge">
-                        +{dirtyFileCount()}
+                        +{deps.layout.changedFiles()}
                       </span>
                     </li>
                   </Tooltip>

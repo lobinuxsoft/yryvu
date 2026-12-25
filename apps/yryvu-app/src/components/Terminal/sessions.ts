@@ -192,27 +192,43 @@ function safeFit(s: Internal): void {
   }
 }
 
+function markExited(s: Internal, code: number | null): void {
+  s.id = null;
+  s.setExitCode(code);
+  const suffix = code === null ? "" : ` with code ${code}`;
+  s.term.write(`\r\n\x1b[2m[Process exited${suffix}]\x1b[0m\r\n`);
+}
+
 async function startShell(s: Internal): Promise<void> {
   s.setExitCode(undefined);
   s.setFailed(false);
+  // The exit event can arrive before `spawnTerminal` resolves (a shell
+  // that fails at once). Reading `spawned` there threw, and the session
+  // was left looking alive; hold the exit until the id is known.
+  let spawnedId: number | undefined;
+  const early: { exit?: { code: number | null } } = {};
   try {
     const spawned = await spawnTerminal(s.repoPath, s.term.cols, s.term.rows, (e) => {
       if (s.disposed) return;
       if (e.kind === "data") {
         s.term.write(e.data);
-      } else if (s.id === spawned.id) {
-        s.id = null;
-        s.setExitCode(e.code);
-        const code = e.code === null ? "" : ` with code ${e.code}`;
-        s.term.write(`\r\n\x1b[2m[Process exited${code}]\x1b[0m\r\n`);
+      } else if (spawnedId === undefined) {
+        early.exit = { code: e.code };
+      } else if (s.id === spawnedId) {
+        markExited(s, e.code);
       }
     });
+    spawnedId = spawned.id;
     if (s.disposed) {
       void killTerminal(spawned.id);
       return;
     }
     s.id = spawned.id;
     s.setShell(spawned.shell);
+    if (early.exit) {
+      markExited(s, early.exit.code);
+      return;
+    }
     // The panel may have been resized while the shell was starting.
     void resizeTerminal(spawned.id, s.term.cols, s.term.rows).catch(() => {});
   } catch (err) {

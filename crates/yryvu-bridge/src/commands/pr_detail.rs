@@ -8,6 +8,7 @@
 //! return the cross-provider shape; the rest bubble a typed error
 //! the frontend surfaces as a toast.
 
+use crate::integrations::cancel::cancellable;
 use std::path::{Path, PathBuf};
 
 use tauri::{AppHandle, Manager};
@@ -76,6 +77,22 @@ pub async fn integration_get_pr_detail(
     owner: String,
     repo: String,
     number: u64,
+    op_id: Option<String>,
+) -> Result<PullRequestDetail, String> {
+    cancellable(
+        op_id,
+        integration_get_pr_detail_inner(app, profile_id, integration_type, owner, repo, number),
+    )
+    .await
+}
+
+async fn integration_get_pr_detail_inner(
+    app: AppHandle,
+    profile_id: Option<String>,
+    integration_type: String,
+    owner: String,
+    repo: String,
+    number: u64,
 ) -> Result<PullRequestDetail, String> {
     let auth = load_auth(&app, profile_id.clone(), integration_type.clone()).await?;
     let hostname = pick_hostname(&integration_type, &auth);
@@ -102,6 +119,22 @@ pub async fn integration_get_pr_detail(
 
 #[tauri::command]
 pub async fn integration_list_pr_commits(
+    app: AppHandle,
+    profile_id: Option<String>,
+    integration_type: String,
+    owner: String,
+    repo: String,
+    number: u64,
+    op_id: Option<String>,
+) -> Result<Vec<PrCommit>, String> {
+    cancellable(
+        op_id,
+        integration_list_pr_commits_inner(app, profile_id, integration_type, owner, repo, number),
+    )
+    .await
+}
+
+async fn integration_list_pr_commits_inner(
     app: AppHandle,
     profile_id: Option<String>,
     integration_type: String,
@@ -140,6 +173,22 @@ pub async fn integration_list_pr_files(
     owner: String,
     repo: String,
     number: u64,
+    op_id: Option<String>,
+) -> Result<Vec<PrFile>, String> {
+    cancellable(
+        op_id,
+        integration_list_pr_files_inner(app, profile_id, integration_type, owner, repo, number),
+    )
+    .await
+}
+
+async fn integration_list_pr_files_inner(
+    app: AppHandle,
+    profile_id: Option<String>,
+    integration_type: String,
+    owner: String,
+    repo: String,
+    number: u64,
 ) -> Result<Vec<PrFile>, String> {
     let auth = load_auth(&app, profile_id.clone(), integration_type.clone()).await?;
     let hostname = pick_hostname(&integration_type, &auth);
@@ -170,7 +219,33 @@ pub async fn integration_list_pr_files(
 /// SHA is unused. The parameter name stays `head_sha` to keep the
 /// IPC surface stable across providers.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub async fn integration_list_pr_checks(
+    app: AppHandle,
+    profile_id: Option<String>,
+    integration_type: String,
+    owner: String,
+    repo: String,
+    head_sha: String,
+    number: Option<u64>,
+    op_id: Option<String>,
+) -> Result<Vec<CheckRun>, String> {
+    cancellable(
+        op_id,
+        integration_list_pr_checks_inner(
+            app,
+            profile_id,
+            integration_type,
+            owner,
+            repo,
+            head_sha,
+            number,
+        ),
+    )
+    .await
+}
+
+async fn integration_list_pr_checks_inner(
     app: AppHandle,
     profile_id: Option<String>,
     integration_type: String,
@@ -209,7 +284,33 @@ pub async fn integration_list_pr_checks(
 /// (camelCase to match the frontend enum). Returns the post-mutation
 /// PR detail so the panel can refresh in one round-trip.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub async fn integration_pr_action(
+    app: AppHandle,
+    profile_id: Option<String>,
+    integration_type: String,
+    owner: String,
+    repo: String,
+    number: u64,
+    action: String,
+    op_id: Option<String>,
+) -> Result<PullRequestDetail, String> {
+    cancellable(
+        op_id,
+        integration_pr_action_inner(
+            app,
+            profile_id,
+            integration_type,
+            owner,
+            repo,
+            number,
+            action,
+        ),
+    )
+    .await
+}
+
+async fn integration_pr_action_inner(
     app: AppHandle,
     profile_id: Option<String>,
     integration_type: String,
@@ -258,6 +359,40 @@ pub async fn integration_pr_action(
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
 pub async fn integration_merge_pr(
+    app: AppHandle,
+    profile_id: Option<String>,
+    integration_type: String,
+    owner: String,
+    repo: String,
+    number: u64,
+    method: String,
+    commit_title: Option<String>,
+    commit_message: Option<String>,
+    delete_source_branch: bool,
+    squash: Option<bool>,
+    op_id: Option<String>,
+) -> Result<PullRequestDetail, String> {
+    cancellable(
+        op_id,
+        integration_merge_pr_inner(
+            app,
+            profile_id,
+            integration_type,
+            owner,
+            repo,
+            number,
+            method,
+            commit_title,
+            commit_message,
+            delete_source_branch,
+            squash,
+        ),
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn integration_merge_pr_inner(
     app: AppHandle,
     profile_id: Option<String>,
     integration_type: String,
@@ -333,7 +468,33 @@ pub async fn integration_merge_pr(
 /// GitLab returns 202 immediately; we re-fetch the detail so the
 /// panel sees the freshest state.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub async fn integration_rebase_mr(
+    app: AppHandle,
+    profile_id: Option<String>,
+    integration_type: String,
+    owner: String,
+    repo: String,
+    number: u64,
+    skip_ci: bool,
+    op_id: Option<String>,
+) -> Result<PullRequestDetail, String> {
+    cancellable(
+        op_id,
+        integration_rebase_mr_inner(
+            app,
+            profile_id,
+            integration_type,
+            owner,
+            repo,
+            number,
+            skip_ci,
+        ),
+    )
+    .await
+}
+
+async fn integration_rebase_mr_inner(
     app: AppHandle,
     profile_id: Option<String>,
     integration_type: String,

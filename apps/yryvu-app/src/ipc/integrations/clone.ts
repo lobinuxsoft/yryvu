@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { invoke } from "@tauri-apps/api/core";
+import { invokeProvider } from "./cancellable";
 
 /// Personal account vs organization / group ownership of a clone
 /// candidate. Drives the dropdown's personal-first ordering.
@@ -27,7 +27,7 @@ export interface CloneRepoCandidate {
 export function integrationListCloneCandidates(
   integrationType: string,
 ): Promise<CloneRepoCandidate[]> {
-  return invoke<CloneRepoCandidate[]>("integration_list_clone_candidates", {
+  return invokeProvider<CloneRepoCandidate[]>("integration_list_clone_candidates", {
     integrationType,
   });
 }

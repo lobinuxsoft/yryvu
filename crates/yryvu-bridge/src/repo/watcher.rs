@@ -32,6 +32,7 @@
 //! aren't followed, so their ref/index writes land elsewhere and aren't seen.
 
 use std::path::Path;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::Duration;
 
@@ -92,6 +93,12 @@ impl WatcherHandle {
 /// The single active-repo watcher, if any.
 static ACTIVE: LazyLock<Mutex<Option<RepoWatcher>>> = LazyLock::new(|| Mutex::new(None));
 
+/// Bumped by every [`watch`] / [`unwatch`] call. Starting a watcher on a
+/// large tree takes a while (one inotify watch per directory), so two quick
+/// repo switches can finish out of order; a start whose ticket is no longer
+/// the latest is dropped instead of replacing the newer repo's watcher.
+static GENERATION: AtomicU64 = AtomicU64::new(0);
+
 /// Which UI slices a batch of filesystem events touched.
 #[derive(Default, Clone, Copy)]
 struct Touched {
@@ -117,20 +124,35 @@ impl Touched {
 }
 
 /// Start (or restart) watching `repo_path`. Replaces any previous watcher.
+///
+/// Blocking: a recursive watch walks the whole working tree. Call it off
+/// the async runtime.
 pub fn watch(app: AppHandle, repo_path: &Path) -> Result<(), RepoWatcherError> {
+    let ticket = GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
     if !repo_path.exists() {
         return Err(RepoWatcherError::Missing(repo_path.display().to_string()));
     }
     let watcher = start(app, repo_path)?;
     let mut slot = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
-    *slot = Some(watcher); // drops the previous debouncer, ending its thread
+    if is_current(ticket) {
+        *slot = Some(watcher); // drops the previous debouncer, ending its thread
+    }
+    // Otherwise a newer watch/unwatch already ran: dropping `watcher` here
+    // stops this stale one.
     Ok(())
 }
 
 /// Stop watching. No-op if nothing is being watched.
 pub fn unwatch() {
+    let ticket = GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
     let mut slot = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
-    *slot = None;
+    if is_current(ticket) {
+        *slot = None;
+    }
+}
+
+fn is_current(ticket: u64) -> bool {
+    GENERATION.load(Ordering::SeqCst) == ticket
 }
 
 fn start(app: AppHandle, repo_path: &Path) -> Result<RepoWatcher, RepoWatcherError> {
@@ -446,6 +468,14 @@ mod tests {
             mount_fstype_for(MOUNTINFO, Path::new("/mnt/nas/repo")).as_deref(),
             Some("nfs4")
         );
+    }
+
+    #[test]
+    fn a_newer_call_makes_an_older_ticket_stale() {
+        let ticket = GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
+        assert!(is_current(ticket));
+        unwatch();
+        assert!(!is_current(ticket), "unwatch after a start must win");
     }
 
     #[test]

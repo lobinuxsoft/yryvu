@@ -27,16 +27,6 @@ export const IconText = (p?: IconProps) =>
     p,
   );
 
-export const IconFlask = (p?: IconProps) =>
-  base(
-    <>
-      <path d="M6.5 1.5v4l-3 7a1 1 0 0 0 .9 1.5h7.2a1 1 0 0 0 .9-1.5l-3-7v-4" />
-      <path d="M5.5 1.5h5" />
-      <path d="M4.5 9.5h7" />
-    </>,
-    p,
-  );
-
 export const IconKey = (p?: IconProps) =>
   base(
     <>

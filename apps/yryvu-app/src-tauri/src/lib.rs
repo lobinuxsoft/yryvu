@@ -4,6 +4,8 @@
 // still unwrap; see clippy.toml.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+#[cfg(target_os = "linux")]
+mod desktop_entry;
 mod menu;
 
 use std::sync::Mutex;
@@ -47,6 +49,15 @@ pub fn run() {
         // `init()` panics if a global subscriber is already set; keep the
         // existing one instead.
         .try_init();
+
+    // Both must happen before GTK starts and the first window opens.
+    #[cfg(target_os = "linux")]
+    {
+        glib::set_prgname(Some(desktop_entry::APP_ID));
+        if let Err(e) = desktop_entry::install() {
+            warn!("failed to install the desktop entry for the window icon: {e}");
+        }
+    }
 
     let result = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
@@ -136,6 +147,7 @@ pub fn run() {
             yryvu_bridge::commands::oauth_begin,
             yryvu_bridge::commands::oauth_await,
             yryvu_bridge::commands::oauth_cancel,
+            yryvu_bridge::commands::cancel_provider_request,
             yryvu_bridge::commands::list_tags,
             yryvu_bridge::commands::reset_to_commit,
             yryvu_bridge::commands::cherry_pick_commit,
@@ -241,7 +253,6 @@ pub fn run() {
             yryvu_bridge::commands::get_repo_issue_tracker_url,
             yryvu_bridge::commands::set_repo_issue_tracker_url,
             yryvu_bridge::commands::resolve_issue_tracker_pattern,
-            yryvu_bridge::commands::list_hooks,
             yryvu_bridge::commands::hooks_overview,
             yryvu_bridge::commands::install_hook_template,
             yryvu_bridge::commands::make_hook_executable,
@@ -353,10 +364,21 @@ pub fn run() {
             Ok(())
         })
         .on_menu_event(menu::handle_event)
-        .run(tauri::generate_context!());
+        .build(tauri::generate_context!());
 
-    if let Err(e) = result {
-        error!("error while running tauri application: {e}");
-        std::process::exit(1);
-    }
+    let app = match result {
+        Ok(app) => app,
+        Err(e) => {
+            error!("error while running tauri application: {e}");
+            std::process::exit(1);
+        }
+    };
+    app.run(|_app, event| {
+        if matches!(event, tauri::RunEvent::Exit) {
+            // Embedded terminal shells and the repo watcher belong to this
+            // process; end them instead of leaving them to the OS.
+            yryvu_bridge::commands::terminal_sessions().kill_all();
+            yryvu_bridge::stop_repo_watcher();
+        }
+    });
 }

@@ -28,5 +28,8 @@ tracing.workspace = true
 tracing-subscriber.workspace = true
 yryvu-bridge.workspace = true
 
+[target.'cfg(target_os = "linux")'.dependencies]
+glib.workspace = true
+
 [lints]
 workspace = true

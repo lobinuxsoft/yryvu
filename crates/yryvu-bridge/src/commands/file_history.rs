@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use crate::backend::{BlameLine, FileBlame, FileHistoryEntry};
+use crate::backend::{FileBlame, FileHistoryEntry};
 use crate::repo::blame::file_blame as blame_impl;
 use crate::repo::checkout_file::checkout_file_at as checkout_impl;
 use crate::repo::file_history::file_history as history_impl;
@@ -47,10 +47,4 @@ pub async fn checkout_file_at(repo_path: String, path: String, sha: String) -> R
     })
     .await
     .map_err(|e| e.to_string())?
-}
-
-// Suppress unused-import warning in non-test builds.
-#[allow(dead_code)]
-fn _ensure_blame_line_referenced() -> Option<BlameLine> {
-    None
 }

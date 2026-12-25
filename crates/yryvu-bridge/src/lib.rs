@@ -26,3 +26,5 @@ pub use backend::{GitBackend, GixBackend};
 /// an unknown SSH host is refused rather than prompted.
 pub use repo::lfs_progress::init_app_handle as init_lfs_progress;
 pub use repo::remote::tofu::init_app_handle as init_ssh_host_verification;
+/// Stop the active-repo file watcher, for app shutdown.
+pub use repo::watcher::unwatch as stop_repo_watcher;

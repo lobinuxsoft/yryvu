@@ -163,8 +163,10 @@ export function AppShell() {
     const launchLink = await takePendingLink();
     if (launchLink) void handleDeepLink(launchLink);
 
+    // `onCleanup` registered after an `await` has no owner and never runs,
+    // so the remover joins the unlisteners the component cleans up.
     window.addEventListener("keydown", handleGlobalKeyDown);
-    onCleanup(() => window.removeEventListener("keydown", handleGlobalKeyDown));
+    unlisteners.push(() => window.removeEventListener("keydown", handleGlobalKeyDown));
   });
 
   onCleanup(() => unlisteners.forEach((fn) => fn()));

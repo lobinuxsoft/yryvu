@@ -38,6 +38,9 @@ export function useCommitRegionHeight(optionsExpanded: () => boolean) {
   /// Ref callback for the panel element. Measured live because the
   /// ceiling has to follow window resizes, not just drags.
   const observePanel = (el: HTMLElement) => {
+    // A ref callback can run again for a new element; drop the old
+    // observer so it doesn't keep the previous element alive.
+    observer?.disconnect();
     setPanelHeight(el.clientHeight);
     observer = new ResizeObserver(() => setPanelHeight(el.clientHeight));
     observer.observe(el);

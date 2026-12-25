@@ -49,6 +49,11 @@
     ],
     "resources": [
       "../../../CHANGELOG.md"
-    ]
+    ],
+    "linux": {
+      "deb": {
+        "desktopTemplate": "yryvu.desktop.hbs"
+      }
+    }
   }
 }

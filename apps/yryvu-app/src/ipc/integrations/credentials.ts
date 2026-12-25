@@ -2,6 +2,8 @@
 
 import { invoke } from "@tauri-apps/api/core";
 
+import { invokeProvider } from "./cancellable";
+
 /**
  * Combined credentials for an integration. The token always comes
  * from the OS keyring; the hostname comes from the JSON sidecar
@@ -144,7 +146,7 @@ export function integrationPreflight(
   token: string,
   hostname?: string,
 ): Promise<UserInfo> {
-  return invoke<UserInfo>("integration_preflight", {
+  return invokeProvider<UserInfo>("integration_preflight", {
     integrationType,
     token,
     hostname: hostname ?? null,

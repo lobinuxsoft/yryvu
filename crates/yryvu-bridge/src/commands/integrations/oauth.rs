@@ -2,6 +2,7 @@
 
 use serde::Serialize;
 
+use crate::integrations::cancel::{self, cancellable};
 use crate::integrations::oauth;
 
 /// Returned by [`oauth_begin`]. The frontend opens `authorize_url` in
@@ -41,13 +42,19 @@ pub async fn oauth_begin(integration_type: String) -> Result<OAuthBeginResult, S
 /// block on the loopback redirect (default 5-min window), and exchange
 /// the authorization code for an access token. The token is returned
 /// raw — the frontend pipes it through `saveToken` (preflight + persist).
+///
+/// Cancellable by [`oauth_cancel`] with the same `session_id`, including
+/// during the token exchange, which has no timeout of its own.
 #[tauri::command]
 pub async fn oauth_await(session_id: String) -> Result<String, String> {
     let session = oauth::state::take(&session_id)
         .ok_or_else(|| "OAuth session not found (already consumed or cancelled)".to_string())?;
-    oauth::flow::await_completion(session, oauth::flow::DEFAULT_FLOW_TIMEOUT)
-        .await
-        .map_err(|e| e.to_string())
+    cancellable(Some(session_id), async {
+        oauth::flow::await_completion(session, oauth::flow::DEFAULT_FLOW_TIMEOUT)
+            .await
+            .map_err(|e| e.to_string())
+    })
+    .await
 }
 
 /// Drop a parked OAuth session by `session_id` without consuming it.
@@ -56,5 +63,14 @@ pub async fn oauth_await(session_id: String) -> Result<String, String> {
 #[tauri::command]
 pub async fn oauth_cancel(session_id: String) -> Result<(), String> {
     oauth::state::drop_session(&session_id);
+    // Already past `oauth_await`'s take: end the wait in flight.
+    cancel::cancel(&session_id);
     Ok(())
+}
+
+/// Cancel a provider request the frontend tagged with `op_id`. Returns
+/// false when the request already finished.
+#[tauri::command]
+pub async fn cancel_provider_request(op_id: String) -> Result<bool, String> {
+    Ok(cancel::cancel(&op_id))
 }

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use crate::integrations::cancel::cancellable;
 use std::path::Path;
 
 use tauri::AppHandle;
@@ -118,6 +119,19 @@ pub async fn get_integration_hostname(
 /// stay in mocked connect path".
 #[tauri::command]
 pub async fn integration_preflight(
+    integration_type: String,
+    token: String,
+    hostname: Option<String>,
+    op_id: Option<String>,
+) -> Result<UserInfo, String> {
+    cancellable(
+        op_id,
+        integration_preflight_inner(integration_type, token, hostname),
+    )
+    .await
+}
+
+async fn integration_preflight_inner(
     integration_type: String,
     token: String,
     hostname: Option<String>,

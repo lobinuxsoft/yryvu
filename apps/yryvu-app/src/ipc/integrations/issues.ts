@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { invoke } from "@tauri-apps/api/core";
+import { invokeProvider } from "./cancellable";
 
 import type { UserInfo } from "./credentials";
 import type { Label } from "./pulls";
@@ -35,7 +35,7 @@ export function integrationListIssues(
   owner: string,
   repo: string,
 ): Promise<IssueSummary[]> {
-  return invoke<IssueSummary[]>("integration_list_issues", {
+  return invokeProvider<IssueSummary[]>("integration_list_issues", {
     integrationType,
     owner,
     repo,
@@ -69,7 +69,7 @@ export function integrationGetIssueDetail(
   repo: string,
   number: number,
 ): Promise<IssueDetail> {
-  return invoke<IssueDetail>("integration_get_issue_detail", {
+  return invokeProvider<IssueDetail>("integration_get_issue_detail", {
     integrationType,
     owner,
     repo,

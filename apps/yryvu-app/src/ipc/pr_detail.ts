@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { invoke } from "@tauri-apps/api/core";
+import { invokeProvider } from "./integrations/cancellable";
 
 import type {
   CiStatus,
@@ -120,7 +120,7 @@ export function integrationGetPrDetail(
   repo: string,
   number: number,
 ): Promise<PullRequestDetail> {
-  return invoke<PullRequestDetail>("integration_get_pr_detail", {
+  return invokeProvider<PullRequestDetail>("integration_get_pr_detail", {
     integrationType,
     owner,
     repo,
@@ -134,7 +134,7 @@ export function integrationListPrCommits(
   repo: string,
   number: number,
 ): Promise<PrCommit[]> {
-  return invoke<PrCommit[]>("integration_list_pr_commits", {
+  return invokeProvider<PrCommit[]>("integration_list_pr_commits", {
     integrationType,
     owner,
     repo,
@@ -148,7 +148,7 @@ export function integrationListPrFiles(
   repo: string,
   number: number,
 ): Promise<PrFile[]> {
-  return invoke<PrFile[]>("integration_list_pr_files", {
+  return invokeProvider<PrFile[]>("integration_list_pr_files", {
     integrationType,
     owner,
     repo,
@@ -167,7 +167,7 @@ export function integrationListPrChecks(
   headSha: string,
   number: number,
 ): Promise<CheckRun[]> {
-  return invoke<CheckRun[]>("integration_list_pr_checks", {
+  return invokeProvider<CheckRun[]>("integration_list_pr_checks", {
     integrationType,
     owner,
     repo,
@@ -183,7 +183,7 @@ export function integrationPrAction(
   number: number,
   action: PrActionVerb,
 ): Promise<PullRequestDetail> {
-  return invoke<PullRequestDetail>("integration_pr_action", {
+  return invokeProvider<PullRequestDetail>("integration_pr_action", {
     integrationType,
     owner,
     repo,
@@ -218,7 +218,7 @@ export function integrationMergePr(
   number: number,
   options: MergeOptions,
 ): Promise<PullRequestDetail> {
-  return invoke<PullRequestDetail>("integration_merge_pr", {
+  return invokeProvider<PullRequestDetail>("integration_merge_pr", {
     integrationType,
     owner,
     repo,
@@ -243,7 +243,7 @@ export function integrationRebaseMr(
   number: number,
   skipCi: boolean,
 ): Promise<PullRequestDetail> {
-  return invoke<PullRequestDetail>("integration_rebase_mr", {
+  return invokeProvider<PullRequestDetail>("integration_rebase_mr", {
     integrationType,
     owner,
     repo,

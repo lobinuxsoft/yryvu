@@ -22,6 +22,7 @@ ignore = [
     "RUSTSEC-2026-0183", # git2: UB in Remote::list()
     "RUSTSEC-2026-0008", # git2: UB when dereferencing Buf
     "RUSTSEC-2026-0184", # git2: UB with Signature from buffer-created BlameHunk
+    "RUSTSEC-2026-0706", # git2: UB in DiffBinaryFile::data() (Yryvu never reads binary diff payloads; fixed in 0.22)
 
     # ssh-key 0.6 (key generation and SSH commit signing). The fixed
     # versions need ssh-key 0.7, which is not a stable release yet.

@@ -2734,7 +2734,7 @@ dependencies = [
 
 [[package]]
 name = "graph-core"
-version = "0.5.8"
+version = "0.5.9"
 dependencies = [
  "criterion",
  "md-5",
@@ -8152,7 +8152,7 @@ dependencies = [
 
 [[package]]
 name = "yryvu-app"
-version = "0.5.8"
+version = "0.5.9"
 dependencies = [
  "glib",
  "serde_json",
@@ -8171,7 +8171,7 @@ dependencies = [
 
 [[package]]
 name = "yryvu-bridge"
-version = "0.5.8"
+version = "0.5.9"
 dependencies = [
  "anyhow",
  "base64 0.21.7",

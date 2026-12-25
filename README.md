@@ -8,13 +8,13 @@
 
 Developed by [lobinuxsoft](https://github.com/lobinuxsoft)
 
-[Download](https://github.com/lobinuxsoft/yryvu/releases/latest) · [Install](#install) · [Build from source](#build-from-source) · [Changelog](CHANGELOG.md)
+[Website](https://lobinuxsoft.github.io/yryvu/) · [Guide](https://lobinuxsoft.github.io/yryvu/guide.html) · [Download](https://github.com/lobinuxsoft/yryvu/releases/latest) · [Changelog](CHANGELOG.md)
 
 </div>
 
 ![The Yryvu window, with branches on the left, the commit graph in the middle and the changed files on the right](site/assets/shots/graph.webp)
 
-Yryvu is the Guaraní name of the black vulture, *Coragyps atratus*. The app is written in Rust with Tauri 2 and SolidJS, and it is still early: expect rough edges.
+Yryvu is the Guaraní name of the black vulture, *Coragyps atratus*. The app is written in Rust with Tauri 2 and SolidJS.
 
 ## What it does
 
@@ -39,7 +39,7 @@ It also has:
 
 ## Website and guide
 
-Yryvu has its own website, with a guide that goes from opening a repository to rebasing one. Its source is in [`site`](site), plain HTML and CSS, and it will be served from GitHub Pages. Until then, open `site/index.html` in a browser to read it.
+[lobinuxsoft.github.io/yryvu](https://lobinuxsoft.github.io/yryvu/) shows the features, and its [guide](https://lobinuxsoft.github.io/yryvu/guide.html) goes from opening a repository to rebasing one. The source is in [`site`](site).
 
 ## Install
 

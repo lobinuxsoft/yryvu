@@ -8,7 +8,7 @@
 | `development` branch | Best-effort |
 | Older releases | No |
 
-As an early-stage project, only the latest release receives security updates.
+Only the latest release receives security updates.
 
 ## Reporting a Vulnerability
 

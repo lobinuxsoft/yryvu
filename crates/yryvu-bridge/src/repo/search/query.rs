@@ -4,6 +4,7 @@
 //! `fuzzy_match` to score haystacks one by one — no allocations per
 //! call beyond the two utf32 scratch buffers we re-use across the loop.
 
+use std::cmp::Reverse;
 use std::collections::HashMap;
 use std::path::Path;
 
@@ -143,7 +144,7 @@ fn score_commits(
             scored.push((i as u32, score, kind, when));
         }
     }
-    scored.sort_by(|a, b| (b.1, b.2, b.3).cmp(&(a.1, a.2, a.3)));
+    scored.sort_by_key(|&(_, score, kind, when)| Reverse((score, kind, when)));
     scored.truncate(limit);
     scored
         .into_iter()

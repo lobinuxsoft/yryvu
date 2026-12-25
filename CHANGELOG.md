@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to chajá will be documented in this file. The
+All notable changes to Yryvu will be documented in this file. The
 format is maintained by [release-please](https://github.com/googleapis/release-please);
 each merged `feat:` or `fix:` commit on `main` produces a release PR
 that updates this file.

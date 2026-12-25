@@ -5,6 +5,25 @@ format is maintained by [release-please](https://github.com/googleapis/release-p
 each merged `feat:` or `fix:` commit on `main` produces a release PR
 that updates this file.
 
+## [1.0.0](https://github.com/lobinuxsoft/yryvu/compare/yryvu-v0.5.10...yryvu-v1.0.0) (2026-12-25)
+
+
+### Bug Fixes
+
+* **graph:** draw only once every part of the graph is loaded ([7742c39](https://github.com/lobinuxsoft/yryvu/commit/7742c398f8eec16c93e34eba91dc8f1fdcfaef25))
+* **graph:** draw with complete data, uncommitted changes included ([ca222b8](https://github.com/lobinuxsoft/yryvu/commit/ca222b8c031e99ca80802e1ca89aa600b3bd8cfb))
+* **graph:** show the uncommitted-changes row when it arrives after the graph ([397386f](https://github.com/lobinuxsoft/yryvu/commit/397386f877d62bb4d5fb698c730f5adb0b47bed8))
+* **palette:** open the commit, tag or remote branch that was picked ([68ceabc](https://github.com/lobinuxsoft/yryvu/commit/68ceabca19734e2f804dae01c510c18d92845eec))
+* **palette:** search commits by id and author ([0fa6861](https://github.com/lobinuxsoft/yryvu/commit/0fa68617d55714e7a0fff474469be91094bab945))
+* search commits by SHA and author ([e6447fb](https://github.com/lobinuxsoft/yryvu/commit/e6447fbd8b5f03a73657327083962f6d48984693))
+* Stash button without stashes and search results that never open ([f72b293](https://github.com/lobinuxsoft/yryvu/commit/f72b2935b597827dcf130d2a9bb0201f5bd853cf))
+* **toolbar:** enable Stash whenever there are uncommitted changes ([8990c2e](https://github.com/lobinuxsoft/yryvu/commit/8990c2e19d02902e0e35e920f80e919185129232))
+
+
+### Documentation
+
+* update the texts for 1.0.0 ([f966955](https://github.com/lobinuxsoft/yryvu/commit/f966955fdc651cb5b80e2ed40df0e39fa169518b))
+
 ## [0.5.10](https://github.com/lobinuxsoft/yryvu/compare/yryvu-v0.5.9...yryvu-v0.5.10) (2026-12-25)
 
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { For, Show } from "solid-js";
+import { Show } from "solid-js";
 
 import {
   activeColumnSettings,
@@ -13,6 +13,7 @@ import { isRowVisible } from "../hoverDim";
 import { rowWrapperClass } from "../rowClass";
 import { AuthorBadge, ROW_HEIGHT } from "../RowRenderer";
 import { Tooltip } from "../../Tooltip";
+import { VirtualRows } from "../VirtualRows";
 import type { ZoneDeps } from "./types";
 
 /**
@@ -53,10 +54,8 @@ function AuthorZone(props: { deps: ZoneDeps }) {
           class="commit-graph__col-author"
           style={{ height: `${deps.layout.totalHeight()}px` }}
         >
-          <For each={deps.virtualizer.getVirtualItems()}>
-            {(item) => {
-              const r = deps.rows()[item.index];
-              if (!r) return null;
+          <VirtualRows items={deps.virtualizer.getVirtualItems()} rows={deps.rows}>
+            {(r, item) => {
               if (r.node_type === "WorkDir") {
                 return (
                   <li
@@ -118,7 +117,7 @@ function AuthorZone(props: { deps: ZoneDeps }) {
                 </li>
               );
             }}
-          </For>
+          </VirtualRows>
         </ul>
       </div>
     </Show>
@@ -137,10 +136,8 @@ function DateTimeZone(props: { deps: ZoneDeps }) {
           class="commit-graph__col-date-time"
           style={{ height: `${deps.layout.totalHeight()}px` }}
         >
-          <For each={deps.virtualizer.getVirtualItems()}>
-            {(item) => {
-              const r = deps.rows()[item.index];
-              if (!r) return null;
+          <VirtualRows items={deps.virtualizer.getVirtualItems()} rows={deps.rows}>
+            {(r, item) => {
               if (r.node_type === "WorkDir") {
                 return (
                   <li
@@ -180,7 +177,7 @@ function DateTimeZone(props: { deps: ZoneDeps }) {
                 </li>
               );
             }}
-          </For>
+          </VirtualRows>
         </ul>
       </div>
     </Show>
@@ -199,10 +196,8 @@ function ShaZone(props: { deps: ZoneDeps }) {
           class="commit-graph__col-sha"
           style={{ height: `${deps.layout.totalHeight()}px` }}
         >
-          <For each={deps.virtualizer.getVirtualItems()}>
-            {(item) => {
-              const r = deps.rows()[item.index];
-              if (!r) return null;
+          <VirtualRows items={deps.virtualizer.getVirtualItems()} rows={deps.rows}>
+            {(r, item) => {
               if (r.node_type === "WorkDir") {
                 return (
                   <li
@@ -240,7 +235,7 @@ function ShaZone(props: { deps: ZoneDeps }) {
                 </li>
               );
             }}
-          </For>
+          </VirtualRows>
         </ul>
       </div>
     </Show>

@@ -84,6 +84,7 @@ export function CommitGraph(props: CommitGraphProps) {
   // thunk back-references the virtualizer lazily (only read in the JSX).
   const layout = useGraphLayout({
     rows: data.rows,
+    edgeStates: data.edgeStates,
     virtualSize: () => virtualizer.getTotalSize(),
     rootRef: () => rootEl,
   });
@@ -188,7 +189,7 @@ export function CommitGraph(props: CommitGraphProps) {
       {/* WIP pseudo-row mirrors GitKraken's `getCommitOrderWithWipNode`
           selector: `layout.displayRows()` prepends a synthetic WorkDir row
           (index 0) when the tree is dirty, and each zone branches on
-          `node_type === "WorkDir"` inside its virtualized `<For>`. See
+          `node_type === "WorkDir"` inside its `<VirtualRows>`. See
           zones/*.tsx. */}
       <div class="commit-graph__zones" ref={zonesScroll}>
         <BranchZone deps={deps} />

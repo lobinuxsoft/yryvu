@@ -1,16 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { For, Show } from "solid-js";
+import { Show } from "solid-js";
 
 import {
   activeColumnSettings,
   commitZoneMode,
-  dirtyFileCount,
   commitFilter,
   dragPayload,
   dragTarget,
   endDrag,
-  hasConflicts,
   hoveredRef,
   openDropPopover,
   pathShaSet,
@@ -23,6 +21,7 @@ import { isRowVisible } from "../hoverDim";
 import { rowWrapperClass } from "../rowClass";
 import { CommitRowGraph, getRenderDims, ROW_HEIGHT } from "../RowRenderer";
 import { Tooltip } from "../../Tooltip";
+import { VirtualRows } from "../VirtualRows";
 import type { ZoneDeps } from "./types";
 
 /**
@@ -53,10 +52,8 @@ export function GraphZone(props: { deps: ZoneDeps }) {
               "min-width": `${deps.layout.graphContentWidth()}px`,
             }}
           >
-            <For each={deps.virtualizer.getVirtualItems()}>
-              {(item) => {
-                const r = deps.rows()[item.index];
-                if (!r) return null;
+            <VirtualRows items={deps.virtualizer.getVirtualItems()} rows={deps.rows}>
+              {(r, item) => {
                 if (r.node_type === "WorkDir") {
                   return (
                     <Tooltip text="View working-directory changes">
@@ -70,7 +67,7 @@ export function GraphZone(props: { deps: ZoneDeps }) {
                         style={{
                           top: `${item.start}px`,
                           height: `${ROW_HEIGHT}px`,
-                          "--wip-lane-color": `var(--column-${deps.layout.headColorIdx()}-color)`,
+                          "--wip-lane-color": `var(--lane-${deps.layout.headColorIdx()})`,
                         }}
                         onClick={(e) => deps.selection.handleWipClick(e)}
                       >
@@ -88,7 +85,7 @@ export function GraphZone(props: { deps: ZoneDeps }) {
                             at the WIP node's upper-right slot. Overrides the
                             WIP cell's 0.7 opacity via `opacity: 1`. Visible
                             only when `RepoState.conflict_paths` is non-empty. */}
-                        <Show when={hasConflicts()}>
+                        <Show when={deps.hasConflicts()}>
                           <svg
                             class="commit-graph__wip-conflict"
                             width="14"
@@ -217,33 +214,30 @@ export function GraphZone(props: { deps: ZoneDeps }) {
                   </li>
                 );
               }}
-            </For>
+            </VirtualRows>
             {/* WIP-to-HEAD dashed connector — 1:1 with GitKraken's
                 `stroke-dasharray="5 5"` SVG path. Overlay (not virtualized):
-                travels from the WIP node's centre (row 0 midpoint) down to
-                HEAD's circle centre, vertical-only since both share HEAD's
-                lane. Rendered once when the tree is dirty and HEAD is in the
-                stream; the WIP row sits at display index 0 so HEAD's display
-                index is `headRowIndex() + 1`. */}
-            <Show
-              when={dirtyFileCount() > 0 && deps.layout.headRowIndex() >= 0}
-            >
-              <svg
-                class="commit-graph__wip-edge"
-                style={{
-                  width: `${deps.layout.graphContentWidth()}px`,
-                  height: `${(deps.layout.headRowIndex() + 1) * ROW_HEIGHT + ROW_HEIGHT / 2}px`,
-                }}
-                aria-hidden="true"
-              >
-                <path
-                  d={`M ${deps.layout.wipNodeX()} ${ROW_HEIGHT / 2} L ${deps.layout.wipNodeX()} ${(deps.layout.headRowIndex() + 1) * ROW_HEIGHT + ROW_HEIGHT / 2}`}
-                  stroke={`var(--column-${deps.layout.headColorIdx()}-color)`}
-                  stroke-width="2"
-                  stroke-dasharray="5 5"
-                  fill="none"
-                />
-              </svg>
+                it runs from the WIP node down to HEAD's node however many
+                rows separate them. See `wipConnectorPath`. */}
+            <Show when={deps.layout.wipConnector()}>
+              {(line) => (
+                <svg
+                  class="commit-graph__wip-edge"
+                  style={{
+                    width: `${deps.layout.graphContentWidth()}px`,
+                    height: `${line().height}px`,
+                  }}
+                  aria-hidden="true"
+                >
+                  <path
+                    d={line().path}
+                    stroke={`var(--lane-${deps.layout.headColorIdx()})`}
+                    stroke-width="2"
+                    stroke-dasharray="5 5"
+                    fill="none"
+                  />
+                </svg>
+              )}
             </Show>
           </ul>
         </div>
@@ -257,10 +251,8 @@ export function GraphZone(props: { deps: ZoneDeps }) {
             class="commit-graph__col-graph-streaks-inner"
             style={{ height: `${deps.layout.totalHeight()}px` }}
           >
-            <For each={deps.virtualizer.getVirtualItems()}>
-              {(item) => {
-                const r = deps.rows()[item.index];
-                if (!r) return null;
+            <VirtualRows items={deps.virtualizer.getVirtualItems()} rows={deps.rows}>
+              {(r, item) => {
                 // The synthetic WorkDir row carries no lane streak.
                 if (r.node_type === "WorkDir") return null;
                 const streakHeight = () =>
@@ -277,7 +269,7 @@ export function GraphZone(props: { deps: ZoneDeps }) {
                   />
                 );
               }}
-            </For>
+            </VirtualRows>
           </div>
         </div>
       </div>

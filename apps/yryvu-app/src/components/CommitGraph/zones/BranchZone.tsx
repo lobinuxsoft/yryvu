@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { For, Show } from "solid-js";
+import { Show } from "solid-js";
 
 import { commitFilter, hoveredRef, pathShaSet } from "../../../state";
 import { activeColumnSettings, inspectorMode, workdirSelected } from "../../../state";
@@ -9,6 +9,7 @@ import { rowWrapperClass } from "../rowClass";
 import { RefPillGroup } from "../RefPills";
 import { ROW_HEIGHT } from "../RowRenderer";
 import { Tooltip } from "../../Tooltip";
+import { VirtualRows } from "../VirtualRows";
 import type { ZoneDeps } from "./types";
 
 /**
@@ -28,10 +29,8 @@ export function BranchZone(props: { deps: ZoneDeps }) {
           class="commit-graph__col-branch"
           style={{ height: `${deps.layout.totalHeight()}px` }}
         >
-          <For each={deps.virtualizer.getVirtualItems()}>
-            {(item) => {
-              const r = deps.rows()[item.index];
-              if (!r) return null;
+          <VirtualRows items={deps.virtualizer.getVirtualItems()} rows={deps.rows}>
+            {(r, item) => {
               if (r.node_type === "WorkDir") {
                 return (
                   <Tooltip text="View working-directory changes">
@@ -107,7 +106,7 @@ export function BranchZone(props: { deps: ZoneDeps }) {
                 </li>
               );
             }}
-          </For>
+          </VirtualRows>
         </ul>
       </div>
     </Show>

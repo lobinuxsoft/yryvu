@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+  batch,
   createEffect,
+  createMemo,
   createResource,
   createSignal,
   onCleanup,
@@ -16,14 +18,19 @@ import {
   type HostingService,
 } from "../../ipc";
 import {
+  dirtyFileCount,
   graphNonce,
+  hasConflicts,
   markAppActivity,
+  repoState,
   setHiddenBySmartFilter,
   setPinnedSha,
   smartBranchesEnabled,
+  workingTreeLoading,
 } from "../../state";
 import { pinnedBranch } from "../../state/pinned-branch";
-import { createIncrementalEdgeStates } from "./edgeStates";
+import { buildEdgeStates } from "./edgeStates";
+import { reuseRows } from "./reuseRows";
 
 /// Initial walk depth. A large repo lays out these newest commits fast
 /// instead of paying for the whole history up front; older commits load on
@@ -33,137 +40,156 @@ const DEFAULT_GRAPH_LIMIT = 1000;
 /// How many more commits each `loadMore` pulls in.
 const LOAD_MORE_STEP = 1000;
 
+const NO_ROWS: GraphRow[] = [];
+
+/** A finished walk of the history. */
+interface Walk {
+  rows: GraphRow[];
+  /** The walk filled its cap, so older commits probably exist. */
+  hasMore: boolean;
+  /** Commit that owns the leftmost lane. */
+  pinnedSha: string | undefined;
+}
+
+/** Everything the graph draws, taken at one moment. */
+interface GraphSnapshot extends Walk {
+  changedFiles: number;
+  conflicts: boolean;
+  /** Provider of the primary remote; drives avatar URL resolution. */
+  hostingService: HostingService;
+  /** Smart Branch Visibility allowlist, `null` while the toggle is off. */
+  smartAllowed: string[] | null;
+}
+
 /**
- * Stream the commit graph for the active repo and produce the derived
- * resources / signals every zone reads:
+ * Load what the commit graph draws and hand it over in one piece.
  *
- *   - `rows`  — append-only graph row list, replaced on graphNonce.
- *   - `edgeStates` — incremental per-row edge dict (port of GK's
- *     `getFinalEdgeStateForGraphAndRow` pipeline).
- *   - `hostingService` — drives avatar URL resolution (github CDN vs
- *     gravatar).
+ * Nothing is drawn from partial data: commits with their refs, uncommitted
+ * changes, conflicts, hosting service and the smart-branches allowlist are
+ * requested in parallel, and the result is published as a single snapshot
+ * once none of them is pending.
  *
- * Smart Branch Visibility is applied here too: when the toggle is on,
- * the backend resolver returns the 5-ref allowlist and we maintain its
- * complement against `rows()` in `hiddenBySmartFilter` so RefPills can
- * filter with O(1) lookups.
+ *   - First load / repo switch: `loading` until the snapshot is complete.
+ *   - Refresh (commit, fetch, pull, watcher, `loadMore`): the previous
+ *     snapshot stays on screen until the next one is complete.
+ *   - A part that fails counts as answered, so the graph never waits for
+ *     ever; the caller shows the error.
+ *
+ * Pull-request icons and avatar images come from the network and are not
+ * waited for.
  */
 export function useGraphData(repoPath: Accessor<string>) {
-  const [rows, setRows] = createSignal<GraphRow[]>([]);
-  const [loading, setLoading] = createSignal(true);
+  const [snapshot, setSnapshot] = createSignal<GraphSnapshot>();
+  const [walk, setWalk] = createSignal<Walk>();
+  const [walking, setWalking] = createSignal(true);
   const [error, setError] = createSignal<string | undefined>(undefined);
   /// Newest-first walk cap. Only ever grows (via `loadMore`); never reset on
   /// repo switch or refresh, so an expanded view survives a commit landing.
   const [limit, setLimit] = createSignal(DEFAULT_GRAPH_LIMIT);
-  /// True while a `loadMore` re-stream is in flight — gates the button and
-  /// the scroll trigger so we never fire overlapping extends.
-  const [loadingMore, setLoadingMore] = createSignal(false);
-  /// The last stream filled the cap, so older commits probably exist.
-  const [hasMore, setHasMore] = createSignal(false);
-  /**
-   * Provider tag for the repo's primary remote. Re-queried whenever the
-   * repo path changes. Drives avatar URL resolution per row — `"github"`
-   * routes through the GitHub CDN's email endpoint (no API auth needed),
-   * anything else falls back to Gravatar.
-   */
-  const [hostingService, setHostingService] =
-    createSignal<HostingService>("unknown");
 
-  // (Re-)stream the commit graph. Two triggers, two behaviours:
-  //   - reload (repo path or graphNonce changed): clear and stream
-  //     progressively so the skeleton gives way to rows as they arrive.
-  //   - extend (limit grew via loadMore): keep the current rows on screen and
-  //     buffer the larger walk, swapping it in one shot when it completes — no
-  //     empty flash, no scroll jump, and lanes recompute correctly against the
-  //     full set. `lastReloadKey` tells the two triggers apart.
-  let lastReloadKey = "";
+  const [hosting] = createResource(repoPath, (path) =>
+    getHostingService(path).catch((): HostingService => "unknown"),
+  );
+
+  // Smart Branch Visibility — port of GK's `SmartBranchesService`. The
+  // backend computes the deterministic 5-ref allowlist; an empty one
+  // (detached / unborn HEAD, or a failure) means the filter doesn't apply.
+  // The key is a tuple so each `graphNonce` bump re-runs the resolver.
+  const [smartAllowed] = createResource(
+    () =>
+      smartBranchesEnabled()
+        ? ([repoPath(), graphNonce()] as [string, number])
+        : null,
+    ([path]) => smartVisibleRefs(path).catch((): string[] => []),
+  );
+
+  let walkedPath: string | undefined;
   createEffect(() => {
     const path = repoPath();
-    const nonce = graphNonce();
+    void graphNonce();
     const lim = limit();
-    // A pin change re-lays every lane, so it reloads like a nonce bump.
+    // A pin change re-lays every lane, so it walks again like a refresh.
     const pin = pinnedBranch(path);
-    const reloadKey = `${path}|${nonce}|${pin ?? ""}`;
-    const isReload = reloadKey !== lastReloadKey;
-    lastReloadKey = reloadKey;
 
-    if (isReload) {
-      setRows([]);
-      setLoading(true);
-    } else {
-      setLoadingMore(true);
-    }
-    setError(undefined);
+    batch(() => {
+      if (path !== walkedPath) {
+        // Another repo: its predecessor must not stay on screen.
+        walkedPath = path;
+        setWalk(undefined);
+        setSnapshot(undefined);
+      }
+      setWalking(true);
+      setError(undefined);
+    });
 
     // The revwalk reads across `.git` — arm the suppression window so its
     // atime churn doesn't loop back through the watcher.
     markAppActivity();
 
     const buffer: GraphRow[] = [];
-    const handle = streamGraph(
-      path,
-      (batch) => {
-        buffer.push(...batch);
-        if (isReload) setRows((prev) => prev.concat(batch));
+    let pinnedSha: string | undefined;
+    const handle = streamGraph(path, (rows) => buffer.push(...rows), {
+      limit: lim,
+      pinnedRef: pin,
+      onPinned: (sha) => {
+        pinnedSha = sha ?? undefined;
       },
-      {
-        limit: lim,
-        pinnedRef: pin,
-        onPinned: (sha) => setPinnedSha(sha ?? undefined),
-      },
-    );
+    });
     handle.promise
       .then(() => {
-        if (!isReload) setRows(buffer);
-        // Filled the cap → older commits probably remain.
-        setHasMore(buffer.length >= lim);
-        setLoading(false);
-        setLoadingMore(false);
         // Re-arm after the reads complete so the trailing echo is covered.
         markAppActivity();
+        batch(() => {
+          setWalk((prev) => ({
+            rows: reuseRows(prev?.rows ?? NO_ROWS, buffer),
+            hasMore: buffer.length >= lim,
+            pinnedSha,
+          }));
+          setWalking(false);
+        });
       })
-      .catch((e) => {
-        setLoading(false);
-        setLoadingMore(false);
-        setError(String(e));
-      });
+      .catch((e) =>
+        batch(() => {
+          setError(String(e));
+          setWalking(false);
+        }),
+      );
     onCleanup(() => handle.stop());
   });
 
-  /// Pull in the next page of older commits. No-op while a stream is in
-  /// flight or when the last walk didn't fill the cap (nothing more to load).
-  const loadMore = () => {
-    if (loading() || loadingMore() || !hasMore()) return;
-    setLimit((l) => l + LOAD_MORE_STEP);
-  };
-
-  // Smart Branch Visibility — port of GK's `SmartBranchesService`. The
-  // backend computes the deterministic 5-ref allowlist via `smartVisibleRefs`;
-  // we maintain the *complement* against `rows()` so RefPills can hide the
-  // pills with O(1) lookups. The resource re-fires on repo / toggle / refs
-  // changes (graphNonce bumps on every refresh that may move HEAD or refs).
-  // Detached HEAD: backend returns `[]`; we clear the filter without flagging
-  // an error (chajá deviation from GK's silent no-op — explicit cleanup).
-  const [smartAllowed] = createResource(
-    () => {
-      const path = repoPath();
-      const enabled = smartBranchesEnabled();
-      // Track graphNonce so a refresh re-runs the resolver.
-      void graphNonce();
-      return enabled ? path : null;
-    },
-    async (path: string) => smartVisibleRefs(path),
-  );
+  const busy = () =>
+    walking() ||
+    workingTreeLoading() ||
+    repoState.loading ||
+    hosting.loading ||
+    smartAllowed.loading;
 
   createEffect(() => {
-    if (!smartBranchesEnabled()) {
-      setHiddenBySmartFilter(new Set());
-      return;
-    }
-    const allowed = smartAllowed();
+    if (busy()) return;
+    const current = walk();
+    if (!current) return; // the walk failed and there is nothing older to keep
+    const next: GraphSnapshot = {
+      ...current,
+      changedFiles: dirtyFileCount(),
+      conflicts: hasConflicts(),
+      hostingService: hosting() ?? "unknown",
+      smartAllowed: smartBranchesEnabled() ? (smartAllowed() ?? null) : null,
+    };
+    batch(() => {
+      setSnapshot(next);
+      setPinnedSha(next.pinnedSha);
+    });
+  });
+
+  const rows = createMemo(() => snapshot()?.rows ?? NO_ROWS);
+  const edgeStates = createMemo(() => buildEdgeStates(rows()));
+  const allowedRefs = createMemo(() => snapshot()?.smartAllowed ?? null);
+
+  // RefPills hide with O(1) lookups, so keep the *complement* of the
+  // allowlist against `rows()`.
+  createEffect(() => {
+    const allowed = allowedRefs();
     if (!allowed || allowed.length === 0) {
-      // Detached HEAD or unborn HEAD — backend returned an empty allowlist.
-      // Do not apply the filter; matches GK's no-op for these cases.
       setHiddenBySmartFilter(new Set());
       return;
     }
@@ -194,49 +220,28 @@ export function useGraphData(repoPath: Accessor<string>) {
     setHiddenBySmartFilter(hidden);
   });
 
-  // Detect the hosting-service tag once per repo path change. One-shot
-  // query — the remote doesn't change while the graph is being rendered.
-  createEffect(() => {
-    const path = repoPath();
-    setHostingService("unknown");
-    getHostingService(path)
-      .then(setHostingService)
-      .catch(() => setHostingService("unknown"));
-  });
-
-  /**
-   * Per-row edges dict — literal port of GitKraken's
-   * `getFinalEdgeStateForGraphAndRow` pipeline. Each row gets a
-   * `Map<column, {starting?, passThrough?, ending?}>` that the renderer
-   * iterates to dispatch one of three drawing primitives per column.
-   *
-   * Incremental (#141): the builder closure caches the running result
-   * array + last `prev` Map. Each `rows()` change only processes the
-   * delta beyond the previous length — turns the per-batch O(N) full
-   * recompute into O(batch_size), preventing O(N²) total on large
-   * streams that bricked the event loop.
-   *
-   * Backed by a `{ equals: false }` signal because the incremental
-   * builder mutates a stable result array in place, so reference
-   * equality alone wouldn't fire downstream updates. The effect runs
-   * on every `rows()` change and pushes the new (same-ref) array.
-   */
-  const incrementalBuilder = createIncrementalEdgeStates();
-  const [edgeStates, setEdgeStates] = createSignal(incrementalBuilder([]), {
-    equals: false,
-  });
-  createEffect(() => {
-    setEdgeStates(incrementalBuilder(rows()));
-  });
+  const hasMore = () => snapshot()?.hasMore ?? false;
+  /// Pull in the next page of older commits. No-op while anything is
+  /// loading or when the last walk didn't fill the cap.
+  const loadMore = () => {
+    if (busy() || !hasMore()) return;
+    setLimit((l) => l + LOAD_MORE_STEP);
+  };
 
   return {
     rows,
-    loading,
-    loadingMore,
+    edgeStates,
+    changedFiles: createMemo(() => snapshot()?.changedFiles ?? 0),
+    hasConflicts: createMemo(() => snapshot()?.conflicts ?? false),
+    hostingService: createMemo(
+      (): HostingService => snapshot()?.hostingService ?? "unknown",
+    ),
+    /** Nothing to draw yet: the first snapshot is not complete. */
+    loading: () => !snapshot() && !error(),
+    /** Something is being fetched; the graph may already be on screen. */
+    busy,
     hasMore,
     loadMore,
     error,
-    hostingService,
-    edgeStates,
   };
 }

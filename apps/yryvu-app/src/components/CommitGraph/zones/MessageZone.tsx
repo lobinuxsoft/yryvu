@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { For, Show } from "solid-js";
+import { Show } from "solid-js";
 
 import {
   activeColumnSettings,
   commitMessage,
-  dirtyFileCount,
   commitFilter,
   hoveredRef,
   pathShaSet,
@@ -17,6 +16,7 @@ import { isRowVisible } from "../hoverDim";
 import { rowWrapperClass } from "../rowClass";
 import { ROW_HEIGHT } from "../RowRenderer";
 import { Tooltip } from "../../Tooltip";
+import { VirtualRows } from "../VirtualRows";
 import type { ZoneDeps } from "./types";
 
 /**
@@ -37,10 +37,8 @@ export function MessageZone(props: { deps: ZoneDeps }) {
           class="commit-graph__col-messages"
           style={{ height: `${deps.layout.totalHeight()}px` }}
         >
-          <For each={deps.virtualizer.getVirtualItems()}>
-            {(item) => {
-              const r = deps.rows()[item.index];
-              if (!r) return null;
+          <VirtualRows items={deps.virtualizer.getVirtualItems()} rows={deps.rows}>
+            {(r, item) => {
               if (r.node_type === "WorkDir") {
                 return (
                   <Tooltip text="View working-directory changes">
@@ -67,7 +65,7 @@ export function MessageZone(props: { deps: ZoneDeps }) {
                         onClick={(e) => e.stopPropagation()}
                       />
                       <span class="commit-graph__wip-badge">
-                        +{dirtyFileCount()}
+                        +{deps.layout.changedFiles()}
                       </span>
                     </li>
                   </Tooltip>
@@ -105,7 +103,7 @@ export function MessageZone(props: { deps: ZoneDeps }) {
                 </li>
               );
             }}
-          </For>
+          </VirtualRows>
         </ul>
       </div>
     </Show>

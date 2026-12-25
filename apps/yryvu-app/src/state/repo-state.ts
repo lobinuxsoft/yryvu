@@ -27,4 +27,6 @@ export const [repoState] = createResource<RepoStateInfo, [string, number]>(
   { initialValue: { kind: "clean", conflict_paths: [] } },
 );
 
-export const hasConflicts = () => (repoState()?.conflict_paths.length ?? 0) > 0;
+/// False too when the state could not be read: a failed resource throws.
+export const hasConflicts = () =>
+  repoState.error === undefined && (repoState()?.conflict_paths.length ?? 0) > 0;

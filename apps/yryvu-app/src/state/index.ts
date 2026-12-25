@@ -91,6 +91,8 @@ export {
   markAppActivity,
   appActiveWithin,
   workingTreeStatus,
+  workingTreeLoading,
+  workingTreeError,
   undoRedoState,
   dirtyFileCount,
 } from "./refresh";

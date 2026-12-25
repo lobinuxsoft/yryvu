@@ -46,23 +46,12 @@ export interface RowEdgeCell {
 /** Map from column index → {starting?, passThrough?, ending?}. */
 export type RowEdges = Map<number, RowEdgeCell>;
 
-/**
- * Inner loop extracted so both the pure and incremental builders can
- * share it. Mutates `out` in place — pushes one entry per row processed
- * starting at `from`. Returns the final `prev` Map so an incremental
- * caller can stash it for the next batch.
- */
-function appendRowEdges(
-  out: RowEdges[],
-  initialPrev: RowEdges,
-  rows: GraphRow[],
-  from: number,
-): RowEdges {
-  let prev = initialPrev;
+/** Edges of every row, index-aligned with `rows`. */
+export function buildEdgeStates(rows: GraphRow[]): RowEdges[] {
+  const out: RowEdges[] = [];
+  let prev: RowEdges = new Map();
 
-  for (let i = from; i < rows.length; i += 1) {
-    const row = rows[i];
-    if (!row) continue;
+  for (const row of rows) {
     const current: RowEdges = new Map();
 
     // Step 1 — propagate previous row's live edges into this row.
@@ -106,38 +95,5 @@ function appendRowEdges(
     prev = current;
   }
 
-  return prev;
-}
-
-/**
- * Streaming-friendly incremental builder (#141). The returned function
- * keeps the previously-computed result array and the `prev` Map of the
- * last processed row in a closure; each call only walks rows from the
- * cached length onward.
- *
- * Reset semantics: if `rows.length < cachedLen` (re-stream / refresh),
- * the cache is dropped and the walk restarts from row 0.
- *
- * Returns the SAME result array reference each call — call sites that
- * propagate via Solid signals must use `{ equals: false }` so the read
- * notification fires even though the reference is unchanged.
- */
-export function createIncrementalEdgeStates(): (
-  rows: GraphRow[],
-) => RowEdges[] {
-  const result: RowEdges[] = [];
-  let prev: RowEdges = new Map();
-  let cachedLen = 0;
-
-  return (rows: GraphRow[]): RowEdges[] => {
-    if (rows.length < cachedLen) {
-      result.length = 0;
-      prev = new Map();
-      cachedLen = 0;
-    }
-    if (rows.length === cachedLen) return result;
-    prev = appendRowEdges(result, prev, rows, cachedLen);
-    cachedLen = rows.length;
-    return result;
-  };
+  return out;
 }

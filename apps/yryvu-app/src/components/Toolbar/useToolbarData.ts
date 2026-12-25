@@ -9,6 +9,7 @@ import {
 } from "../../ipc";
 import {
   branchesNonce,
+  dirtyFileCount,
   repoPath,
   workingTreeNonce,
 } from "../../state";
@@ -16,7 +17,9 @@ import {
 /**
  * Loads the per-repo data the toolbar reads — current branch list (so
  * we can identify HEAD + read its ahead/behind/upstream) and the stash
- * queue depth (so the Pop button can disable on an empty queue).
+ * queue depth (so the Pop button can disable on an empty queue). Stash
+ * follows the uncommitted changes instead: what is already in the queue
+ * says nothing about whether there is something new to put in it.
  *
  * Branches use `branchesNonce` because every push / pull / fetch /
  * branch CRUD bumps it. Stash count uses `workingTreeNonce` because
@@ -47,6 +50,7 @@ export function useToolbarData() {
     },
   );
   const stashEntries = () => stashCountResource() ?? 0;
+  const canStash = () => !!repoPath() && dirtyFileCount() > 0;
 
   return {
     branches,
@@ -56,6 +60,7 @@ export function useToolbarData() {
     upstreamShort,
     hasUpstream,
     stashEntries,
+    canStash,
   };
 }
 

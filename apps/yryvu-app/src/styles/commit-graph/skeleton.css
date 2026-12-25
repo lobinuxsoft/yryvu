@@ -28,8 +28,7 @@
 
 .commit-graph__skeleton {
   position: absolute;
-  /* `top` set inline by LoadingSkeleton to clear the WIP cell when
-     the working tree is dirty (it occupies row 0 of every zone). */
+  top: 0;
   left: 0;
   right: 0;
   pointer-events: none;

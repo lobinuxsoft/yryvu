@@ -16,6 +16,8 @@ import type { GraphSelection } from "../useGraphSelection";
 export interface ZoneDeps {
   rows: Accessor<GraphRow[]>;
   hostingService: Accessor<HostingService>;
+  /** The working tree has unresolved conflicts. */
+  hasConflicts: Accessor<boolean>;
   edgeStates: Accessor<RowEdges[]>;
   virtualizer: Virtualizer<HTMLDivElement, Element>;
   layout: GraphLayout;

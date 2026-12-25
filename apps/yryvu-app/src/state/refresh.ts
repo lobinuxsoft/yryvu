@@ -82,7 +82,16 @@ const [workingTreeStatusInternal, { mutate: mutateWorkingTreeStatus }] =
     },
   );
 
-export const workingTreeStatus = workingTreeStatusInternal;
+/// The last status, or `undefined` before the first one and when reading it
+/// failed. A failed resource throws when read, which would take down every
+/// view that shows the status; the failure is in `workingTreeError`.
+export const workingTreeStatus = () =>
+  workingTreeStatusInternal.error === undefined
+    ? workingTreeStatusInternal()
+    : undefined;
+/// True from the moment a status is requested until it is answered.
+export const workingTreeLoading = () => workingTreeStatusInternal.loading;
+export const workingTreeError = (): unknown => workingTreeStatusInternal.error;
 export { mutateWorkingTreeStatus };
 
 /// Toolbar Undo / Redo button state. Reads the per-repo sidecar via
@@ -119,7 +128,7 @@ export const undoRedoState = undoRedoStateInternal;
 export const mutateUndoRedoState = undoRedoStateActions.mutate;
 
 export const dirtyFileCount = createMemo(() => {
-  const s = workingTreeStatusInternal();
+  const s = workingTreeStatus();
   if (!s) return 0;
   const paths = new Set<string>();
   s.unstaged.forEach((c) => paths.add(c.path));

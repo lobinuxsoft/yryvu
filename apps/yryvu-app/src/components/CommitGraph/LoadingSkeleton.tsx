@@ -5,8 +5,8 @@ import { For } from "solid-js";
 import { ROW_HEIGHT } from "./RowRenderer";
 
 /**
- * Placeholder rows shown while `streamGraph` hasn't yet emitted a single
- * batch. The pre-batch pipeline (gix walk + collect + topo sort + lane
+ * Placeholder rows shown until everything the first drawing needs is in
+ * (see `useGraphData`). The commit pipeline (gix walk + collect + topo sort + lane
  * allocator) blocks for several seconds on big repos like `eggscape`
  * (~645 commits, ~640 remote branches) — the user used to see a static
  * `Loading…` line, which read as a frozen app. This band makes the
@@ -50,15 +50,14 @@ const MSG_WIDTH_PATTERN: readonly string[] = [
 /** Lane width to mirror the GRAPH zone's lane spacing roughly (the
  *  exact value from `getRenderDims` is mode-dependent — we just need a
  *  visual cue, not pixel-perfect alignment, since the real rows replace
- *  the skeleton on the first batch). */
+ *  the skeleton once loaded). */
 const LANE_WIDTH = 22;
 const LANE_GUTTER = 28;
 
-export function LoadingSkeleton(props: { topOffset?: number }) {
+export function LoadingSkeleton() {
   return (
     <div
       class="commit-graph__skeleton"
-      style={{ top: `${props.topOffset ?? 0}px` }}
       aria-busy="true"
       aria-label="Loading commit history"
     >

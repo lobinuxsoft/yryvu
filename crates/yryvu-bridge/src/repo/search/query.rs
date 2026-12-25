@@ -4,8 +4,11 @@
 //! `fuzzy_match` to score haystacks one by one — no allocations per
 //! call beyond the two utf32 scratch buffers we re-use across the loop.
 
+use std::cmp::Reverse;
+use std::collections::HashMap;
 use std::path::Path;
 
+use nucleo_matcher::chars::{normalize, to_lower_case};
 use nucleo_matcher::{Config, Matcher, Utf32Str};
 use serde::{Deserialize, Serialize};
 
@@ -24,6 +27,13 @@ pub struct SearchHit {
     pub score: u32,
     pub label: String,
     pub sublabel: String,
+    /// Full id of the commit the hit points at: the commit itself, a
+    /// branch tip, a tag's peeled target or the stash commit. `None` for
+    /// files and for refs that don't lead to a commit. The labels are for
+    /// display only; every command that takes a commit needs this one,
+    /// because git2 pads an abbreviated id with zeros instead of
+    /// resolving it.
+    pub oid: Option<String>,
 }
 
 /// Run a fuzzy query in `mode` over the cached index. Empty `query`
@@ -41,16 +51,22 @@ pub fn search(
 }
 
 fn search_in(index: &SearchIndex, mode: SearchMode, query: &str, limit: usize) -> Vec<SearchHit> {
-    let trimmed = query.trim();
-    if trimmed.is_empty() {
+    // The matcher folds case and accents on its side only; a needle with
+    // either would never match.
+    let folded: String = query
+        .trim()
+        .chars()
+        .map(|c| to_lower_case(normalize(c)))
+        .collect();
+    if folded.is_empty() {
         return recents(index, mode, limit);
     }
     let mut matcher = Matcher::new(Config::DEFAULT);
     let mut needle_buf = Vec::new();
-    let needle = Utf32Str::new(trimmed, &mut needle_buf);
+    let needle = Utf32Str::new(&folded, &mut needle_buf);
 
     match mode {
-        SearchMode::Commits => score_commits(index, &mut matcher, needle, limit),
+        SearchMode::Commits => score_commits(index, &mut matcher, needle, &folded, limit),
         SearchMode::Files => score_files(index, &mut matcher, needle, limit),
         SearchMode::Branches => score_branches(index, &mut matcher, needle, limit),
         SearchMode::Tags => score_tags(index, &mut matcher, needle, limit),
@@ -94,23 +110,61 @@ fn rank(
     scored.into_iter().map(|(i, s, _)| (i, s)).collect()
 }
 
+/// A commit matches by message, by author or by the start of its id. Ids
+/// come first: whoever types one wants that commit. An author repeats on
+/// many commits, so on equal scores the message wins; otherwise a name
+/// would push out the messages that contain the same word.
 fn score_commits(
     index: &SearchIndex,
     matcher: &mut Matcher,
     needle: Utf32Str<'_>,
+    query: &str,
     limit: usize,
 ) -> Vec<SearchHit> {
-    let ts = &index.commits.timestamps;
-    rank(
-        matcher,
-        needle,
-        &index.commits.summaries,
-        |i| ts.get(i).copied().unwrap_or(0),
-        limit,
-    )
-    .into_iter()
-    .map(|(i, s)| build_hit(index, SearchMode::Commits, i, s))
-    .collect()
+    let commits = &index.commits;
+    let by_id = is_abbreviated_id(query);
+    let mut buf = Vec::new();
+    let mut authors: HashMap<&str, Option<u16>> = HashMap::new();
+    let mut scored: Vec<(u32, u32, CommitMatch, i64)> = Vec::new();
+    for (i, summary) in commits.summaries.iter().enumerate() {
+        let id = commits.oids.get(i).map_or("", String::as_str);
+        let author = commits.authors.get(i).map_or("", String::as_str);
+        let best = if by_id && id.starts_with(query) {
+            Some((u32::MAX, CommitMatch::Id))
+        } else {
+            let in_message = matcher.fuzzy_match(Utf32Str::new(summary, &mut buf), needle);
+            let in_author = *authors
+                .entry(author)
+                .or_insert_with(|| matcher.fuzzy_match(Utf32Str::new(author, &mut buf), needle));
+            let message = in_message.map(|s| (u32::from(s), CommitMatch::Message));
+            message.max(in_author.map(|s| (u32::from(s), CommitMatch::Author)))
+        };
+        if let Some((score, kind)) = best {
+            let when = commits.timestamps.get(i).copied().unwrap_or(0);
+            scored.push((i as u32, score, kind, when));
+        }
+    }
+    scored.sort_by_key(|&(_, score, kind, when)| Reverse((score, kind, when)));
+    scored.truncate(limit);
+    scored
+        .into_iter()
+        .map(|(i, s, ..)| build_hit(index, SearchMode::Commits, i, s))
+        .collect()
+}
+
+/// What a commit matched by, from least to most specific.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum CommitMatch {
+    Author,
+    Message,
+    Id,
+}
+
+/// Git's own minimum for an abbreviated id.
+const MIN_ID_LEN: usize = 4;
+
+fn is_abbreviated_id(query: &str) -> bool {
+    query.len() >= MIN_ID_LEN && query.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
 fn score_files(
@@ -204,11 +258,19 @@ fn build_hit(index: &SearchIndex, mode: SearchMode, i: u32, score: u32) -> Searc
             ),
         ),
     };
+    let oids = match mode {
+        SearchMode::Commits => &index.commits.oids,
+        SearchMode::Branches => &index.branches.tips,
+        SearchMode::Tags => &index.tags.targets,
+        SearchMode::Stashes => &index.stashes.oids,
+        SearchMode::Files => &Vec::new(),
+    };
     SearchHit {
         mode,
         idx: i,
         score,
         label,
         sublabel,
+        oid: oids.get(n).filter(|oid| !oid.is_empty()).cloned(),
     }
 }

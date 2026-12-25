@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { GraphRow } from "../../../ipc";
-import { buildWorkDirRow, WIP_SENTINEL_SHA } from "../useGraphLayout";
+import { buildWorkDirRow, WIP_SENTINEL_SHA } from "../wipRow";
 
 function headRow(over: Partial<GraphRow> = {}): GraphRow {
   return {

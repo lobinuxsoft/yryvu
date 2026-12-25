@@ -1,7 +1,12 @@
-# Tauri + Solid + Typescript
+# yryvu-app
 
-This template should help get you started developing with Tauri, Solid and Typescript in Vite.
+The interface of Yryvu: SolidJS and TypeScript in `src/`, the Tauri 2 shell in `src-tauri/`.
 
-## Recommended IDE Setup
+```bash
+bun install
+bun tauri dev      # run the app
+bun run test       # unit tests
+bunx tsc --noEmit  # type check
+```
 
-- [VS Code](https://code.visualstudio.com/) + [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) + [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
+The [main README](../../README.md) covers the libraries you need first.

@@ -1,0 +1,235 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yryvu, a Git client for Linux and Windows</title>
+<meta name="description" content="Yryvu is a free, open-source Git client for Linux and Windows. It draws your repository as a graph, stages down to the line, resolves conflicts side by side and undoes what you just did.">
+<meta name="theme-color" content="#0d101b">
+<meta property="og:title" content="Yryvu, a Git client for Linux and Windows">
+<meta property="og:description" content="Free and open source. A commit graph you can drag, line-by-line staging, side-by-side conflicts and undo.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://lobinuxsoft.github.io/yryvu/assets/shots/graph.webp">
+<link rel="icon" href="assets/img/favicon.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+  <div class="wrap">
+    <a class="bar__brand" href="./"><img src="assets/img/favicon.png" width="30" height="30" alt=""><span>Yryvu</span></a>
+    <nav aria-label="Site">
+      <a href="#features">Features</a>
+      <a href="guide.html">Guide</a>
+      <a href="#install">Install</a>
+      <a href="https://github.com/lobinuxsoft/yryvu">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero">
+  <div class="wrap">
+    <div class="hero__grid">
+      <div>
+        <h1>Read the whole repository, then change it</h1>
+        <p class="hero__lead">Yryvu is a Git client for Linux and Windows. It draws your history as a graph, lets you work on it by hand, and keeps an undo button next to the operations that usually make people nervous.</p>
+        <div class="actions">
+          <a class="btn btn--main" href="https://github.com/lobinuxsoft/yryvu/releases/latest">Download the latest release</a>
+          <a class="btn" href="guide.html">Read the guide</a>
+        </div>
+        <p class="hero__note">Free and open source under AGPL-3.0. Still early: expect rough edges.</p>
+      </div>
+      <img class="hero__bird" src="assets/img/yryvu.webp" width="560" height="580" alt="The Yryvu logo, a black vulture with blue-violet plumage">
+    </div>
+<figure class="shot">
+  <a href="assets/shots/graph.webp"><img src="assets/shots/graph.webp" width="1440" height="900" loading="lazy" alt="Yryvu with a repository open: branches and remotes on the left, the commit graph in the middle and the changed files on the right"></a>
+  <figcaption>The main window. Uncommitted changes sit at the top of the graph as their own node.</figcaption>
+</figure>
+  </div>
+</section>
+
+<div class="wrap graph" id="features">
+
+<section class="commit l3">
+  <span class="commit__node" aria-hidden="true"></span>
+  <div class="commit__text">
+    <h2>Stage a file, a hunk or a single line</h2>
+    <div>
+      <p>Open a changed file and pick exactly what goes into the commit. The rest stays in your working tree.</p>
+      <p>The commit form handles amending, co-authors, message templates and signing with GPG or SSH.</p>
+    </div>
+  </div>
+<figure class="shot">
+  <a href="assets/shots/staging.gif"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/shots/staging.webp"><img src="assets/shots/staging.gif" width="1200" height="750" loading="lazy" alt="Staging one hunk of a file, writing a commit message and committing it"></picture></a>
+</figure>
+</section>
+
+<section class="commit l5">
+  <span class="commit__node" aria-hidden="true"></span>
+  <div class="commit__text">
+    <h2>Drag a branch onto another</h2>
+    <div>
+      <p>Drop a branch label on another one and choose what should happen: merge, rebase or fast-forward. Drop a commit on a branch to cherry-pick it.</p>
+      <p>Everything is also on the right-click menu of each commit, branch, tag and remote.</p>
+    </div>
+  </div>
+<figure class="shot">
+  <a href="assets/shots/drag-merge.gif"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/shots/drag-merge.webp"><img src="assets/shots/drag-merge.gif" width="1200" height="750" loading="lazy" alt="Dragging a branch label onto main and choosing to merge it"></picture></a>
+</figure>
+</section>
+
+<section class="commit l6">
+  <span class="commit__node" aria-hidden="true"></span>
+  <div class="commit__text">
+    <h2>Undo the last operation</h2>
+    <p>Commits, amends, checkouts, merges, resets, cherry-picks, reverts and stashes go into an undo log per repository. Undo and Redo walk through it, and Yryvu asks before an undo would throw away uncommitted work.</p>
+  </div>
+<figure class="shot">
+  <a href="assets/shots/undo.gif"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/shots/undo.webp"><img src="assets/shots/undo.gif" width="1200" height="750" loading="lazy" alt="Merging a branch, undoing the merge and redoing it from the toolbar"></picture></a>
+</figure>
+</section>
+
+<section class="commit l7">
+  <span class="commit__node" aria-hidden="true"></span>
+  <div class="commit__text">
+    <h2>Rewrite history in a list</h2>
+    <p>Interactive rebase opens as a list of commits. Drag to reorder, then pick, reword, edit, squash, fix up or drop each one before anything runs.</p>
+  </div>
+<figure class="shot">
+  <a href="assets/shots/rebase.gif"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/shots/rebase.webp"><img src="assets/shots/rebase.gif" width="1200" height="750" loading="lazy" alt="Reordering commits and marking one as fixup in the interactive rebase dialog"></picture></a>
+</figure>
+</section>
+
+<section class="commit l3">
+  <span class="commit__node" aria-hidden="true"></span>
+  <div class="commit__text">
+    <h2>Resolve conflicts with every side in view</h2>
+    <p>The resolver shows your side, their side, the common ancestor and the result together. Take one side whole or edit the output by hand, and move on file by file until the merge can finish.</p>
+  </div>
+<figure class="shot">
+  <a href="assets/shots/conflicts.webp"><img src="assets/shots/conflicts.webp" width="1440" height="900" loading="lazy" alt="The conflict resolver with ours, theirs, the common ancestor and the output"></a>
+</figure>
+</section>
+
+<section class="commit l1">
+  <span class="commit__node" aria-hidden="true"></span>
+  <div class="commit__text">
+    <h2>Diffs for more than text</h2>
+    <p>Read a change by hunk, inline, side by side or as the full file, with blame next to each line. Images are compared side by side or overlaid, and Markdown can be previewed.</p>
+  </div>
+  <div class="pair">
+<figure class="shot">
+  <a href="assets/shots/diff-split.webp"><img src="assets/shots/diff-split.webp" width="1440" height="900" loading="lazy" alt="A file change in split view, old version on the left and new version on the right"></a>
+  <figcaption>Split view.</figcaption>
+</figure>
+<figure class="shot">
+  <a href="assets/shots/blame.webp"><img src="assets/shots/blame.webp" width="1440" height="900" loading="lazy" alt="A file with inline blame showing the author and date of each block of lines"></a>
+  <figcaption>Blame, line by line.</figcaption>
+</figure>
+  </div>
+</section>
+
+<section class="commit l9">
+  <span class="commit__node" aria-hidden="true"></span>
+  <div class="commit__text">
+    <h2>Find anything with <kbd>Ctrl</kbd> <kbd>P</kbd></h2>
+    <p>One fuzzy search over commits, files, branches, tags and stashes. To narrow the graph itself, filter it by author, message, date, SHA or path.</p>
+  </div>
+<figure class="shot">
+  <a href="assets/shots/palette.gif"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/shots/palette.webp"><img src="assets/shots/palette.gif" width="1200" height="750" loading="lazy" alt="Searching commits and branches from the command palette"></picture></a>
+</figure>
+</section>
+
+<section class="commit l5">
+  <span class="commit__node" aria-hidden="true"></span>
+  <div class="commit__text">
+    <h2>Look back at what happened</h2>
+    <p>The activity timeline lists commits and reference changes day by day, for one repository or for all the ones you have open. A terminal opens in the same window when you want to type the command yourself.</p>
+  </div>
+  <div class="pair">
+<figure class="shot">
+  <a href="assets/shots/activity.webp"><img src="assets/shots/activity.webp" width="1440" height="900" loading="lazy" alt="The activity timeline with a bar per day and the events of each day below"></a>
+  <figcaption>Activity timeline.</figcaption>
+</figure>
+<figure class="shot">
+  <a href="assets/shots/terminal.webp"><img src="assets/shots/terminal.webp" width="1440" height="900" loading="lazy" alt="The terminal panel open under the commit graph"></a>
+  <figcaption>Integrated terminal.</figcaption>
+</figure>
+  </div>
+</section>
+
+<section class="commit l6">
+  <span class="commit__node" aria-hidden="true"></span>
+  <div class="commit__text">
+    <h2>Pull requests and issues next to the code</h2>
+    <div>
+      <p>Connect an account and repositories on GitHub.com, GitLab.com or Codeberg show their pull requests and issues in the left panel. Open, review and merge them there.</p>
+      <p>The review view sorts open pull requests by what needs you first.</p>
+    </div>
+  </div>
+<figure class="shot">
+  <a href="assets/shots/pr-review.webp"><img src="assets/shots/pr-review.webp" width="1440" height="900" loading="lazy" alt="The pull request review view, with pull requests grouped by what needs attention"></a>
+  <figcaption>Demo data served by a local test server.</figcaption>
+</figure>
+</section>
+
+<section class="commit l7">
+  <span class="commit__node" aria-hidden="true"></span>
+  <div class="commit__text">
+    <h2>Eleven themes, or your own</h2>
+    <p>Yryvu ships ten dark themes and one light one, and can follow the system. Duplicate any of them and edit its colours, icons and shapes: the app reloads as you save.</p>
+  </div>
+<figure class="shot">
+  <a href="assets/shots/themes.gif"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/shots/themes.webp"><img src="assets/shots/themes.gif" width="1200" height="750" loading="lazy" alt="The same repository shown in several of the built-in themes"></picture></a>
+</figure>
+</section>
+
+<section class="commit l1">
+  <span class="commit__node" aria-hidden="true"></span>
+  <div class="commit__text">
+    <h2>Also in the box</h2>
+  </div>
+  <ul class="also">
+    <li><h3>Worktrees</h3><p>Create one from any branch or commit, switch, lock, move and prune.</p></li>
+    <li><h3>Submodules</h3><p>Add, update, sync, reset and open them in their own tab.</p></li>
+    <li><h3>Git LFS</h3><p>Track files, fetch, pull, push and prune, with transfer progress. Uses the <code>git-lfs</code> program.</p></li>
+    <li><h3>Git Flow and GitHub Flow</h3><p>Start and finish features, releases and hotfixes from the sidebar.</p></li>
+    <li><h3>Profiles</h3><p>Keep separate names, emails and accounts, and assign them per repository.</p></li>
+    <li><h3>Patches</h3><p>Create a patch from a commit or apply one from a file.</p></li>
+    <li><h3>Git hooks</h3><p>Hooks run on commit and push. Starter templates are included.</p></li>
+    <li><h3>SSH</h3><p>Generate keys, unlock encrypted ones and confirm new hosts from the app.</p></li>
+    <li><h3>Your shortcuts</h3><p>Change the keyboard shortcuts, then export them to another computer.</p></li>
+  </ul>
+</section>
+
+</div>
+
+<section class="install" id="install">
+  <div class="wrap">
+    <h2>Install</h2>
+    <p>All downloads are on the <a href="https://github.com/lobinuxsoft/yryvu/releases/latest">latest release page</a>, with a checksum file to verify them.</p>
+    <div class="scroll">
+    <table>
+      <thead><tr><th scope="col">System</th><th scope="col">File</th><th scope="col">Updates</th></tr></thead>
+      <tbody>
+        <tr><td>Linux, any distribution</td><td><code>.AppImage</code></td><td>From inside the app</td></tr>
+        <tr><td>Debian and Ubuntu</td><td><code>.deb</code></td><td>The app tells you, you install the new <code>.deb</code></td></tr>
+        <tr><td>Windows, 64-bit</td><td><code>.msi</code></td><td>From inside the app</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>New to the app? The <a href="guide.html">guide</a> goes from opening a repository to rebasing one.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Yryvu is the Guaraní name of the black vulture, <i>Coragyps atratus</i>.</p>
+    <p><a href="https://github.com/lobinuxsoft/yryvu">Source code</a>, <a href="https://github.com/lobinuxsoft/yryvu/issues">issues</a> and <a href="https://github.com/lobinuxsoft/yryvu/blob/main/CONTRIBUTING.md">how to contribute</a>. Licensed under <a href="https://github.com/lobinuxsoft/yryvu/blob/main/LICENSE">AGPL-3.0-or-later</a>.</p>
+  </div>
+</footer>
+</body>
+</html>

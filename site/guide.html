@@ -1,0 +1,270 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yryvu guide</title>
+<meta name="description" content="How to use Yryvu: open a repository, read the graph, commit, branch, merge, rebase, resolve conflicts, sync and customise the app.">
+<meta name="theme-color" content="#0d101b">
+<link rel="icon" href="assets/img/favicon.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+  <div class="wrap">
+    <a class="bar__brand" href="./"><img src="assets/img/favicon.png" width="30" height="30" alt=""><span>Yryvu</span></a>
+    <nav aria-label="Site">
+      <a href="./#features">Features</a>
+      <a href="guide.html" aria-current="page">Guide</a>
+      <a href="./#install">Install</a>
+      <a href="https://github.com/lobinuxsoft/yryvu">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap guide">
+<nav class="toc" aria-label="On this page">
+  <ol>
+    <li><a href="#open">Open a repository</a></li>
+    <li><a href="#window">The window</a></li>
+    <li><a href="#graph">Read the graph</a></li>
+    <li><a href="#commit">Stage and commit</a></li>
+    <li><a href="#diff">Diffs and blame</a></li>
+    <li><a href="#branches">Branches</a></li>
+    <li><a href="#rebase">Interactive rebase</a></li>
+    <li><a href="#conflicts">Conflicts</a></li>
+    <li><a href="#undo">Undo</a></li>
+    <li><a href="#stash">Stash</a></li>
+    <li><a href="#sync">Pull and push</a></li>
+    <li><a href="#search">Search and filter</a></li>
+    <li><a href="#providers">Pull requests, issues</a></li>
+    <li><a href="#more">Worktrees and more</a></li>
+    <li><a href="#prefs">Preferences</a></li>
+    <li><a href="#shortcuts">Shortcuts</a></li>
+  </ol>
+</nav>
+
+<main id="main">
+<section id="open">
+  <h1>Using Yryvu</h1>
+  <p>This guide follows the order you would meet things in: open a repository, look around, commit, and then the operations that move history. If you have not installed the app yet, <a href="./#install">start with the downloads</a>.</p>
+  <h2 class="first">Open a repository</h2>
+  <p>A new tab offers three ways in: open a folder that already has a repository, clone one, or start an empty one. Repositories you opened before are listed below.</p>
+<figure class="shot">
+  <a href="assets/shots/new-tab.webp"><img src="assets/shots/new-tab.webp" width="1440" height="900" loading="lazy" alt="A new tab with the buttons to open, clone or create a repository and the list of recent ones"></a>
+</figure>
+  <p>Cloning works with any URL. If you connected a provider, you can also pick from your repositories there. A shallow clone and a starting branch are optional.</p>
+  <p>Each repository gets its own tab. The folder button at the left end of the tab strip opens Repository management, which lists every repository Yryvu knows about.</p>
+</section>
+
+<section id="window">
+  <h2>The window</h2>
+  <p>The first time you open a repository, a short tutorial points at each part. You can bring it back with <strong>Help, Show Tutorial</strong>.</p>
+<figure class="shot">
+  <a href="assets/shots/tutorial.webp"><img src="assets/shots/tutorial.webp" width="1440" height="900" loading="lazy" alt="The first-run tutorial highlighting a part of the window"></a>
+</figure>
+  <ul>
+    <li><strong>Toolbar:</strong> repository and branch switchers, undo, pull, push, branch, stash and terminal.</li>
+    <li><strong>Left panel:</strong> local branches, remotes, pull requests, issues, tags, stashes, worktrees and submodules. <kbd>Ctrl</kbd> <kbd>J</kbd> hides it.</li>
+    <li><strong>Graph:</strong> every commit, newest first.</li>
+    <li><strong>Right panel:</strong> your changes, or the details of the selected commit. <kbd>Ctrl</kbd> <kbd>K</kbd> hides it.</li>
+  </ul>
+</section>
+
+<section id="graph">
+  <h2>Read the graph</h2>
+  <p>Each column of the graph is a line of work, and the curves show where it split and merged. Labels mark where branches and tags point. When you have uncommitted changes, they appear as the top node.</p>
+<figure class="shot">
+  <a href="assets/shots/graph.webp"><img src="assets/shots/graph.webp" width="1440" height="900" loading="lazy" alt="The main window with the commit graph"></a>
+</figure>
+  <p>Click a commit to see its files. Double-click a label to check that branch out. Right-click anything for the full list of actions, such as creating a branch or tag there, resetting, cherry-picking or reverting. Select several commits to cherry-pick them together.</p>
+<figure class="shot">
+  <a href="assets/shots/commit-menu.webp"><img src="assets/shots/commit-menu.webp" width="1200" height="750" loading="lazy" alt="The right-click menu of a commit"></a>
+</figure>
+  <p>Drag the column headers to reorder them and their edges to resize them.</p>
+</section>
+
+<section id="commit">
+  <h2>Stage and commit</h2>
+  <ol class="steps">
+    <li>Click the top node of the graph to list your changed files.</li>
+    <li>Stage whole files from the list, or open a file to stage a hunk or a single line.</li>
+    <li>Write a summary, and a description if it needs one.</li>
+    <li>Press the commit button. Its label tells you what is missing when it is not ready.</li>
+  </ol>
+<figure class="shot">
+  <a href="assets/shots/staging.gif"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/shots/staging.webp"><img src="assets/shots/staging.gif" width="1200" height="750" loading="lazy" alt="Staging part of a file and committing it"></picture></a>
+</figure>
+  <p>Tick <strong>Amend previous commit</strong> to fix the last commit. The options under the message skip the hooks or sign this commit. Message templates, signing keys and pushing after every commit are set up in Preferences.</p>
+</section>
+
+<section id="diff">
+  <h2>Diffs and blame</h2>
+  <p>Opening a file shows what changed. The buttons above it switch between hunk, inline and split views, the full file and blame, and jump from one change to the next. Another button adds blame beside the changes.</p>
+<figure class="shot">
+  <a href="assets/shots/diff-split.webp"><img src="assets/shots/diff-split.webp" width="1440" height="900" loading="lazy" alt="A change in split view"></a>
+</figure>
+<figure class="shot">
+  <a href="assets/shots/blame.webp"><img src="assets/shots/blame.webp" width="1440" height="900" loading="lazy" alt="A file with blame"></a>
+</figure>
+  <p>To see how a file got to its current state, right-click it, choose <strong>Show history</strong> and pick a commit. You can restore the file from there.</p>
+<figure class="shot">
+  <a href="assets/shots/file-history.webp"><img src="assets/shots/file-history.webp" width="1440" height="900" loading="lazy" alt="The history of one file, with the commits that touched it"></a>
+</figure>
+</section>
+
+<section id="branches">
+  <h2>Branches</h2>
+  <p>Create a branch with the <strong>Branch</strong> button or from any commit. To combine two, drag one label onto the other and choose the operation.</p>
+<figure class="shot">
+  <a href="assets/shots/drag-merge.gif"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/shots/drag-merge.webp"><img src="assets/shots/drag-merge.gif" width="1200" height="750" loading="lazy" alt="Dragging a branch onto main to merge it"></picture></a>
+</figure>
+  <p>From a branch's menu you can also rename it, delete it, set its upstream, pin it to the leftmost column, hide it from the graph or compare it with your working copy. Deleting a branch with commits that exist nowhere else warns you first.</p>
+</section>
+
+<section id="rebase">
+  <h2>Interactive rebase</h2>
+  <p>Right-click a branch and choose <strong>Interactive rebase onto</strong>. Drag the commits into the order you want and pick an action for each.</p>
+<figure class="shot">
+  <a href="assets/shots/rebase.gif"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/shots/rebase.webp"><img src="assets/shots/rebase.gif" width="1200" height="750" loading="lazy" alt="Editing the list of an interactive rebase"></picture></a>
+</figure>
+  <div class="scroll">
+  <table>
+    <thead><tr><th scope="col">Action</th><th scope="col">What it does</th></tr></thead>
+    <tbody>
+      <tr><td>Pick</td><td>Keeps the commit as it is.</td></tr>
+      <tr><td>Reword</td><td>Keeps the changes with a new message.</td></tr>
+      <tr><td>Edit</td><td>Stops after the commit so you can amend it.</td></tr>
+      <tr><td>Squash</td><td>Joins it to the previous commit, keeping both messages.</td></tr>
+      <tr><td>Fixup</td><td>Joins it to the previous commit and drops this message.</td></tr>
+      <tr><td>Drop</td><td>Leaves the commit out.</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section id="conflicts">
+  <h2>Conflicts</h2>
+  <p>When a merge or rebase stops on a conflict, a notice appears at the top of the left panel. Its <strong>Resolve conflicts</strong> button opens the resolver, which lists the files left to fix. For each one you see your version, theirs, the common ancestor and the output. Take a side or edit the output, save it, and finish once the list is empty. Drag the corner of the window to make room for all the columns.</p>
+<figure class="shot">
+  <a href="assets/shots/conflicts.webp"><img src="assets/shots/conflicts.webp" width="1440" height="900" loading="lazy" alt="The conflict resolver"></a>
+</figure>
+  <p>Yryvu also warns you ahead of time when your branch would conflict with its target. <strong>Preferences, Conflict detection</strong> has the settings.</p>
+</section>
+
+<section id="undo">
+  <h2>Undo</h2>
+  <p><kbd>Ctrl</kbd> <kbd>Z</kbd> takes back the last operation and <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd> repeats it. The toolbar buttons say which one is next.</p>
+<figure class="shot">
+  <a href="assets/shots/undo.gif"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/shots/undo.webp"><img src="assets/shots/undo.gif" width="1200" height="750" loading="lazy" alt="Undoing and redoing a merge"></picture></a>
+</figure>
+  <p>It covers commits, amends, checkouts, merges, resets, cherry-picks, reverts and stashes made in Yryvu. Pushes are not undone, because they already left your computer.</p>
+</section>
+
+<section id="stash">
+  <h2>Stash</h2>
+  <p>A stash puts your changes aside. Stashes appear in the left panel and as nodes in the graph. Right-click one to apply it, pop it or drop it. From the left panel you can also change its message.</p>
+<figure class="shot">
+  <a href="assets/shots/stash.webp"><img src="assets/shots/stash.webp" width="1080" height="440" loading="lazy" alt="A stash in the graph with its context menu"></a>
+</figure>
+</section>
+
+<section id="sync">
+  <h2>Pull and push</h2>
+  <p>The numbers next to the branch name count the commits you have to push and to pull. The arrow beside <strong>Pull</strong> lets you fetch without merging, merge, accept only a fast-forward or force the pull. The dot beside each one makes it the default.</p>
+<figure class="shot">
+  <a href="assets/shots/pull-menu.webp"><img src="assets/shots/pull-menu.webp" width="980" height="500" loading="lazy" alt="The pull button with its list of strategies open"></a>
+</figure>
+  <p>Force push always uses a lease: it is refused if somebody else pushed in the meantime. The first connection to an SSH server asks you to confirm its key.</p>
+</section>
+
+<section id="search">
+  <h2>Search and filter</h2>
+  <p><kbd>Ctrl</kbd> <kbd>P</kbd> opens the search. <kbd>Tab</kbd> cycles through commits, files, branches, tags and stashes.</p>
+<figure class="shot">
+  <a href="assets/shots/palette.gif"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/shots/palette.webp"><img src="assets/shots/palette.gif" width="1200" height="750" loading="lazy" alt="Searching from the command palette"></picture></a>
+</figure>
+  <p>To keep only some commits in the graph, use the filter bar above it. Filters by author, message, date, SHA and path can be combined.</p>
+<figure class="shot">
+  <a href="assets/shots/filter.webp"><img src="assets/shots/filter.webp" width="1440" height="900" loading="lazy" alt="The graph filtered by author"></a>
+</figure>
+</section>
+
+<section id="providers">
+  <h2>Pull requests and issues</h2>
+  <p>Open <strong>Preferences, Integrations</strong> and connect GitHub, GitLab or Gitea with an access token. GitHub also offers signing in from the browser.</p>
+<figure class="shot">
+  <a href="assets/shots/integrations.webp"><img src="assets/shots/integrations.webp" width="1440" height="900" loading="lazy" alt="The integrations page of the preferences, with no account connected"></a>
+</figure>
+  <p>If the open repository is on GitHub.com, GitLab.com or Codeberg, its pull requests and issues then show up in the left panel. Self-hosted servers can be connected too, for now only to pick repositories when cloning. <strong>View, Pull Request Review</strong> groups the open ones by what they need from you.</p>
+<figure class="shot">
+  <a href="assets/shots/pr-review.webp"><img src="assets/shots/pr-review.webp" width="1440" height="900" loading="lazy" alt="The pull request review view"></a>
+  <figcaption>Demo data served by a local test server.</figcaption>
+</figure>
+</section>
+
+<section id="more">
+  <h2>Worktrees and more</h2>
+  <h3>Worktrees</h3>
+  <p>Right-click a branch or a commit and choose <strong>Create worktree</strong> to check it out in another folder without touching the current one.</p>
+  <h3>Submodules</h3>
+  <p>They have their own section in the left panel, with initialise, update, sync and reset. Preferences can keep them up to date after a pull or checkout.</p>
+  <h3>Git Flow</h3>
+  <p>Set the branch names in Preferences, and the left panel gains a section to start and finish features, releases and hotfixes. GitHub Flow is there as well.</p>
+  <h3>Git LFS</h3>
+  <p>Needs the <code>git-lfs</code> program. Turn it on per repository in Preferences. The toolbar then shows an LFS button, and a file's menu lets you track its type.</p>
+  <h3>Activity and terminal</h3>
+  <p><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>A</kbd> opens the activity timeline and <kbd>Ctrl</kbd> <kbd>`</kbd> opens a terminal in the repository.</p>
+<figure class="shot">
+  <a href="assets/shots/activity.webp"><img src="assets/shots/activity.webp" width="1440" height="900" loading="lazy" alt="The activity timeline"></a>
+</figure>
+<figure class="shot">
+  <a href="assets/shots/terminal.webp"><img src="assets/shots/terminal.webp" width="1440" height="900" loading="lazy" alt="The terminal panel"></a>
+</figure>
+</section>
+
+<section id="prefs">
+  <h2>Preferences</h2>
+  <p>Themes live under <strong>UI</strong>. To make your own, duplicate one and edit the copy; the <a href="https://github.com/lobinuxsoft/yryvu/blob/main/docs/themes/CHEATSHEET.md">theme cheatsheet</a> lists every value you can change.</p>
+<figure class="shot">
+  <a href="assets/shots/themes.gif"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/shots/themes.webp"><img src="assets/shots/themes.gif" width="1200" height="750" loading="lazy" alt="Switching between built-in themes"></picture></a>
+</figure>
+  <p>Use <strong>Profiles</strong> if you commit with more than one name or email. Each repository remembers the profile you gave it.</p>
+</section>
+
+<section id="shortcuts">
+  <h2>Shortcuts</h2>
+  <p>On a Mac build, read <kbd>Cmd</kbd> for <kbd>Ctrl</kbd>. Change any of these in <strong>Preferences, Keyboard shortcuts</strong>.</p>
+  <div class="scroll">
+  <table>
+    <thead><tr><th scope="col">Shortcut</th><th scope="col">Action</th></tr></thead>
+    <tbody>
+      <tr><td><kbd>Ctrl</kbd> <kbd>P</kbd></td><td>Search</td></tr>
+      <tr><td><kbd>Ctrl</kbd> <kbd>O</kbd></td><td>Open a repository</td></tr>
+      <tr><td><kbd>Ctrl</kbd> <kbd>Z</kbd></td><td>Undo</td></tr>
+      <tr><td><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd> or <kbd>Ctrl</kbd> <kbd>Y</kbd></td><td>Redo</td></tr>
+      <tr><td><kbd>Ctrl</kbd> <kbd>J</kbd></td><td>Show or hide the left panel</td></tr>
+      <tr><td><kbd>Ctrl</kbd> <kbd>K</kbd></td><td>Show or hide the commit details</td></tr>
+      <tr><td><kbd>Ctrl</kbd> <kbd>`</kbd></td><td>Show or hide the terminal</td></tr>
+      <tr><td><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>A</kbd></td><td>Activity timeline</td></tr>
+      <tr><td><kbd>Ctrl</kbd> <kbd>T</kbd> and <kbd>Ctrl</kbd> <kbd>W</kbd></td><td>New tab, close tab</td></tr>
+      <tr><td><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>T</kbd></td><td>Reopen the last closed tab</td></tr>
+      <tr><td><kbd>Ctrl</kbd> <kbd>Tab</kbd></td><td>Next tab</td></tr>
+      <tr><td><kbd>Ctrl</kbd> <kbd>1</kbd> to <kbd>9</kbd></td><td>Go to a tab</td></tr>
+      <tr><td><kbd>Ctrl</kbd> <kbd>/</kbd></td><td>List of shortcuts</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+</main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p>Something missing or wrong? <a href="https://github.com/lobinuxsoft/yryvu/issues">Open an issue</a>. Licensed under <a href="https://github.com/lobinuxsoft/yryvu/blob/main/LICENSE">AGPL-3.0-or-later</a>.</p>
+  </div>
+</footer>
+</body>
+</html>

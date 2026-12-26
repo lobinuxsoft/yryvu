@@ -43,8 +43,13 @@ jobs:
           # produces a minimal AppImage that crashes on distros where
           # WebKit2GTK helpers live outside /usr/libexec/webkit2gtk-4.1
           # (EGL_BAD_PARAMETER on Bazzite F43, repro'd in #274).
+          #
+          # Pinned, not `ubuntu-latest`: a binary needs at least the glibc
+          # it was built against. When `ubuntu-latest` moved to 26.04 the
+          # AppImage stopped starting on anything older than glibc 2.43.
+          # Keep in step with the `appimage` job.
           - target: linux-amd64
-            os: ubuntu-latest
+            os: ubuntu-24.04
             bundles: deb
             artifact_glob: target/release/bundle/deb/*.deb
           - target: windows-amd64
@@ -61,7 +66,9 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: .
-          key: release-${{ matrix.target }}
+          # The image is part of the key so tools and C libraries cached on
+          # a newer Ubuntu are never linked into a build on an older one.
+          key: release-${{ matrix.target }}-${{ matrix.os }}
 
       - name: Install Linux dev dependencies
         if: runner.os == 'Linux'
@@ -122,7 +129,9 @@ jobs:
     # failure would skip this job too. Run anyway: the AppImage only needs
     # the Linux binary, and its download fails if that build failed (#569).
     if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
+    # The bundled WebKit and GLib come from this image, so it sets the
+    # oldest glibc the AppImage runs on: 2.39. See the `build` matrix.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -140,9 +149,17 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libgdk-pixbuf2.0-bin \
             gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-gl libgstreamer1.0-dev
 
+      # The runtime is the launcher appimagetool puts in front of the bundle.
+      # This one is static; the one from the retired AppImageKit needs
+      # libfuse.so.2, which Ubuntu 24.04 does not install.
       - name: Download tools
         run: |
-          curl -L -o appimagetool https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
+          curl -fL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+          curl -fL -o runtime https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
+          sha256sum -c - << SUMS_EOF
+          ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  appimagetool
+          2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d  runtime
+          SUMS_EOF
           curl -L -o linuxdeploy https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
           chmod +x appimagetool linuxdeploy
 
@@ -338,7 +355,7 @@ jobs:
           # constant in this workflow drifting from the truth.
           VERSION=$(jq -r '."."' .release-please-manifest.json)
           OUTPUT="Yryvu_${VERSION}_amd64.AppImage"
-          ARCH=x86_64 ./appimagetool yryvu.AppDir "$OUTPUT"
+          ARCH=x86_64 ./appimagetool --runtime-file runtime yryvu.AppDir "$OUTPUT"
           ls -la "$OUTPUT"
 
       - name: Upload AppImage

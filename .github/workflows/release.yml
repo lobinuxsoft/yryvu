@@ -502,7 +502,7 @@ jobs:
             | File | Description |
             |------|-------------|
             | `*.deb` | Debian / Ubuntu (`sudo apt install ./yryvu-app_*.deb`). NOTE: Fedora atomic distros (Bazzite, Silverblue) cannot install this — use the AppImage. |
-            | `Yryvu_*_amd64.AppImage` | Portable Linux binary with bundled WebKit/GStreamer/pixbuf — works across distros without manual env-var overrides (`chmod +x` then run). |
+            | `Yryvu_*_amd64.AppImage` | Portable Linux binary with bundled WebKit/GStreamer/pixbuf, for distros with glibc 2.39 or newer: Ubuntu 24.04, Debian 13, Fedora 40 and later (`chmod +x` then run). |
             | `*.msi` | Windows installer (unsigned — SmartScreen will warn). |
             | `*.sig`, `latest.json` | Update signatures and the feed Yryvu reads to update itself (AppImage and Windows installer). |
             | `checksums-sha256.txt` | SHA-256 checksums for all files. |

@@ -5,6 +5,7 @@ import { getVersion } from "@tauri-apps/api/app";
 
 import logoUrl from "../../assets/logo.svg";
 import { Dialog } from "../Dialog";
+import { openReportIssue } from "../ReportIssue/state";
 import {
   checkForUpdate,
   failure,
@@ -95,6 +96,16 @@ export function About() {
             <span class="about__credits-value">github.com/lobinuxsoft/yryvu</span>
           </span>
         </div>
+        <button
+          class="dialog__btn about__report"
+          type="button"
+          onClick={() => {
+            closeAbout();
+            openReportIssue();
+          }}
+        >
+          Report an issue
+        </button>
       </div>
     </Dialog>
   );

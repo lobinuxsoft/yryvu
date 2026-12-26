@@ -14,6 +14,7 @@ import {
   openReleaseNotes,
   openRepoManagementTab,
 } from "../../tabs/ops";
+import { openReportIssue } from "../ReportIssue/state";
 import { applyPatchFlow } from "./applyPatch";
 import { openExternalTerminalForRepo } from "./externalTerminal";
 import { openRepoPicker } from "./repoActions";
@@ -68,5 +69,6 @@ export async function registerMenuListeners(): Promise<UnlistenFn[]> {
   unlisteners.push(await listen("menu:pr-review", () => togglePrReview()));
   // Help → Show Tutorial (#101) — always from the first step.
   unlisteners.push(await listen("menu:tutorial", () => startTutorial()));
+  unlisteners.push(await listen("menu:report-issue", () => openReportIssue()));
   return unlisteners;
 }

@@ -2734,7 +2734,7 @@ dependencies = [
 
 [[package]]
 name = "graph-core"
-version = "0.5.10"
+version = "1.0.0"
 dependencies = [
  "criterion",
  "md-5",
@@ -8152,9 +8152,10 @@ dependencies = [
 
 [[package]]
 name = "yryvu-app"
-version = "0.5.10"
+version = "1.0.0"
 dependencies = [
  "glib",
+ "serde",
  "serde_json",
  "tauri",
  "tauri-build",
@@ -8166,12 +8167,13 @@ dependencies = [
  "tauri-plugin-updater",
  "tracing",
  "tracing-subscriber",
+ "windows-version",
  "yryvu-bridge",
 ]
 
 [[package]]
 name = "yryvu-bridge"
-version = "0.5.10"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "base64 0.21.7",

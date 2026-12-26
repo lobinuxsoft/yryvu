@@ -190,7 +190,7 @@ When creating issues, use appropriate labels:
 ## Getting Help
 
 - **Questions**: Open a [Discussion](https://github.com/lobinuxsoft/yryvu/discussions)
-- **Bugs**: Create an [Issue](https://github.com/lobinuxsoft/yryvu/issues)
+- **Bugs**: **Help > Report an Issue** in the app, or create an [Issue](https://github.com/lobinuxsoft/yryvu/issues)
 - **Security disclosures**: see [SECURITY.md](SECURITY.md)
 
 ## License

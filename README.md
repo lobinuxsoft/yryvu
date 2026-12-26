@@ -95,7 +95,7 @@ Signing in to GitHub from a build of your own needs an OAuth app; access tokens 
 
 ## Author
 
-Yryvu and its website are developed by [lobinuxsoft](https://github.com/lobinuxsoft). Ideas and bug reports are welcome in the [issues](https://github.com/lobinuxsoft/yryvu/issues).
+Yryvu and its website are developed by [lobinuxsoft](https://github.com/lobinuxsoft). Ideas and bug reports are welcome: **Help > Report an Issue** in the app, or the [issues](https://github.com/lobinuxsoft/yryvu/issues) here.
 
 ## License
 

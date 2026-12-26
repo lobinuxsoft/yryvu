@@ -1,0 +1,58 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/* Help → Report an Issue. */
+
+.report-issue__intro {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--fg-1);
+}
+
+.report-issue textarea {
+  min-height: 0;
+}
+
+.report-issue__error-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.report-issue__error-row .dialog__btn {
+  flex-shrink: 0;
+}
+
+.report-issue .report-issue__error-row .dialog__field-hint {
+  margin: 0;
+}
+
+.report-issue__other {
+  display: flex;
+  gap: 16px;
+  margin: 14px 0 0;
+}
+
+.report-issue__link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-hover);
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* In the footer, so it stays in view while the form scrolls. */
+.report-issue__status {
+  flex: 1;
+  align-self: center;
+  font-size: 12px;
+  color: var(--fg-1);
+}
+
+.report-issue__failure {
+  color: var(--danger);
+}

@@ -33,6 +33,7 @@ import { DeepLinkPromptDialog } from "../DeepLinkPromptDialog";
 import { InitDialog } from "../Onboarding/InitDialog";
 import { PreferencesWindow } from "../PreferencesWindow";
 import { ReleaseNotesBody } from "../ReleaseNotes";
+import { ReportIssueDialog } from "../ReportIssue";
 import { RepoManagementBody } from "../RepoManagement";
 import { RightPanel } from "../RightPanel";
 import { StatusBar } from "../StatusBar";
@@ -387,6 +388,7 @@ export function AppShell() {
       <SshTofuDialog />
       <SshPassphraseDialog />
       <About />
+      <ReportIssueDialog />
       <Updater />
       <ToastContainer />
       <Tutorial />

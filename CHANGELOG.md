@@ -5,6 +5,14 @@ format is maintained by [release-please](https://github.com/googleapis/release-p
 each merged `feat:` or `fix:` commit on `main` produces a release PR
 that updates this file.
 
+## [1.1.0](https://github.com/lobinuxsoft/yryvu/compare/yryvu-v1.0.0...yryvu-v1.1.0) (2026-12-26)
+
+
+### Features
+
+* report an issue from the app ([3f3d5e3](https://github.com/lobinuxsoft/yryvu/commit/3f3d5e3a7ee7568732d99f111624fd734ee99a10))
+* report an issue from the app ([76b4d73](https://github.com/lobinuxsoft/yryvu/commit/76b4d734fc9d98a086e68d1b1bf59d83f373dd97))
+
 ## [1.0.0](https://github.com/lobinuxsoft/yryvu/compare/yryvu-v0.5.10...yryvu-v1.0.0) (2026-12-25)
 
 

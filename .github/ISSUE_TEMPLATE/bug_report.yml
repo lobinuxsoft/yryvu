@@ -1,3 +1,6 @@
+# Help > Report an Issue in the app fills this form through its field ids
+# (apps/yryvu-app/src/components/ReportIssue/report.ts). Keep the ids stable:
+# released versions use them.
 name: Bug Report
 description: Report a bug or unexpected behavior
 title: "[Bug]: "
@@ -8,17 +11,23 @@ body:
       value: |
         Thanks for taking the time to report a bug! Please fill out the sections below.
 
+        In Yryvu, **Help > Report an Issue** opens this form with your version and system already filled in.
+
+        This issue will be public. For a security problem, follow [SECURITY.md](https://github.com/lobinuxsoft/yryvu/blob/main/SECURITY.md) instead.
+
   - type: dropdown
     id: component
     attributes:
       label: Component
-      description: Which area of Yryvu is affected?
+      description: Which area of Yryvu is affected? Leave it as it is if you can't tell.
       options:
-        - ui (frontend / SolidJS / Tauri)
-        - git-core (Rust git backend, gix/git2)
-        - integrations (GitHub/GitLab/Bitbucket/Azure/Jira)
-        - infra (CI, build, release-please)
+        - Not sure
+        - ui (what you see - windows, panels, graph)
+        - git-core (what Git does - commit, merge, push, stash)
+        - integrations (GitHub, GitLab, Gitea, pull requests, sign-in)
+        - infra (installing, updating, building)
         - documentation
+      default: 0
     validations:
       required: true
 
@@ -37,7 +46,7 @@ body:
       label: Steps to Reproduce
       description: How can we reproduce this issue?
       placeholder: |
-        1. Open repository at /path/to/repo
+        1. Open a repository
         2. Click "Pull" on the toolbar
         3. See error toast "..."
     validations:
@@ -49,10 +58,9 @@ body:
       label: Environment
       description: Please provide your environment details
       value: |
-        - OS: [e.g., Bazzite F43, Ubuntu 24.04, macOS 15, Windows 11]
-        - Yryvu version: [from About dialog or release tag]
-        - Repo size (commits / refs): [e.g., 15k commits, 200 branches]
-        - Repo backend: [git2 default / gix-only — ignore if you don't know]
+        - Yryvu: [version from the About dialog, and AppImage, .deb or .msi]
+        - OS: [e.g., Bazzite 43, Ubuntu 24.04, Windows 11]
+        - Desktop: [on Linux, e.g., KDE (wayland)]
     validations:
       required: true
 
@@ -60,7 +68,7 @@ body:
     id: logs
     attributes:
       label: Relevant Logs
-      description: Paste any error messages, console output, or `/tmp/yryvu-dev.log` excerpts here. Redact paths or secrets if needed.
+      description: Paste the error message or console output here. Take out paths, repository names, addresses and tokens you don't want to publish.
       render: shell
 
   - type: checkboxes

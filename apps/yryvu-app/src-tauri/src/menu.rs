@@ -197,6 +197,7 @@ fn build_with_focus<R: Runtime>(
         )?)
         .item(&MenuItemBuilder::with_id("help_tutorial", "Show Tutorial").build(app)?)
         .item(&MenuItemBuilder::with_id("help_release_notes", "Release Notes").build(app)?)
+        .item(&MenuItemBuilder::with_id("help_report_issue", "Report an Issue…").build(app)?)
         .separator()
         .item(&MenuItemBuilder::with_id("help_about", "About Yryvu").build(app)?)
         .build()?;
@@ -242,6 +243,7 @@ pub fn handle_event<R: Runtime>(app: &AppHandle<R>, event: tauri::menu::MenuEven
         "help_shortcuts" => Some("menu:shortcuts"),
         "help_tutorial" => Some("menu:tutorial"),
         "help_release_notes" => Some("menu:release-notes"),
+        "help_report_issue" => Some("menu:report-issue"),
         "help_about" => Some("menu:about"),
         _ => None,
     };

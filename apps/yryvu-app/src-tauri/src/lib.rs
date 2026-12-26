@@ -7,6 +7,7 @@
 #[cfg(target_os = "linux")]
 mod desktop_entry;
 mod menu;
+mod report;
 
 use std::sync::Mutex;
 
@@ -73,6 +74,7 @@ pub fn run() {
             take_pending_link,
             self_update_supported,
             menu::set_menu_accelerators,
+            report::report_environment,
             yryvu_bridge::commands::build_repo_link,
             yryvu_bridge::commands::resolve_repo_link,
             yryvu_bridge::commands::link_target_sha,

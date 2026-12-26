@@ -8155,6 +8155,7 @@ name = "yryvu-app"
 version = "1.0.0"
 dependencies = [
  "glib",
+ "serde",
  "serde_json",
  "tauri",
  "tauri-build",
@@ -8166,6 +8167,7 @@ dependencies = [
  "tauri-plugin-updater",
  "tracing",
  "tracing-subscriber",
+ "windows-version",
  "yryvu-bridge",
 ]
 

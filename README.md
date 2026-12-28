@@ -47,9 +47,11 @@ Get the file for your system from the [latest release](https://github.com/lobinu
 
 | System | File | Updates |
 |---|---|---|
-| Linux, any distribution | `Yryvu_*_amd64.AppImage` | From inside the app |
-| Debian and Ubuntu | `Yryvu_*_amd64.deb` | The app tells you, you install the new `.deb` |
+| Linux with glibc 2.39 or newer | `Yryvu_*_amd64.AppImage` | From inside the app |
+| Debian 13, Ubuntu 24.04 and newer | `Yryvu_*_amd64.deb` | The app tells you, you install the new `.deb` |
 | Windows, 64-bit | `Yryvu_*_x64_en-US.msi` | From inside the app |
+
+Ubuntu 24.04, Debian 13 and Fedora 40 are the oldest releases with that glibc. `ldd --version` shows yours.
 
 `checksums-sha256.txt`, next to them, lets you verify the download. For the AppImage, make it executable first:
 

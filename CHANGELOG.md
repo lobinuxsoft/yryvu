@@ -5,6 +5,14 @@ format is maintained by [release-please](https://github.com/googleapis/release-p
 each merged `feat:` or `fix:` commit on `main` produces a release PR
 that updates this file.
 
+## [1.1.1](https://github.com/lobinuxsoft/yryvu/compare/yryvu-v1.1.0...yryvu-v1.1.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **release:** build the AppImage so it starts on Ubuntu 24.04 ([e1c195a](https://github.com/lobinuxsoft/yryvu/commit/e1c195a8172440baa437c10aa4f730861aaf3aa2))
+* **release:** build the AppImage so it starts on Ubuntu 24.04 ([2659e4a](https://github.com/lobinuxsoft/yryvu/commit/2659e4a6feac7d12ef7418b3b1e08a503d37b7d5))
+
 ## [1.1.0](https://github.com/lobinuxsoft/yryvu/compare/yryvu-v1.0.0...yryvu-v1.1.0) (2026-12-26)
 
 
